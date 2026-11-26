@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/Text';
 import Icon from '@/components/Icon';
 import ActionSheet from '@/components/ActionSheet';
-import { Notice, OutlineButton, PrimaryButton, StateBlock } from '@/components/housing/parts';
+import { Notice, SecondaryButton, PrimaryButton, StateBlock } from '@/components/housing/parts';
 import { DateBlock } from '@/components/community/EventCard';
 import CommunityPicker from '@/components/community/CommunityPicker';
 import { BOLD, Card, CardSkeletons, Content, Field, GUTTER, Pill, ScreenTop } from '@/components/community/ui';
@@ -114,7 +114,7 @@ export default function ManageEventsScreen() {
               </Pressable>
             </View>
             {error ? <Notice>{error}</Notice> : null}
-            <PrimaryButton label={editing.id ? 'Save event' : 'Add event'} onPress={save} loading={saving} style={{ borderRadius: 27 }} height={54} />
+            <PrimaryButton label={editing.id ? 'Save event' : 'Add event'} onPress={save} loading={saving} height={54} />
           </View>
         </Content>
         <CommunityPicker visible={pickerOpen} onClose={() => setPickerOpen(false)} communities={communities} selectedId={editing.communityId}
@@ -151,8 +151,8 @@ export default function ManageEventsScreen() {
                 </View>
               </View>
               <View style={s.two}>
-                <OutlineButton label="Edit" onPress={() => startEdit(item)} height={44} style={{ flex: 1, borderRadius: 22 }} />
-                <OutlineButton label="Delete" onPress={() => setToDelete(item)} height={44} style={{ flex: 1, borderRadius: 22 }} />
+                <SecondaryButton label="Edit" onPress={() => startEdit(item)} height={44} style={{ flex: 1 }} />
+                <SecondaryButton label="Delete" onPress={() => setToDelete(item)} height={44} style={{ flex: 1 }} />
               </View>
             </Card>
           </Content>

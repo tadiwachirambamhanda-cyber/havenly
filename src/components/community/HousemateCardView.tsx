@@ -47,7 +47,7 @@ export default function HousemateCardView({ card, busy, onMessage, onReport, onB
         </View>
       ) : null}
       {card.note ? <Text style={s.note}>{card.note.slice(0, NOTE_MAX)}</Text> : null}
-      <PrimaryButton label={`Message ${first}`} icon="message-circle" onPress={onMessage} loading={busy} height={48} style={{ marginTop: 12, borderRadius: 24 }} />
+      <PrimaryButton label={`Message ${first}`} icon="message-circle" onPress={onMessage} loading={busy} height={48} style={{ marginTop: 12 }} />
       <View style={s.safetyRow}>
         <Pressable onPress={onReport} accessibilityRole="button" accessibilityLabel={`Report ${card.display_name}`} hitSlop={10} style={s.safetyBtn}><Text style={s.safetyLink}>Report</Text></Pressable>
         <Pressable onPress={onBlock} accessibilityRole="button" accessibilityLabel={`Block ${card.display_name}`} hitSlop={10} style={s.safetyBtn}><Text style={s.safetyLink}>Block</Text></Pressable>

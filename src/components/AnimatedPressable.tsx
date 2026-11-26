@@ -8,6 +8,8 @@ const Base = Animated.createAnimatedComponent(Pressable);
 interface Props extends Omit<PressableProps, 'style'> {
   style?: StyleProp<ViewStyle>;
   scaleTo?: number;
+  // Fades to this while held, for text-only buttons where a small scale alone is hard to see.
+  dimTo?: number;
   children?: React.ReactNode;
 }
 
@@ -15,19 +17,23 @@ interface Props extends Omit<PressableProps, 'style'> {
 // settle slightly into a tap rather than firing with no physical feedback.
 // Kept small (0.97 default, 0.92 at most for small icon buttons); a big
 // bouncy squish on everything reads as a template effect.
-export default function AnimatedPressable({ style, scaleTo = 0.97, onPressIn, onPressOut, children, ...rest }: Props) {
+export default function AnimatedPressable({ style, scaleTo = 0.97, dimTo = 1, onPressIn, onPressOut, children, ...rest }: Props) {
   const scale = useSharedValue(1);
-  const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  const dim = useSharedValue(1);
+  // Opacity is only animated for dimming buttons, so a disabled opacity set in `style` still applies elsewhere.
+  const animatedStyle = useAnimatedStyle(() => (dimTo < 1 ? { transform: [{ scale: scale.value }], opacity: dim.value } : { transform: [{ scale: scale.value }] }));
 
   return (
     <Base
       style={[style, animatedStyle]}
       onPressIn={(e) => {
         scale.set(withTiming(scaleTo, PRESS_IN));
+        if (dimTo < 1) dim.set(withTiming(dimTo, PRESS_IN));
         onPressIn?.(e);
       }}
       onPressOut={(e) => {
         scale.set(withTiming(1, PRESS_OUT));
+        if (dimTo < 1) dim.set(withTiming(1, PRESS_OUT));
         onPressOut?.(e);
       }}
       {...rest}

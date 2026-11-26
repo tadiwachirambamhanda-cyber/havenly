@@ -8,7 +8,7 @@ import Icon from '@/components/Icon';
 import BackButton from '@/components/BackButton';
 import AnimatedPressable from '@/components/AnimatedPressable';
 import ActionSheet from '@/components/ActionSheet';
-import { OutlineButton, StateBlock } from '@/components/housing/parts';
+import { SecondaryButton, StateBlock } from '@/components/housing/parts';
 import PostCard from '@/components/community/PostCard';
 import EventCard, { useGoing } from '@/components/community/EventCard';
 import PerkCard, { usePerkCodes } from '@/components/community/PerkCard';
@@ -162,7 +162,7 @@ function CommunityDetail({ communityId }: { communityId: string }) {
         {section === 'housemates' ? (
           <View style={{ paddingHorizontal: GUTTER, marginBottom: 12, gap: 10 }}>
             <Text style={s.intro}>Students from this university looking to live together. You only see people whose preferences match yours.</Text>
-            <OutlineButton label="My housemate card" icon="user" onPress={() => navigation.navigate('MyHousemateCard')} height={44} style={{ alignSelf: 'flex-start', borderRadius: 22 }} />
+            <SecondaryButton label="My housemate card" icon="user" onPress={() => navigation.navigate('MyHousemateCard')} height={44} style={{ alignSelf: 'flex-start' }} />
           </View>
         ) : null}
         {section === 'posts' && !joined && membership.joinedIds ? (

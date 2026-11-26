@@ -4,7 +4,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/Text';
 import Icon from '@/components/Icon';
-import { OutlineButton, PrimaryButton, StateBlock } from '@/components/housing/parts';
+import { SecondaryButton, PrimaryButton, StateBlock } from '@/components/housing/parts';
 import { BOLD, CardSkeletons, Content, GUTTER, ScreenTop } from '@/components/community/ui';
 import { useAuth } from '@/lib/AuthContext';
 import { useTheme } from '@/lib/ThemeContext';
@@ -125,8 +125,8 @@ export default function ReviewQueueScreen() {
                   </View>
                 ) : (
                   <View style={s.buttons}>
-                    <PrimaryButton label="Hide" onPress={() => decide(item, 'hide')} height={48} style={{ flex: 1, borderRadius: 24 }} />
-                    <OutlineButton label="Keep" onPress={() => decide(item, 'keep')} height={48} style={{ flex: 1, borderRadius: 24 }} />
+                    <PrimaryButton label="Hide" onPress={() => decide(item, 'hide')} height={48} style={{ flex: 1 }} />
+                    <SecondaryButton label="Keep" onPress={() => decide(item, 'keep')} height={48} style={{ flex: 1 }} />
                   </View>
                 )}
               </View>

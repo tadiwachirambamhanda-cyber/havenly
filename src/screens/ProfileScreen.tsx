@@ -12,7 +12,7 @@ import ActionSheet from '@/components/ActionSheet';
 import AnimatedPressable from '@/components/AnimatedPressable';
 import AlertSettings from '@/components/AlertSettings';
 import Skeleton from '@/components/Skeleton';
-import { OutlineButton } from '@/components/housing/parts';
+import { SecondaryButton } from '@/components/housing/parts';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/AuthContext';
 import { useTheme } from '@/lib/ThemeContext';
@@ -142,7 +142,7 @@ export default function ProfileScreen() {
           <Text style={styles.name} numberOfLines={1}>{profile.display_name}</Text>
           {profile.university ? <Text style={styles.sub} numberOfLines={1}>{profile.university}</Text> : <Text style={styles.sub}>Add your university</Text>}
         </View>
-        <OutlineButton label="Edit" onPress={() => navigation.navigate('EditProfile')} height={44} />
+        <SecondaryButton label="Edit" onPress={() => navigation.navigate('EditProfile')} height={44} />
       </View>
       {profile.bio ? <Text style={styles.bio}>{profile.bio}</Text> : null}
 
@@ -162,7 +162,7 @@ export default function ProfileScreen() {
         <View style={styles.emptyCard}>
           <Text style={styles.emptyTitle}>No enquiries yet</Text>
           <Text style={styles.muted2}>Ask a residence a question or book a viewing from its page.</Text>
-          <OutlineButton label="Find a place" onPress={() => navigation.navigate('MainTabs', { screen: 'Housing' })} height={44} style={{ alignSelf: 'flex-start', marginTop: 10 }} />
+          <SecondaryButton label="Find a place" onPress={() => navigation.navigate('MainTabs', { screen: 'Housing' })} height={44} style={{ alignSelf: 'flex-start', marginTop: 10 }} />
         </View>
       ) : (
         <View style={styles.card}>
@@ -198,7 +198,7 @@ export default function ProfileScreen() {
         <View style={[styles.housemateBody, groups.length > 0 && styles.rowDivider]}>
           <Text style={styles.muted2}>Friends taking a whole home together can send one enquiry as a group. A friend sent you a code?</Text>
           <View style={styles.housemateBtns}>
-            <OutlineButton label="Join with a code" icon="users" onPress={() => navigation.navigate('JoinGroup')} height={44} />
+            <SecondaryButton label="Join with a code" icon="users" onPress={() => navigation.navigate('JoinGroup')} height={44} />
           </View>
         </View>
       </View>

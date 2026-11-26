@@ -118,7 +118,7 @@ export default function ManagePerksScreen() {
             <Field label="Category" value={brandCategory} onChangeText={setBrandCategory} placeholder="Cafe, gym, books…" maxLength={40} />
             <Field label="About the brand (optional)" value={brandAbout} onChangeText={setBrandAbout} multiline maxLength={300} />
             {error ? <Notice>{error}</Notice> : null}
-            <PrimaryButton label="Add brand" onPress={saveBrand} loading={saving} height={54} style={{ borderRadius: 27 }} />
+            <PrimaryButton label="Add brand" onPress={saveBrand} loading={saving} height={54} />
           </View>
         </Content>
       </ScrollView>
@@ -146,7 +146,7 @@ export default function ManagePerksScreen() {
             <Field label="Address (optional)" value={perk.address} onChangeText={(t) => setPerk((p) => ({ ...p, address: t }))} maxLength={160} />
             <Field label="Ends on (YYYY-MM-DD, optional)" value={perk.endsOn} onChangeText={(t) => setPerk((p) => ({ ...p, endsOn: t }))} keyboardType="numbers-and-punctuation" autoCapitalize="none" maxLength={10} />
             {error ? <Notice>{error}</Notice> : null}
-            <PrimaryButton label="Add perk" onPress={savePerk} loading={saving} height={54} style={{ borderRadius: 27 }} />
+            <PrimaryButton label="Add perk" onPress={savePerk} loading={saving} height={54} />
           </View>
         </Content>
       </ScrollView>

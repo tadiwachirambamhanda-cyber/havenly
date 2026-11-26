@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { View, StyleSheet, Switch } from 'react-native';
 import { Text } from '@/components/Text';
-import { Notice, OutlineButton } from '@/components/housing/parts';
+import { Notice, SecondaryButton } from '@/components/housing/parts';
 import { useTheme } from '@/lib/ThemeContext';
 import { useToast } from '@/lib/ToastContext';
 import { haptics } from '@/lib/haptics';
@@ -89,7 +89,7 @@ export default function AlertSettings({ userId, isGuest, budgetAed, gender, save
       {problem ? (
         <View style={styles.problem}>
           <Notice kind="note">{problem}</Notice>
-          <OutlineButton label="Edit profile" onPress={onEditProfile} height={44} style={{ alignSelf: 'flex-start' }} />
+          <SecondaryButton label="Edit profile" onPress={onEditProfile} height={44} style={{ alignSelf: 'flex-start' }} />
         </View>
       ) : null}
     </View>

@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from '@/components/Icon';
 import BackButton from '@/components/BackButton';
 import Skeleton from '@/components/Skeleton';
-import { OutlineButton, StateBlock } from '@/components/housing/parts';
+import { SecondaryButton, StateBlock } from '@/components/housing/parts';
 import { useAuth } from '@/lib/AuthContext';
 import { useTheme } from '@/lib/ThemeContext';
 import { useToast } from '@/lib/ToastContext';
@@ -94,7 +94,7 @@ function HousemateBoard() {
           <Text style={styles.title} accessibilityRole="header">Housemates</Text>
           <Text style={styles.sub}>{residenceId ? 'Students looking for housemates for this home' : 'Students who want to live together'}</Text>
         </View>
-        <OutlineButton label="My card" onPress={() => navigation.navigate('MyHousemateCard', residenceId ? { residenceId } : undefined)} height={44} />
+        <SecondaryButton label="My card" onPress={() => navigation.navigate('MyHousemateCard', residenceId ? { residenceId } : undefined)} height={44} />
       </View>
       <View style={styles.search}>
         <Icon name="search" size={18} color={colors.inkSoft} />
