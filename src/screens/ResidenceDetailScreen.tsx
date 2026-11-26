@@ -31,7 +31,7 @@ import BackButton from '@/components/BackButton';
 import BurstHeart from '@/components/BurstHeart';
 import Skeleton from '@/components/Skeleton';
 import {
-  CARD_RADIUS, DealTag, NotVerifiedTag, Notice, SampleTag, OutlineButton, PrimaryButton, StateBlock, TextButton, VerifiedBadge,
+  CARD_RADIUS, Notice, SecondaryButton, PrimaryButton, StateBlock, TagLine, TextButton,
 } from '@/components/housing/parts';
 import { billsLine, commuteText, housematesLine, isDeal, isWholeHome, moveInRows, priceInfo, splitPanel } from '@/components/housing/listingModel';
 import type { ColorTokens } from '@/theme/tokens';
@@ -315,15 +315,14 @@ export default function ResidenceDetailScreen() {
           ) : null}
 
           <View style={{ gap: 8 }}>
-            <View style={styles.tagRow}>
-              {residence.is_sample ? <SampleTag /> : null}
-              {residence.is_sample ? null : residence.is_verified ? (
-                <Pressable onPress={() => setVerifiedSheet(true)} accessibilityRole="button" accessibilityLabel="Verified by Havenly. What does this mean?" hitSlop={8}>
-                  <VerifiedBadge />
-                </Pressable>
-              ) : <NotVerifiedTag />}
-              {deal ? <DealTag /> : null}
-            </View>
+            <TagLine
+              items={[
+                residence.is_sample && 'sample',
+                !residence.is_sample && (residence.is_verified ? 'verified' : 'notVerified'),
+                deal && 'deal',
+              ]}
+              onVerifiedPress={() => setVerifiedSheet(true)}
+            />
             <Text style={styles.name} accessibilityRole="header">{residence.name}</Text>
             <Text style={styles.loc}>{kindTitle} · {residence.area}, Dubai</Text>
             {residence.is_verified ? (
@@ -331,7 +330,7 @@ export default function ResidenceDetailScreen() {
                 {formatCheckedDate(residence.verified_at) ? `Verified on ${formatCheckedDate(residence.verified_at)}. ` : ''}
                 <Text style={styles.trustLink} onPress={() => setVerifiedSheet(true)} accessibilityRole="button">What does Verified mean?</Text>
               </Text>
-            ) : (
+            ) : residence.is_sample ? null : (
               <Text style={styles.trustLine}>{NOT_VERIFIED_LINE}</Text>
             )}
           </View>
@@ -381,13 +380,13 @@ export default function ResidenceDetailScreen() {
 
           {home ? (
             <View style={{ gap: 8 }}>
-              <OutlineButton
+              <SecondaryButton
                 label={housemateCount > 0 ? `${housemateCount} ${housemateCount === 1 ? 'student is' : 'students are'} looking for housemates here` : 'Find housemates for this home'}
                 icon="users"
                 onPress={() => { if (requireAccount('housemates', residenceId)) navigation.navigate(housemateCount > 0 ? 'HousemateBoard' : 'MyHousemateCard', { residenceId }); }}
               />
               {housemateCount > 0 ? (
-                <OutlineButton label="Look for housemates for this home myself" onPress={() => { if (requireAccount('housemates', residenceId)) navigation.navigate('MyHousemateCard', { residenceId }); }} />
+                <TextButton label="Look for housemates for this home myself" onPress={() => { if (requireAccount('housemates', residenceId)) navigation.navigate('MyHousemateCard', { residenceId }); }} />
               ) : null}
             </View>
           ) : null}
@@ -445,9 +444,10 @@ export default function ResidenceDetailScreen() {
 
             {residence.amenities.length > 0 && (
               <View style={styles.amenityGrid}>
-                {residence.amenities.map((a) => (
+                {residence.amenities.map((a, i) => (
                   <View key={a} style={styles.amenity}>
-                    {amenityIcon(a) ? <Icon name={amenityIcon(a)!} size={15} color={colors.tintText} /> : null}
+                    {i > 0 ? <Text style={styles.amenitySep} importantForAccessibility="no" accessibilityElementsHidden>·</Text> : null}
+                    {amenityIcon(a) ? <Icon name={amenityIcon(a)!} size={15} color={colors.inkSoft} /> : null}
                     <Text style={styles.amenityText}>{a}</Text>
                   </View>
                 ))}
@@ -507,7 +507,6 @@ export default function ResidenceDetailScreen() {
           <TextButton
             label="Enquire with friends"
             icon="users"
-            color={colors.ink}
             style={{ alignSelf: 'center' }}
             onPress={() => { if (requireAccount('enquire', residenceId)) navigation.navigate('StartGroup', { residenceId }); }}
           />
@@ -534,10 +533,9 @@ function createStyles(colors: ColorTokens) {
     strip: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 1, backgroundColor: colors.sand, borderBottomWidth: 1, borderColor: colors.line, justifyContent: 'flex-end', paddingBottom: 14, paddingHorizontal: 72 },
     stripTitle: { fontFamily: 'SchibstedGrotesk_700Bold', fontSize: 16, color: colors.ink, textAlign: 'center' },
     hero: { height: HERO_HEIGHT, overflow: 'hidden', backgroundColor: colors.photo },
-    countPill: { position: 'absolute', right: 16, bottom: 38, backgroundColor: 'rgba(28,20,24,0.72)', paddingHorizontal: 10, minHeight: 26, borderRadius: 13, justifyContent: 'center' },
+    countPill: { position: 'absolute', right: 16, bottom: 38, backgroundColor: 'rgba(28,20,24,0.72)', paddingHorizontal: 10, minHeight: 26, borderRadius: 8, justifyContent: 'center' },
     countPillText: { color: '#FFFFFF', fontFamily: 'HankenGrotesk_700Bold', fontSize: 12 },
     sheet: { marginTop: -24, backgroundColor: colors.sand, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 20, paddingTop: 22, gap: 18 },
-    tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     name: { fontFamily: 'SchibstedGrotesk_800ExtraBold', fontSize: 27, lineHeight: 30, letterSpacing: -0.6, color: colors.ink },
     loc: { fontSize: 14, color: colors.inkSoft },
     trustLine: { fontSize: 13.5, lineHeight: 19, color: colors.inkSoft },
@@ -552,8 +550,8 @@ function createStyles(colors: ColorTokens) {
     splitPanel: { backgroundColor: colors.mintBg, borderRadius: 18, padding: 14, gap: 10 },
     splitTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
     splitLabel: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 14, color: colors.mintText },
-    stepper: { flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: colors.white, borderRadius: 24, padding: 2 },
-    stepBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+    stepper: { flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: colors.white, borderRadius: 12, padding: 2 },
+    stepBtn: { width: 44, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
     stepGlyph: { fontFamily: 'HankenGrotesk_800ExtraBold', fontSize: 20, color: colors.ink, lineHeight: 24 },
     stepCount: { minWidth: 74, textAlign: 'center', fontFamily: 'HankenGrotesk_800ExtraBold', fontSize: 15, color: colors.ink },
     splitEach: { fontFamily: 'SchibstedGrotesk_800ExtraBold', fontSize: 22, lineHeight: 27, letterSpacing: -0.3, color: colors.mintText },
@@ -574,7 +572,7 @@ function createStyles(colors: ColorTokens) {
     commuteIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: colors.coralSoft, alignItems: 'center', justifyContent: 'center' },
     commuteText: { flex: 1, fontSize: 14, lineHeight: 19, color: colors.ink },
     strong: { fontFamily: 'HankenGrotesk_700Bold' },
-    areaSignIn: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 20, backgroundColor: colors.mintBg },
+    areaSignIn: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, backgroundColor: colors.mintBg },
     areaSignInText: { flex: 1, fontFamily: 'HankenGrotesk_700Bold', fontSize: 14, color: colors.mintText },
     areaFailed: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
     areaFailedText: { fontSize: 14, color: colors.inkSoft },
@@ -589,9 +587,10 @@ function createStyles(colors: ColorTokens) {
     roomMeta: { fontSize: 13, color: colors.inkSoft, marginTop: 2 },
     roomPrice: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 16, color: colors.ink, fontVariant: ['tabular-nums'] },
     roomPeriod: { fontSize: 12, color: colors.inkMuted },
-    amenityGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-    amenity: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.tintBg, paddingHorizontal: 12, minHeight: 32, borderRadius: 16 },
-    amenityText: { fontFamily: 'HankenGrotesk_600SemiBold', fontSize: 13, color: colors.tintText },
+    amenityGrid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 6 },
+    amenity: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    amenitySep: { fontSize: 14, color: colors.inkSoft, marginRight: 2 },
+    amenityText: { fontFamily: 'HankenGrotesk_600SemiBold', fontSize: 14, color: colors.ink },
     description: { fontSize: 15, lineHeight: 22, color: colors.inkBody },
     provider: { fontSize: 14, color: colors.inkSoft },
     ctaBar: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.white, borderTopWidth: 1, borderColor: colors.line, paddingHorizontal: 16, paddingTop: 12, gap: 4 },

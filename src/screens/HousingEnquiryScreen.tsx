@@ -12,8 +12,8 @@ import { haptics } from '@/lib/haptics';
 import { useConfirmDiscard } from '@/lib/useConfirmDiscard';
 import { formatAed, formatMonth, PERIOD_LABEL, upcomingMonths } from '@/lib/housing';
 import AnimatedPressable from '@/components/AnimatedPressable';
-import { Notice, PrimaryButton } from '@/components/housing/parts';
-import { radius, spacing } from '@/theme/tokens';
+import { FilterRow, FilterTab, Notice, PrimaryButton } from '@/components/housing/parts';
+import { spacing } from '@/theme/tokens';
 import type { ColorTokens } from '@/theme/tokens';
 import type { EnquiryKind, Residence } from '@/types';
 import type { RootStackParamList } from '@/navigation/RootNavigator';
@@ -128,16 +128,14 @@ export default function HousingEnquiryScreen() {
   };
 
   const chip = (key: string, label: string, selected: boolean, onPress: () => void) => (
-    <AnimatedPressable key={key} style={[styles.chip, selected && styles.chipSelected]} onPress={() => { haptics.tap(); onPress(); }}>
-      <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{label}</Text>
-    </AnimatedPressable>
+    <FilterTab key={key} label={label} selected={selected} check onPress={() => { haptics.tap(); onPress(); }} />
   );
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
-          <AnimatedPressable onPress={() => navigation.goBack()} accessibilityLabel="Cancel"><Text style={styles.headerBtn}>Cancel</Text></AnimatedPressable>
+          <AnimatedPressable onPress={() => navigation.goBack()} dimTo={0.55} accessibilityRole="button" accessibilityLabel="Cancel"><Text style={styles.headerBtn}>Cancel</Text></AnimatedPressable>
           <Text style={styles.headerTitle} numberOfLines={1}>{residence?.name ?? 'Enquiry'}</Text>
           <View style={{ width: 50 }} />
         </View>
@@ -149,19 +147,16 @@ export default function HousingEnquiryScreen() {
           </View>
         ) : null}
 
-        <View style={styles.segment}>
+        <FilterRow scroll={false} style={{ marginTop: spacing.sm }}>
           {(['viewing', 'question'] as EnquiryKind[]).map((k) => (
-            <AnimatedPressable
+            <FilterTab
               key={k}
-              style={[styles.segmentItem, kind === k && styles.segmentItemActive]}
+              label={k === 'viewing' ? 'Book a viewing' : 'Ask a question'}
+              selected={kind === k}
               onPress={() => { haptics.tap(); setKind(k); }}
-            >
-              <Text style={[styles.segmentText, kind === k && styles.segmentTextActive]}>
-                {k === 'viewing' ? 'Book a viewing' : 'Ask a question'}
-              </Text>
-            </AnimatedPressable>
+            />
           ))}
-        </View>
+        </FilterRow>
 
         {availableRooms.length > 0 && (
           <>
@@ -258,23 +253,11 @@ function createStyles(colors: ColorTokens) {
     },
     headerTitle: { flex: 1, textAlign: 'center', fontFamily: 'SchibstedGrotesk_600SemiBold', fontSize: 17, color: colors.ink },
     headerBtn: { width: 60, fontSize: 15, fontWeight: '600', color: colors.ink, minHeight: 44, lineHeight: 44 },
-    segment: {
-      flexDirection: 'row', marginHorizontal: spacing.lg, marginTop: spacing.sm, padding: 4,
-      backgroundColor: colors.sandDeep, borderRadius: radius.pill,
-    },
-    segmentItem: { flex: 1, minHeight: 44, justifyContent: 'center', paddingVertical: 10, borderRadius: radius.pill, alignItems: 'center' },
-    segmentItemActive: { backgroundColor: colors.coralFill },
-    segmentText: { fontSize: 13, fontWeight: '600', color: colors.inkSoft },
-    segmentTextActive: { color: '#FFFFFF', fontWeight: '700' },
     sectionLabel: {
       fontFamily: 'HankenGrotesk_700Bold', fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.8, color: colors.inkSoft, paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: 10,
     },
-    chipGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: spacing.lg },
-    chipRow: { gap: 8, paddingHorizontal: spacing.lg },
-    chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.fieldLine, backgroundColor: colors.white },
-    chipSelected: { backgroundColor: colors.coralFill, borderColor: colors.coralFill },
-    chipText: { fontSize: 14, fontWeight: '600', color: colors.ink },
-    chipTextSelected: { color: '#FFFFFF' },
+    chipGrid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 20, paddingHorizontal: spacing.lg },
+    chipRow: { gap: 20, paddingHorizontal: spacing.lg },
     fieldInput: {
       marginHorizontal: spacing.lg, backgroundColor: colors.white, borderWidth: 1,
       borderColor: colors.fieldLine, borderRadius: 16, paddingHorizontal: 14, height: 52, fontSize: 16, color: colors.ink,

@@ -10,7 +10,7 @@ import BackButton from '@/components/BackButton';
 import InitialsAvatar from '@/components/InitialsAvatar';
 import ActionSheet from '@/components/ActionSheet';
 import Skeleton from '@/components/Skeleton';
-import { Notice, OutlineButton, PrimaryButton, StateBlock } from '@/components/housing/parts';
+import { Notice, PrimaryButton, SecondaryButton, StateBlock, TextButton } from '@/components/housing/parts';
 import { billsInputOf, priceInfo } from '@/components/housing/listingModel';
 import { useAuth } from '@/lib/AuthContext';
 import { useTheme } from '@/lib/ThemeContext';
@@ -19,7 +19,7 @@ import { haptics } from '@/lib/haptics';
 import { fetchGroup, leaveGroup, type GroupView } from '@/lib/groupEnquiryApi';
 import { GROUP_MAX, canSendGroup, eachPersonLine, groupErrorMessage, groupStatusLine, shareMessage } from '@/lib/groupEnquiry';
 import { splitRent } from '@/lib/rentSplit';
-import { radius, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 import type { ColorTokens } from '@/theme/tokens';
 import type { RootStackParamList } from '@/navigation/RootNavigator';
 
@@ -129,8 +129,8 @@ export default function EnquiryGroupScreen() {
               <Text style={styles.codeLabel}>Invite code</Text>
               <Text style={styles.code} accessibilityLabel={`Invite code ${group.invite_code.split('').join(' ')}`} selectable>{group.invite_code}</Text>
               <View style={styles.codeButtons}>
-                <OutlineButton label="Share the code" icon="send" onPress={shareCode} height={44} />
-                <OutlineButton label="Copy" icon="copy" onPress={copyCode} height={44} />
+                <SecondaryButton label="Share the code" icon="send" onPress={shareCode} height={44} />
+                <SecondaryButton label="Copy" icon="copy" onPress={copyCode} height={44} />
               </View>
               <Text style={styles.hint}>Friends join from Profile, “Join with a code”. Up to {GROUP_MAX} people.</Text>
             </View>
@@ -160,7 +160,7 @@ export default function EnquiryGroupScreen() {
               style={{ marginTop: 14 }}
             />
           ) : null}
-          {group.status === 'sent' ? <OutlineButton label="See my enquiries" onPress={() => navigation.navigate('MyEnquiries')} style={{ marginTop: 14 }} /> : null}
+          {group.status === 'sent' ? <TextButton label="See my enquiries" onPress={() => navigation.navigate('MyEnquiries')} style={{ marginTop: 14, alignSelf: 'center' }} /> : null}
           {open ? (
             <Pressable onPress={() => setLeaveConfirm(true)} accessibilityRole="button" style={styles.leaveBtn}>
               <Text style={styles.leaveText}>{isOrganiser ? 'Close this group' : 'Leave this group'}</Text>
@@ -199,9 +199,9 @@ function createStyles(colors: ColorTokens) {
     divider: { borderTopWidth: 1, borderTopColor: colors.line },
     avatar: { width: 40, height: 40, borderRadius: 20 },
     name: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 15, color: colors.ink },
-    tag: { backgroundColor: colors.tintBg, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
+    tag: { backgroundColor: colors.tintBg, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 },
     tagText: { fontSize: 12, fontWeight: '700', color: colors.tintText },
     leaveBtn: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', marginTop: 4 },
-    leaveText: { fontSize: 14, fontWeight: '700', color: colors.errorText },
+    leaveText: { fontSize: 14, fontWeight: '700', color: colors.errorText, textDecorationLine: 'underline' },
   });
 }

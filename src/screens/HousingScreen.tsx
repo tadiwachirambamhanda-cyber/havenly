@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, StyleSheet, FlatList, RefreshControl, ScrollView, Pressable } from 'react-native';
+import { View, StyleSheet, FlatList, RefreshControl, Pressable } from 'react-native';
 import { Text, TextInput } from '@/components/Text';
 import { RoofH, Wordmark } from '@/components/Brand';
 import { useNavigation, useFocusEffect, useRoute, type RouteProp } from '@react-navigation/native';
@@ -19,7 +19,7 @@ import { LISTING_TYPE_LABEL } from '@/lib/listing';
 import AnimatedPressable from '@/components/AnimatedPressable';
 import BurstHeart from '@/components/BurstHeart';
 import Skeleton from '@/components/Skeleton';
-import { BillsTag, CARD_RADIUS, DealTag, FIELD_RADIUS, SampleTag, StateBlock, TextButton, VerifiedBadge } from '@/components/housing/parts';
+import { CARD_RADIUS, FIELD_RADIUS, FilterRow, FilterTab, StateBlock, TagLine, TextButton } from '@/components/housing/parts';
 import { takePendingReturn } from '@/components/housing/pendingReturn';
 import {
   EMPTY_FILTERS, PRICE_CAPS, SORT_LABEL, WHO_LABEL, billsLine, commuteText, eachPersonLine, filterAndSort, filtersActive, isDeal,
@@ -142,35 +142,26 @@ export default function HousingScreen() {
   const pill = (key: Exclude<Panel, null>, label: string, selected: boolean, caret: boolean) => {
     const open = panel === key;
     return (
-      <AnimatedPressable
+      <FilterTab
         key={key}
-        accessibilityRole="button"
-        accessibilityState={{ selected, expanded: open }}
-        accessibilityLabel={label}
-        style={[styles.chip, selected && styles.chipSelected, open && !selected && styles.chipOpen]}
+        label={label}
+        selected={selected}
+        open={open}
+        chevron={caret}
         onPress={() => { haptics.tap(); setSortOpen(false); setPanel(open ? null : key); }}
-      >
-        <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{label}</Text>
-        {caret ? (
-          <Icon name="chevron-right" size={12} color={selected ? '#FFFFFF' : colors.ink} style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }} />
-        ) : null}
-      </AnimatedPressable>
+      />
     );
   };
 
   // An option inside a panel. `close` shuts the panel after a single choice.
   const option = (key: string, label: string, selected: boolean, onPress: () => void, close = false) => (
-    <AnimatedPressable
+    <FilterTab
       key={key}
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      accessibilityLabel={label}
-      style={[styles.option, selected && styles.chipSelected]}
+      label={label}
+      selected={selected}
+      check
       onPress={() => { haptics.tap(); onPress(); if (close) setPanel(null); }}
-    >
-      {selected ? <Icon name="check" size={13} color="#FFFFFF" /> : null}
-      <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{label}</Text>
-    </AnimatedPressable>
+    />
   );
 
   let panelBody: React.ReactNode = null;
@@ -244,7 +235,7 @@ export default function HousingScreen() {
               </AnimatedPressable>
             </>
           ) : (
-            <AnimatedPressable style={styles.loginBtn} onPress={() => navigation.navigate('SignInToContinue', { reason: 'login' })} accessibilityRole="button" accessibilityLabel="Log in">
+            <AnimatedPressable style={styles.loginBtn} dimTo={0.55} onPress={() => navigation.navigate('SignInToContinue', { reason: 'login' })} accessibilityRole="button" accessibilityLabel="Log in">
               <Text style={styles.loginText}>Log in</Text>
             </AnimatedPressable>
           )}
@@ -271,12 +262,12 @@ export default function HousingScreen() {
         ) : null}
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow} style={styles.chipScroller}>
+      <FilterRow style={styles.chipScroller}>
         {pill('price', pricePillLabel(filters.maxMonthly), filters.maxMonthly != null, true)}
         {pill('kind', filters.kind ? LISTING_TYPE_LABEL[filters.kind] : 'Kind of place', filters.kind != null, true)}
         {pill('who', whoPillLabel(filters.gender), filters.gender != null, true)}
         {pill('more', morePillLabel(filters), moreFiltersCount(filters) > 0, false)}
-      </ScrollView>
+      </FilterRow>
 
       {panelBody ? <View style={styles.panel}>{panelBody}</View> : null}
 
@@ -286,7 +277,7 @@ export default function HousingScreen() {
             {visible.length === 1 ? '1 place' : `${visible.length} places`}{filters.query.trim() ? ` for “${filters.query.trim()}”` : ''}
           </Text>
           {anyFilter ? <TextButton label="Clear filters" color={colors.inkSoft} onPress={clearAll} style={{ marginRight: 12 }} /> : null}
-          <AnimatedPressable style={styles.sortBtn} onPress={() => { setPanel(null); setSortOpen((o) => !o); }} accessibilityRole="button" accessibilityLabel={`Sort: ${SORT_LABEL[sort]}`}>
+          <AnimatedPressable style={styles.sortBtn} dimTo={0.55} onPress={() => { setPanel(null); setSortOpen((o) => !o); }} accessibilityRole="button" accessibilityLabel={`Sort: ${SORT_LABEL[sort]}`}>
             <Text style={styles.sortText}>Sort: {SORT_LABEL[sort]}</Text>
           </AnimatedPressable>
         </View>
@@ -343,19 +334,18 @@ export default function HousingScreen() {
             ) : (
               <PhotoPlaceholder icon="home" style={StyleSheet.absoluteFill} />
             )}
-            <View style={styles.photoBadge}>{item.is_sample ? <SampleTag /> : item.is_verified ? <VerifiedBadge /> : isDeal(item) ? <DealTag /> : null}</View>
             <AnimatedPressable style={styles.saveBtn} scaleTo={0.92} onPress={() => toggleSaved(item)} accessibilityRole="button" accessibilityLabel={isSaved ? 'Remove from saved' : 'Save this place'}>
               <BurstHeart active={isSaved} size={20} color={colors.coral} activeColor={colors.coral} />
             </AnimatedPressable>
           </View>
           <View style={styles.cardBody}>
+            <TagLine items={[item.is_sample && 'sample', !item.is_sample && item.is_verified && 'verified', isDeal(item) && 'deal', item.bills_included === true && 'bills']} />
             <View style={styles.priceRow}>
               <View style={styles.priceLine}>
                 {now != null ? <Text style={styles.price}>{formatAed(now)}</Text> : <Text style={styles.priceMissing}>Price on request</Text>}
                 {now != null ? <Text style={styles.per}>{home ? 'per month for the home' : 'per month'}</Text> : null}
                 {was != null ? <Text style={styles.was}>{formatAed(was)}</Text> : null}
               </View>
-              {item.bills_included === true ? <BillsTag /> : null}
             </View>
             {each ? <Text style={styles.each}>{each}</Text> : null}
             <Text style={styles.name}>{item.name}</Text>
@@ -452,23 +442,10 @@ function createStyles(colors: ColorTokens) {
     },
     searchInput: { flex: 1, fontFamily: 'HankenGrotesk_500Medium', fontSize: 15, color: colors.ink, height: 50, outlineStyle: 'none' } as never,
     clearBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -10 },
-    chipScroller: { flexGrow: 0, marginTop: 12 },
-    chipRow: { gap: 8, paddingHorizontal: 20 },
-    chip: {
-      flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 14, borderRadius: 20,
-      borderWidth: 1.5, borderColor: colors.fieldLine, backgroundColor: colors.white,
-    },
-    chipSelected: { backgroundColor: colors.coralFill, borderColor: colors.coralFill },
-    chipOpen: { borderColor: colors.ink },
-    chipText: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 13, color: colors.ink },
-    chipTextSelected: { color: '#FFFFFF' },
+    chipScroller: { marginTop: 8 },
     panel: { marginHorizontal: 20, marginTop: 10, padding: 16, borderRadius: CARD_RADIUS, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white },
     panelTitle: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 14, color: colors.ink, marginBottom: 10 },
-    optionWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-    option: {
-      flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 14, borderRadius: 20,
-      borderWidth: 1.5, borderColor: colors.fieldLine, backgroundColor: colors.white,
-    },
+    optionWrap: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 20 },
     panelFoot: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
     countRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, marginTop: 8, minHeight: 44 },
     count: { flex: 1, fontFamily: 'HankenGrotesk_700Bold', fontSize: 14, color: colors.ink },
@@ -479,7 +456,6 @@ function createStyles(colors: ColorTokens) {
     sortItemText: { fontSize: 15, color: colors.ink },
     card: { backgroundColor: colors.white, borderRadius: CARD_RADIUS, borderWidth: 1, borderColor: colors.line, overflow: 'hidden', marginBottom: 16, marginHorizontal: 20 },
     photoWrap: { height: 178, backgroundColor: colors.photo },
-    photoBadge: { position: 'absolute', top: 12, left: 12 },
     saveBtn: { position: 'absolute', top: 10, right: 10, width: 44, height: 44, borderRadius: 22, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
     cardBody: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16, gap: 6 },
     priceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
@@ -493,8 +469,8 @@ function createStyles(colors: ColorTokens) {
     kindSub: { fontSize: 14, lineHeight: 19, color: colors.inkSoft },
     metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     meta: { flex: 1, fontFamily: 'HankenGrotesk_600SemiBold', fontSize: 14, color: colors.ink },
-    banner: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 20, backgroundColor: colors.mintBg, marginHorizontal: 20, marginBottom: 16 },
-    bannerIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+    banner: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 16, borderRadius: CARD_RADIUS, backgroundColor: colors.mintBg, marginHorizontal: 20, marginBottom: 16 },
+    bannerIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
     bannerTitle: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 15, color: colors.mintText },
     bannerSub: { fontFamily: 'HankenGrotesk_500Medium', fontSize: 13, color: colors.mintText },
     guideRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, marginHorizontal: 20 },

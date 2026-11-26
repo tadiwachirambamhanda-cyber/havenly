@@ -46,10 +46,10 @@ export default function HousingEnquirySentScreen() {
         </View>
       </View>
 
-      <AnimatedPressable style={styles.primary} onPress={() => navigation.replace('MyEnquiries')} accessibilityLabel="See my enquiries">
+      <AnimatedPressable style={styles.primary} onPress={() => navigation.replace('MyEnquiries')} accessibilityRole="button" accessibilityLabel="See my enquiries">
         <Text style={styles.primaryText}>See my enquiries</Text>
       </AnimatedPressable>
-      <AnimatedPressable style={styles.secondary} onPress={() => navigation.goBack()} accessibilityLabel="Keep browsing">
+      <AnimatedPressable style={styles.secondary} dimTo={0.55} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Keep browsing">
         <Text style={styles.secondaryText}>Keep browsing</Text>
       </AnimatedPressable>
     </View>
@@ -68,9 +68,9 @@ function createStyles(colors: ColorTokens) {
     },
     steps: { gap: 10, marginTop: 12 },
     step: { fontSize: 15, lineHeight: 22, color: colors.inkBody },
-    primary: { backgroundColor: colors.coralFill, minHeight: 54, justifyContent: 'center', borderRadius: 27, alignItems: 'center' },
+    primary: { backgroundColor: colors.coralFill, minHeight: 54, justifyContent: 'center', borderRadius: 14, alignItems: 'center' },
     primaryText: { color: '#FFFFFF', fontFamily: 'HankenGrotesk_800ExtraBold', fontSize: 16 },
     secondary: { minHeight: 48, justifyContent: 'center', alignItems: 'center', marginTop: 4 },
-    secondaryText: { color: colors.ink, fontWeight: '700', fontSize: 15 },
+    secondaryText: { color: colors.coral, fontWeight: '700', fontSize: 15, textDecorationLine: 'underline' },
   });
 }
