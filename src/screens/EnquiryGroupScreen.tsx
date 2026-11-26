@@ -162,7 +162,7 @@ export default function EnquiryGroupScreen() {
           ) : null}
           {group.status === 'sent' ? <TextButton label="See my enquiries" onPress={() => navigation.navigate('MyEnquiries')} style={{ marginTop: 14, alignSelf: 'center' }} /> : null}
           {open ? (
-            <Pressable onPress={() => setLeaveConfirm(true)} accessibilityRole="button" style={styles.leaveBtn}>
+            <Pressable onPress={() => setLeaveConfirm(true)} accessibilityRole="button" style={({ pressed }) => [styles.leaveBtn, pressed && { opacity: 0.6 }]}>
               <Text style={styles.leaveText}>{isOrganiser ? 'Close this group' : 'Leave this group'}</Text>
             </Pressable>
           ) : null}

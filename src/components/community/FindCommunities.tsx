@@ -49,7 +49,7 @@ export default function FindCommunities({ visible, onClose, communities, joinedI
               const joined = joinedIds.has(item.id);
               return (
                 <View style={s.row}>
-                  <Pressable style={s.rowMain} onPress={() => onOpen(item)} accessibilityRole="button" accessibilityLabel={`Open ${item.name}`}>
+                  <Pressable style={({ pressed }) => [s.rowMain, pressed && { opacity: 0.6 }]} onPress={() => onOpen(item)} accessibilityRole="button" accessibilityLabel={`Open ${item.name}`}>
                     <View style={s.badge}><Text style={s.badgeText}>{communityInitials(item.name)}</Text></View>
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text style={s.name} numberOfLines={2}>{item.name}</Text>
@@ -59,7 +59,7 @@ export default function FindCommunities({ visible, onClose, communities, joinedI
                   <Pill
                     label={joined ? 'Joined' : joiningId === item.id ? 'Joining…' : 'Join'}
                     icon={joined ? 'check' : undefined}
-                    tone={joined ? 'mint' : 'berry'}
+                    tone={joined ? 'mint' : 'soft'}
                     disabled={joined || joiningId === item.id}
                     onPress={() => onJoin(item)}
                     accessibilityLabel={joined ? `Joined ${item.name}` : `Join ${item.name}`}
@@ -82,7 +82,7 @@ function styles(colors: ColorTokens) {
     title: { fontFamily: TITLE_FONT, fontSize: 27, letterSpacing: -0.6, color: colors.ink, flex: 1 },
     close: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
     sub: { fontSize: 14, lineHeight: 20, color: colors.inkSoft, marginTop: 6 },
-    search: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 52, borderRadius: 26, borderWidth: 1, borderColor: colors.fieldLine, backgroundColor: colors.white, paddingHorizontal: 16, marginVertical: 14 },
+    search: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 52, borderRadius: 16, borderWidth: 1, borderColor: colors.fieldLine, backgroundColor: colors.white, paddingHorizontal: 16, marginVertical: 14 },
     searchInput: { flex: 1, fontSize: 16, color: colors.ink },
     row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.line },
     rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },

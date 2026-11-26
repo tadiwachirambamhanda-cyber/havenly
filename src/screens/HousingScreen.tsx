@@ -402,7 +402,7 @@ export default function HousingScreen() {
   }
 
   const footer = loaded && !loadFailed ? (
-    <Pressable style={styles.guideRow} onPress={() => navigation.navigate('Guide')} accessibilityRole="link" accessibilityLabel="New to renting in Dubai? Read the guide">
+    <Pressable style={({ pressed }) => [styles.guideRow, pressed && { opacity: 0.6 }]} onPress={() => navigation.navigate('Guide')} accessibilityRole="link" accessibilityLabel="New to renting in Dubai? Read the guide">
       <Icon name="book-open" size={16} color={colors.coral} />
       <Text style={styles.guideRowText}>New to renting in Dubai? Read the guide</Text>
       <Icon name="chevron-right" size={13} color={colors.inkSoft} />

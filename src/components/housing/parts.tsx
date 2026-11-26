@@ -115,9 +115,18 @@ export function IconCountButton({
 }: { icon: IconName; label: string; on?: boolean; onPress?: () => void; accessibilityLabel?: string; disabled?: boolean }) {
   const { colors } = useTheme();
   const fg = on ? colors.mintText : colors.inkSoft;
+  if (!onPress) {
+    // Nothing to do (a comment count on the post's own page): a plain label.
+    return (
+      <View style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }} accessibilityLabel={accessibilityLabel ?? label}>
+        <Icon name={icon} size={19} color={fg} />
+        <Text style={{ fontFamily: 'HankenGrotesk_700Bold', fontSize: 14, color: fg }}>{label}</Text>
+      </View>
+    );
+  }
   return (
     <AnimatedPressable
-      onPress={onPress} disabled={disabled || !onPress} dimTo={0.55} scaleTo={0.94}
+      onPress={onPress} disabled={disabled} dimTo={0.55} scaleTo={0.94}
       accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={on === undefined ? undefined : { selected: on }}
       style={{ minHeight: 44, minWidth: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: 6 }}
@@ -163,8 +172,10 @@ export function PrimaryButton({ label, onPress, disabled, loading, icon, style, 
     <AnimatedPressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled: !!off }}
       disabled={off}
       onPress={onPress}
+      dimTo={0.85}
       style={[{ height, minHeight: 44, borderRadius: MAIN_RADIUS, backgroundColor: off ? colors.inkSoft : colors.coralFill, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, paddingHorizontal: 20 }, style]}
     >
       {loading ? <ActivityIndicator color="#FFFFFF" /> : icon ? <Icon name={icon} size={18} color="#FFFFFF" /> : null}

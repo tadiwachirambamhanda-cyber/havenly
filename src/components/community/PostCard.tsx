@@ -12,7 +12,8 @@ import { timeAgo } from '@/lib/community';
 import type { FeedComment, FeedPost } from '@/lib/communityApi';
 import type { ColorTokens } from '@/theme/tokens';
 import type { RootStackParamList } from '@/navigation/RootNavigator';
-import { Avatar, BOLD, GUTTER, Pill } from './ui';
+import { IconCountButton, TextButton } from '@/components/housing/parts';
+import { Avatar, BOLD, GUTTER } from './ui';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
@@ -51,6 +52,7 @@ export function PostPhotos({ paths, large }: { paths: string[] | null | undefine
 // The area or listing a post is tagged with. Opens the listing, or Housing for an area.
 export function TagChip({ post }: { post: Pick<FeedPost, 'area' | 'residence_id' | 'residence'> }) {
   const navigation = useNavigation<Nav>();
+  const { colors } = useTheme();
   const label = post.residence?.name ?? post.area ?? null;
   if (!label) return null;
   const open = () => {
@@ -59,10 +61,10 @@ export function TagChip({ post }: { post: Pick<FeedPost, 'area' | 'residence_id'
     else if (post.area) navigation.navigate('MainTabs', { screen: 'Housing', params: { area: post.area } });
   };
   return (
-    <Pill
-      label={label} icon="map-pin" tone="mint" onPress={open} height={36}
+    <TextButton
+      label={label} icon="map-pin" color={colors.mintText} onPress={open}
       accessibilityLabel={post.residence_id ? `Open the listing ${label}` : `Find places in ${label}`}
-      style={{ alignSelf: 'flex-start', marginTop: 10 }}
+      style={{ marginTop: 4 }}
     />
   );
 }
@@ -117,12 +119,12 @@ export default function PostCard({ post, myId, onLike, onMenu, comments, showCom
       <TagChip post={post} />
 
       <View style={s.actions}>
-        <Pill
-          label={String(post.like_count ?? 0)} icon="heart" tone={post.liked ? 'mint' : 'plain'} selected={post.liked}
+        <IconCountButton
+          label={String(post.like_count ?? 0)} icon="heart" on={!!post.liked}
           onPress={() => onLike(post)}
           accessibilityLabel={post.liked ? `Liked, ${post.like_count} likes. Tap to unlike` : `Like, ${post.like_count} likes`}
         />
-        <Pill
+        <IconCountButton
           label={post.comment_count === 1 ? '1 comment' : `${post.comment_count ?? 0} comments`} icon="message-circle"
           onPress={open}
         />
@@ -141,9 +143,7 @@ export default function PostCard({ post, myId, onLike, onMenu, comments, showCom
             </View>
           ))}
           {post.comment_count > comments.length && open ? (
-            <Pressable onPress={open} accessibilityRole="button" style={{ minHeight: 32, justifyContent: 'center' }}>
-              <Text style={s.link}>See all {post.comment_count} comments</Text>
-            </Pressable>
+            <TextButton label={`See all ${post.comment_count} comments`} onPress={open} />
           ) : null}
         </View>
       ) : null}
@@ -161,7 +161,7 @@ function styles(colors: ColorTokens) {
     body: { fontSize: 16, lineHeight: 23, color: colors.ink, marginTop: 10 },
     hidden: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.errorBg, borderRadius: 10, padding: 8, marginTop: 10 },
     hiddenText: { flex: 1, fontSize: 13, color: colors.errorText },
-    actions: { flexDirection: 'row', gap: 8, marginTop: 12, flexWrap: 'wrap' },
+    actions: { flexDirection: 'row', gap: 18, marginTop: 6, flexWrap: 'wrap' },
     comments: { borderTopWidth: 1, borderTopColor: colors.line, marginTop: 12, paddingTop: 10, gap: 8 },
     comment: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
     commentText: { flex: 1, fontSize: 14, lineHeight: 20, color: colors.ink },

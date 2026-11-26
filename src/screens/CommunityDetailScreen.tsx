@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { View, StyleSheet, FlatList, RefreshControl, ScrollView } from 'react-native';
+import { View, StyleSheet, FlatList, RefreshControl } from 'react-native';
 import { useNavigation, useRoute, useFocusEffect, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,7 +8,7 @@ import Icon from '@/components/Icon';
 import BackButton from '@/components/BackButton';
 import AnimatedPressable from '@/components/AnimatedPressable';
 import ActionSheet from '@/components/ActionSheet';
-import { SecondaryButton, StateBlock } from '@/components/housing/parts';
+import { FilterRow, FilterTab, SecondaryButton, StateBlock } from '@/components/housing/parts';
 import PostCard from '@/components/community/PostCard';
 import EventCard, { useGoing } from '@/components/community/EventCard';
 import PerkCard, { usePerkCodes } from '@/components/community/PerkCard';
@@ -154,11 +154,11 @@ function CommunityDetail({ communityId }: { communityId: string }) {
         </Content>
       </View>
       <Content>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.tabs} accessibilityRole="tablist">
+        <FilterRow style={s.tabs}>
           {sections.map((t) => (
-            <Pill key={t.key} label={t.label} tone={section === t.key ? 'ink' : 'plain'} selected={section === t.key} onPress={() => pick(t.key)} />
+            <FilterTab key={t.key} label={t.label} selected={section === t.key} onPress={() => pick(t.key)} />
           ))}
-        </ScrollView>
+        </FilterRow>
         {section === 'housemates' ? (
           <View style={{ paddingHorizontal: GUTTER, marginBottom: 12, gap: 10 }}>
             <Text style={s.intro}>Students from this university looking to live together. You only see people whose preferences match yours.</Text>
@@ -255,12 +255,12 @@ function styles(colors: ColorTokens) {
     badgeText: { fontFamily: BOLD, fontSize: 18, color: '#FFFFFF' },
     heroTitle: { fontFamily: TITLE_FONT, fontSize: 27, letterSpacing: -0.6, color: '#FFFFFF' },
     heroMeta: { fontSize: 14, color: '#FFFFFF' },
-    tabs: { gap: 8, paddingHorizontal: GUTTER, paddingVertical: 16 },
+    tabs: { marginTop: 8, marginBottom: 16 },
     intro: { fontSize: 14, lineHeight: 20, color: colors.inkBody },
     joinNote: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.mintBg, borderRadius: 14, padding: 12, marginHorizontal: GUTTER, marginBottom: 12 },
     joinNoteText: { flex: 1, fontSize: 13.5, color: colors.mintText },
     fab: {
-      position: 'absolute', alignSelf: 'center', height: 54, paddingHorizontal: 22, borderRadius: 27, backgroundColor: colors.coralFill,
+      position: 'absolute', alignSelf: 'center', height: 54, paddingHorizontal: 22, borderRadius: 14, backgroundColor: colors.coralFill,
       flexDirection: 'row', alignItems: 'center', gap: 8,
       shadowColor: '#000', shadowOpacity: 0.22, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 6,
     },

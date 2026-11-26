@@ -34,7 +34,7 @@ export default function CommunityPicker({ visible, onClose, communities, selecte
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
             renderItem={({ item }) => (
-              <Pressable style={s.row} onPress={() => { onPick(item.id); onClose(); }} accessibilityRole="button" accessibilityState={{ selected: item.id === selectedId }}>
+              <Pressable style={({ pressed }) => [s.row, pressed && { opacity: 0.6 }]} onPress={() => { onPick(item.id); onClose(); }} accessibilityRole="button" accessibilityState={{ selected: item.id === selectedId }}>
                 <Text style={s.name}>{item.name}</Text>
                 {item.id === selectedId ? <Icon name="check" size={16} color={colors.mintText} /> : null}
               </Pressable>
@@ -53,7 +53,7 @@ function styles(colors: ColorTokens) {
     head: { flexDirection: 'row', alignItems: 'center' },
     title: { fontFamily: TITLE_FONT, fontSize: 24, color: colors.ink, flex: 1 },
     close: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
-    search: { height: 48, borderRadius: 24, borderWidth: 1, borderColor: colors.fieldLine, backgroundColor: colors.white, paddingHorizontal: 16, fontSize: 16, color: colors.ink, marginVertical: 14 },
+    search: { height: 48, borderRadius: 16, borderWidth: 1, borderColor: colors.fieldLine, backgroundColor: colors.white, paddingHorizontal: 16, fontSize: 16, color: colors.ink, marginVertical: 14 },
     row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 50, borderBottomWidth: 1, borderBottomColor: colors.line },
     name: { flex: 1, fontFamily: BOLD, fontSize: 15, color: colors.ink },
   });

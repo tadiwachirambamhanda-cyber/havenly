@@ -177,7 +177,7 @@ function styles(colors: ColorTokens) {
     more: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
     composer: { borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.white, paddingTop: 10 },
     composerRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, paddingHorizontal: GUTTER },
-    input: { flex: 1, minHeight: 44, maxHeight: 120, borderRadius: 22, borderWidth: 1, borderColor: colors.fieldLine, backgroundColor: colors.sand, paddingHorizontal: 16, paddingVertical: 11, fontSize: 16, color: colors.ink },
+    input: { flex: 1, minHeight: 44, maxHeight: 120, borderRadius: 16, borderWidth: 1, borderColor: colors.fieldLine, backgroundColor: colors.sand, paddingHorizontal: 16, paddingVertical: 11, fontSize: 16, color: colors.ink },
     send: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   });
 }

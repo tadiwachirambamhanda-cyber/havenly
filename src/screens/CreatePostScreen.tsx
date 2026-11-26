@@ -140,7 +140,7 @@ export default function CreatePostScreen() {
           <Text style={s.title} accessibilityRole="header">New post</Text>
           <Pill
             label={status === 'uploading' ? 'Uploading…' : status === 'posting' ? 'Posting…' : 'Post'}
-            tone={canPost ? 'berry' : 'plain'} disabled={!canPost} onPress={submit} height={44}
+            tone="berry" disabled={!canPost} onPress={submit} height={44}
             accessibilityLabel={canPost ? 'Post' : 'Post, write something first'}
           />
         </View>
@@ -153,7 +153,7 @@ export default function CreatePostScreen() {
             primary={{ label: 'Back to Community', onPress: () => navigation.goBack() }} />
         ) : (
           <ScrollView contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: insets.bottom + 40, gap: 16 }} keyboardShouldPersistTaps="handled">
-            <Pressable style={s.picker} onPress={() => setCommunityOpen(true)} accessibilityRole="button" accessibilityLabel={`Posting in ${community?.name ?? 'a community'}. Change`} disabled={busy}>
+            <Pressable style={({ pressed }) => [s.picker, pressed && { opacity: 0.6 }]} onPress={() => setCommunityOpen(true)} accessibilityRole="button" accessibilityLabel={`Posting in ${community?.name ?? 'a community'}. Change`} disabled={busy}>
               <View style={s.badge}><Text style={s.badgeText}>{community ? communityInitials(community.name) : '?'}</Text></View>
               <Text style={s.pickerText} numberOfLines={2}>Posting in {community?.name ?? 'a community'}</Text>
               <Icon name="chevron-right" size={14} color={colors.inkSoft} />

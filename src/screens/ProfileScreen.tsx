@@ -22,7 +22,7 @@ import { deleteOwnAccount } from '@/lib/account';
 import { ENQUIRY_STATUS_LABEL } from '@/lib/housing';
 import { preferenceSummary } from '@/lib/profilePrefs';
 import { timeAgo } from '@/utils/timeAgo';
-import { radius, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 import type { ColorTokens } from '@/theme/tokens';
 import type { EnquiryKind, EnquiryStatus, Profile } from '@/types';
 import type { RootStackParamList } from '@/navigation/RootNavigator';
@@ -302,7 +302,7 @@ function createStyles(colors: ColorTokens) {
     enquiryRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 16, paddingVertical: 10 },
     rowDivider: { borderTopWidth: 1, borderTopColor: colors.line },
     enquiryName: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 15, color: colors.ink },
-    statusChip: { backgroundColor: colors.tintBg, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 5 },
+    statusChip: { backgroundColor: colors.tintBg, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4 },
     statusText: { fontSize: 12, fontWeight: '700', color: colors.tintText },
     prefRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 16, paddingVertical: 12 },
     housemateBody: { padding: 16, gap: 6 },

@@ -228,7 +228,7 @@ export default function ResidenceDetailScreen() {
       <Pressable
         onPress={() => navigation.navigate('SignInToContinue', { reason: 'login', residenceId })}
         accessibilityRole="link"
-        style={styles.areaSignIn}
+        style={({ pressed }) => [styles.areaSignIn, pressed && { opacity: 0.6 }]}
       >
         <Icon name="message-circle" size={18} color={colors.mintText} />
         <Text style={styles.areaSignInText}>Sign in to read what students say about {residence.area}.</Text>
