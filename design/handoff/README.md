@@ -34,7 +34,23 @@ Contrast checked: text on ground and surface 4.5:1 or better in both themes; whi
 
 Type: Schibsted Grotesk 800 for titles and prices (31 px screen titles, 24 to 27 px prices and listing names, 19 px section titles, letter-spacing -0.5 to -0.8 px); Hanken Grotesk for everything else (15 to 16 px body, 13 to 14 px secondary, 700 for labels and buttons). Uppercase 13 px 700 with 0.6 px spacing only for small section labels ("MY COMMUNITIES").
 
-Shape and spacing: 20 px screen gutters; cards radius 22, border 1 px `line`, padding 14 to 16; chips and buttons are pills (radius = half height); touch targets 44 px or more (chips 40, primary buttons 54); gaps 8 / 12 / 16 / 18. The floating tab bar: 70 px tall, radius 35, 14 px from the sides and 22 px from the bottom, five items. Shadows only on the floating "Write a post" button and open menus.
+Shape and spacing: 20 px screen gutters; cards radius 22, border 1 px `line`, padding 14 to 16; buttons, filters and tags follow "Buttons" below (no pills); touch targets 44 px or more (primary buttons 54); gaps 8 / 12 / 16 / 18. The floating tab bar: 70 px tall, radius 35, 14 px from the sides and 22 px from the bottom, five items. Shadows only on the floating "Write a post" button and open menus.
+
+## Buttons
+
+Chosen by the founder on 2026-11-27 on the canvas board "Button styles: three options": **B, with A's filled main button**. This replaces "chips and buttons are pills" in the screens below. Built in `src/components/housing/parts.tsx` (`PrimaryButton`, `SecondaryButton`, `TextButton`, `FilterRow` / `FilterTab`, `TagLine`, `IconCountButton`) and `src/components/community/ui.tsx` (`Pill`, `ChoiceChip`).
+
+| Piece | Look | Use |
+|---|---|---|
+| Main button (from A) | Filled `coralFill`, white text (Hanken 800, 16 px), 54 px tall, 14 px corner radius: a soft rectangle, not a pill | The ONE primary action per screen: "Enquire or book a viewing", Post, Save, Send |
+| Secondary filled button | `coralSoft` background, berry (`coral`) text, 12 px radius, 44 to 48 px tall | Only where a text button is truly not enough (for example "Find housemates for this home") |
+| Text button (B) | Berry (`coral`) text, underlined, Hanken 700 14 px, 44 px tap area, no box | Secondary actions: "Enquire with friends", "Ask about <area>", "Open in Maps", "Use a different code" |
+| Filters (B) | Plain words with a small chevron when they open choices, 44 px tall, no box. The chosen one: ink text and a 3 px `coralFill` underline; the others `inkSoft`. A 1 px `line` rule runs under the whole row | Housing filters and their options, a community's Posts / Housemates / Events / Perks, enquiry choices, housemate filters |
+| Tags (B) | One line of coloured text separated by " · ", no boxes: Verified = ink with a check icon; Student deal = `dealText`; Bills included = `mintText`; Sample = ink bold "Sample"; Not yet checked = `inkSoft` | Result cards (in the card body, not on the photo), Saved, the listing page; amenities are a text line too |
+| Post actions (B) | Plain icon + count, 44 px tall, no container; `inkSoft`, liked = `mintText` with a filled heart | Like and comment on posts |
+| Toggles that stay filled | Soft rectangles, 12 px radius: "I'm going" (`coralSoft`) / "Going" (`mintFill`), Join (`coralSoft`, or white on a berry header) / Joined (`mintBg`), "Get code" (`dealText`) | |
+
+Rules: 44 px minimum tap areas and a visible pressed state everywhere (Apple HIG): buttons settle slightly and filled ones dim a little; text buttons, filters and post actions fade to about 55 %. Nothing is fully rounded except avatars and the round icon buttons (back, the save heart, close). The floating tab bar stays as it is. Small read-only status labels (enquiry status, "Reported 3 times") keep a box but with a 6 px radius.
 
 ## Screens
 
