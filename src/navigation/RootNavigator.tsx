@@ -12,6 +12,8 @@ import LaunchAnimation from '@/components/LaunchAnimation';
 import GuestBanner from '@/components/GuestBanner';
 
 import OnboardingScreen from '@/screens/OnboardingScreen';
+import FirstOpenScreen from '@/screens/FirstOpenScreen';
+import { useFirstOpen } from '@/lib/firstOpenStore';
 import InboxScreen from '@/screens/InboxScreen';
 import ChatScreen from '@/screens/ChatScreen';
 import ProfileScreen from '@/screens/ProfileScreen';
@@ -55,6 +57,8 @@ export type AccountReason = 'save' | 'enquire' | 'join' | 'login' | 'housemates'
 
 export type RootStackParamList = {
   Onboarding: undefined;
+  // The four first-open questions for a signed-out visitor; `edit` when changing the answers from Housing.
+  FirstOpen: { edit?: boolean } | undefined;
   MainTabs: NavigatorScreenParams<MainTabParamList> | undefined;
   Notifications: undefined;
   Chat: { conversationId: string; otherUserId?: string };
@@ -125,6 +129,8 @@ export default function RootNavigator() {
   const { session, profile, loading, isGuest } = useAuth();
   const { colors, scheme } = useTheme();
   const insets = useSafeAreaInsets();
+  // The first-open answers kept on this phone (read once; a failed or slow read counts as done).
+  const firstOpen = useFirstOpen();
   // Plays exactly once per app process (not on every subsequent sign-in) —
   // showLaunch starts true and never flips back, so it covers the initial
   // `loading` window without needing to coordinate its own fixed-length
@@ -144,7 +150,7 @@ export default function RootNavigator() {
   }, [scheme, colors]);
 
   if (showLaunch) return <LaunchAnimation onFinish={handleLaunchFinish} />;
-  if (loading) return <SplashLoading colors={colors} />;
+  if (loading || !firstOpen.loaded) return <SplashLoading colors={colors} />;
   // Right after signing in, `session` updates a render before `profile` does
   // (AuthContext fetches it separately, after the fact) — without this,
   // that gap reads as "signed in, no completed-onboarding profile yet" and
@@ -158,14 +164,16 @@ export default function RootNavigator() {
     {/* In the demo the banner already covers the status bar area, so the screens below must not leave room for it again. */}
     <SafeAreaInsetsContext.Provider value={isGuest ? { ...insets, top: 0 } : insets}>
     <NavigationContainer theme={navTheme}>
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Navigator screenOptions={{ headerShown: false }} initialRouteName={!session ? (firstOpen.visitor.done ? 'PublicHousing' : 'FirstOpen') : undefined}>
         {!session ? (
           // Signed out: the real Housing screen first, then a listing (with its rent split), all
           // without an account. Saving and enquiring open SignInToContinue
           // (useRequireAccount). That sheet is the only place to make an account or log in:
           // the Housing screen's "Log in" opens it in log-in mode. There is no separate
           // login or sign-up screen.
+          // A first-time visitor starts with the four questions (initialRouteName above); their answers stay on the phone.
           <>
+            <Stack.Screen name="FirstOpen" component={FirstOpenScreen} />
             <Stack.Screen name="PublicHousing" component={HousingScreen} />
             <Stack.Screen name="Guide" component={GuideScreen} options={{ presentation: 'card' }} />
             <Stack.Screen name="ResidenceDetail" component={ResidenceDetailScreen} options={{ presentation: 'card' }} />
