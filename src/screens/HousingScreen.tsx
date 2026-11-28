@@ -330,7 +330,7 @@ export default function HousingScreen() {
         >
           <View style={styles.photoWrap}>
             {item.photo_urls[0] ? (
-              <Image source={{ uri: item.photo_urls[0] }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} accessibilityLabel={`Photo of ${item.name}`} />
+              <Image source={{ uri: item.photo_urls[0] }} style={[StyleSheet.absoluteFill, { backgroundColor: colors.photo }]} contentFit="cover" transition={200} accessibilityLabel={`Photo of ${item.name}`} />
             ) : (
               <PhotoPlaceholder icon="home" style={StyleSheet.absoluteFill} />
             )}
@@ -371,11 +371,14 @@ export default function HousingScreen() {
       <View style={{ marginTop: 4 }} accessibilityLabel="Loading places">
         {[0, 1].map((i) => (
           <View key={i} style={styles.card}>
-            <Skeleton style={{ height: 178, borderRadius: 0 }} />
-            <View style={{ padding: 16, gap: 10 }}>
-              <Skeleton style={{ height: 24, width: '45%' }} />
-              <Skeleton style={{ height: 16, width: '70%' }} />
-              <Skeleton style={{ height: 14, width: '55%' }} />
+            <Skeleton style={styles.photoSkeleton} />
+            {/* Same rows and line heights as a real card body, so nothing moves when places arrive. */}
+            <View style={styles.cardBody}>
+              <Skeleton style={{ height: 14, width: '30%', marginVertical: 2 }} />
+              <Skeleton style={{ height: 24, width: '55%', marginVertical: 2 }} />
+              <Skeleton style={{ height: 16, width: '65%', marginVertical: 2 }} />
+              <Skeleton style={{ height: 14, width: '50%', marginVertical: 2 }} />
+              <Skeleton style={{ height: 14, width: '60%', marginVertical: 2 }} />
             </View>
           </View>
         ))}
@@ -385,7 +388,7 @@ export default function HousingScreen() {
     empty = (
       <StateBlock
         icon="alert-circle" kind="error" title="We could not load the places"
-        body="Check your connection and try again. Nothing you saved has been lost."
+        body="Your connection may have dropped. Try again; nothing you saved has been lost."
         primary={{ label: 'Try again', onPress: () => { setLoaded(false); load(); } }}
       />
     );
@@ -398,7 +401,7 @@ export default function HousingScreen() {
       />
     );
   } else {
-    empty = <StateBlock icon="home" title="No places listed yet" body="We are adding places near the main campuses. Check back soon." />;
+    empty = <StateBlock icon="home" title="No places listed yet" body="We are adding places near the main campuses. Pull down to refresh, or come back in a few days." />;
   }
 
   const footer = loaded && !loadFailed ? (
@@ -456,15 +459,16 @@ function createStyles(colors: ColorTokens) {
     sortItemText: { fontSize: 15, color: colors.ink },
     card: { backgroundColor: colors.white, borderRadius: CARD_RADIUS, borderWidth: 1, borderColor: colors.line, overflow: 'hidden', marginBottom: 16, marginHorizontal: 20 },
     photoWrap: { height: 178, backgroundColor: colors.photo },
+    photoSkeleton: { height: 178, borderRadius: 0 },
     saveBtn: { position: 'absolute', top: 10, right: 10, width: 44, height: 44, borderRadius: 22, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
     cardBody: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16, gap: 6 },
     priceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
     priceLine: { flex: 1, flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 6 },
     price: { fontFamily: 'SchibstedGrotesk_800ExtraBold', fontSize: 24, letterSpacing: -0.5, color: colors.ink },
     priceMissing: { fontFamily: 'SchibstedGrotesk_800ExtraBold', fontSize: 20, letterSpacing: -0.4, color: colors.ink },
-    was: { fontSize: 14, color: colors.inkSoft, textDecorationLine: 'line-through' },
+    was: { fontSize: 14, color: colors.inkSoft, textDecorationLine: 'line-through', fontVariant: ['tabular-nums'] },
     per: { fontFamily: 'HankenGrotesk_500Medium', fontSize: 14, color: colors.inkSoft },
-    each: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 14, color: colors.mintText },
+    each: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 14, color: colors.mintText, fontVariant: ['tabular-nums'] },
     name: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 16, lineHeight: 21, color: colors.ink },
     kindSub: { fontSize: 14, lineHeight: 19, color: colors.inkSoft },
     metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },

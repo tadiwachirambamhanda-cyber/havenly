@@ -30,6 +30,7 @@ import AnimatedPressable from '@/components/AnimatedPressable';
 import BackButton from '@/components/BackButton';
 import BurstHeart from '@/components/BurstHeart';
 import Skeleton from '@/components/Skeleton';
+import PhotoViewer from '@/components/housing/PhotoViewer';
 import {
   CARD_RADIUS, Notice, SecondaryButton, PrimaryButton, StateBlock, TagLine, TextButton,
 } from '@/components/housing/parts';
@@ -69,6 +70,8 @@ export default function ResidenceDetailScreen() {
   const [area, setArea] = useState<AreaPostsState>(() => initialAreaState({ signedIn: !!myId, isGuest }));
   // Once the photo has scrolled away, a solid strip keeps the floating buttons readable.
   const [pastHero, setPastHero] = useState(false);
+  // The full-screen photo viewer: the photo it opens on, or null when closed.
+  const [viewerAt, setViewerAt] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -149,10 +152,21 @@ export default function ResidenceDetailScreen() {
       <View style={styles.container} accessibilityLabel="Loading this place">
         {backButton}
         <Skeleton style={{ height: HERO_HEIGHT, borderRadius: 0 }} />
+        {/* The same sheet, title block and cost card as the loaded page, so nothing jumps. */}
         <View style={styles.sheet}>
-          <Skeleton style={{ height: 28, width: '70%' }} />
-          <Skeleton style={{ height: 16, width: '45%', marginTop: 12 }} />
-          <Skeleton style={{ height: 200, width: '100%', marginTop: 24, borderRadius: CARD_RADIUS }} />
+          <View style={{ gap: 8 }}>
+            <Skeleton style={{ height: 14, width: '30%', marginVertical: 2 }} />
+            <Skeleton style={{ height: 28, width: '75%', marginVertical: 1 }} />
+            <Skeleton style={{ height: 14, width: '50%', marginVertical: 2 }} />
+          </View>
+          <View style={styles.costCard}>
+            <Skeleton style={{ height: 28, width: '45%' }} />
+            <Skeleton style={{ height: 16, width: '65%', marginVertical: 2 }} />
+            <Skeleton style={{ height: 96, borderRadius: 18 }} />
+            <Skeleton style={{ height: 16, width: '35%', marginVertical: 2 }} />
+            <Skeleton style={{ height: 16, width: '100%', marginVertical: 2 }} />
+            <Skeleton style={{ height: 16, width: '100%', marginVertical: 2 }} />
+          </View>
         </View>
       </View>
     );
@@ -165,7 +179,7 @@ export default function ResidenceDetailScreen() {
         <View style={{ marginTop: insets.top + 80 }}>
           <StateBlock
             icon="alert-circle" kind="error" title="We could not open this listing"
-            body="It may have been removed, or your connection dropped. Go back to the results or try again."
+            body="Your connection may have dropped, or the listing was removed. Try again, or go back to the results."
             primary={{ label: 'Try again', onPress: () => { setLoaded(false); load(); } }}
             secondary={{ label: 'Back to results', onPress: () => navigation.goBack() }}
           />
@@ -237,8 +251,14 @@ export default function ResidenceDetailScreen() {
   } else if (area.kind === 'loading') {
     areaBody = (
       <View style={{ gap: 10 }} accessibilityLabel="Loading posts">
-        <Skeleton style={{ height: 96, borderRadius: 20 }} />
-        <Skeleton style={{ height: 96, borderRadius: 20 }} />
+        {[0, 1].map((i) => (
+          <View key={i} style={styles.postCard}>
+            <Skeleton style={{ height: 13, width: '45%', marginVertical: 2 }} />
+            <Skeleton style={{ height: 15, width: '95%', marginVertical: 3 }} />
+            <Skeleton style={{ height: 15, width: '70%', marginVertical: 3 }} />
+            <Skeleton style={{ height: 13, width: '25%', marginVertical: 2 }} />
+          </View>
+        ))}
       </View>
     );
   } else {
@@ -246,7 +266,7 @@ export default function ResidenceDetailScreen() {
       <>
         {area.kind === 'failed' ? (
           <View style={styles.areaFailed}>
-            <Text style={styles.areaFailedText}>We could not load what students say.</Text>
+            <Text style={styles.areaFailedText}>We could not load what students say about {residence.area}.</Text>
             <TextButton label="Try again" onPress={loadAreaPosts} />
           </View>
         ) : null}
@@ -289,14 +309,20 @@ export default function ResidenceDetailScreen() {
               }}
             >
               {photos.map((url, i) => (
-                <Image
+                <Pressable
                   key={`${url}-${i}`}
-                  source={{ uri: url }}
-                  style={{ width: heroWidth, height: HERO_HEIGHT }}
-                  contentFit="cover"
-                  transition={200}
+                  onPress={() => setViewerAt(i)}
+                  accessibilityRole="imagebutton"
                   accessibilityLabel={`Photo ${i + 1} of ${photos.length}, ${residence.name}`}
-                />
+                  accessibilityHint="Opens the photos full screen"
+                >
+                  <Image
+                    source={{ uri: url }}
+                    style={{ width: heroWidth, height: HERO_HEIGHT, backgroundColor: colors.photo }}
+                    contentFit="cover"
+                    transition={200}
+                  />
+                </Pressable>
               ))}
             </ScrollView>
           ) : photos.length === 0 ? (
@@ -468,6 +494,9 @@ export default function ResidenceDetailScreen() {
         </View>
       ) : null}
       {backButton}
+      {viewerAt != null ? (
+        <PhotoViewer photos={photos} initialIndex={viewerAt} title={residence.name} onClose={() => setViewerAt(null)} />
+      ) : null}
       <ActionSheet
         visible={verifiedSheet}
         onClose={() => setVerifiedSheet(false)}
@@ -544,9 +573,9 @@ function createStyles(colors: ColorTokens) {
     priceLine: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 6 },
     price: { fontFamily: 'SchibstedGrotesk_800ExtraBold', fontSize: 26, letterSpacing: -0.5, color: colors.ink },
     priceMissing: { fontFamily: 'SchibstedGrotesk_800ExtraBold', fontSize: 22, color: colors.ink },
-    was: { fontSize: 14, color: colors.inkSoft, textDecorationLine: 'line-through' },
+    was: { fontSize: 14, color: colors.inkSoft, textDecorationLine: 'line-through', fontVariant: ['tabular-nums'] },
     per: { fontFamily: 'HankenGrotesk_500Medium', fontSize: 14, color: colors.inkSoft },
-    billsLine: { fontSize: 14, lineHeight: 20, color: colors.ink },
+    billsLine: { fontSize: 14, lineHeight: 20, color: colors.ink, fontVariant: ['tabular-nums'] },
     splitPanel: { backgroundColor: colors.mintBg, borderRadius: 18, padding: 14, gap: 10 },
     splitTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
     splitLabel: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 14, color: colors.mintText },
@@ -555,7 +584,7 @@ function createStyles(colors: ColorTokens) {
     stepGlyph: { fontFamily: 'HankenGrotesk_800ExtraBold', fontSize: 20, color: colors.ink, lineHeight: 24 },
     stepCount: { minWidth: 74, textAlign: 'center', fontFamily: 'HankenGrotesk_800ExtraBold', fontSize: 15, color: colors.ink },
     splitEach: { fontFamily: 'SchibstedGrotesk_800ExtraBold', fontSize: 22, lineHeight: 27, letterSpacing: -0.3, color: colors.mintText },
-    splitNote: { fontFamily: 'HankenGrotesk_600SemiBold', fontSize: 13, lineHeight: 18, color: colors.mintText },
+    splitNote: { fontFamily: 'HankenGrotesk_600SemiBold', fontSize: 13, lineHeight: 18, color: colors.mintText, fontVariant: ['tabular-nums'] },
     moveIn: { gap: 2 },
     moveTitle: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 15, color: colors.ink, marginBottom: 2 },
     costRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10, minHeight: 32 },

@@ -189,7 +189,7 @@ function createStyles(colors: ColorTokens) {
     card: { backgroundColor: colors.white, borderRadius: 22, borderWidth: 1, borderColor: colors.line, padding: 16, gap: 4 },
     homeName: { fontFamily: 'SchibstedGrotesk_800ExtraBold', fontSize: 20, color: colors.ink },
     meta: { fontSize: 13.5, color: colors.inkSoft },
-    each: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 16, color: colors.ink, marginTop: 8 },
+    each: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 16, color: colors.ink, marginTop: 8, fontVariant: ['tabular-nums'] },
     codeLabel: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.8, color: colors.inkSoft },
     code: { fontFamily: 'SchibstedGrotesk_800ExtraBold', fontSize: 40, letterSpacing: 8, color: colors.ink },
     codeButtons: { flexDirection: 'row', gap: 10, flexWrap: 'wrap', justifyContent: 'center' },

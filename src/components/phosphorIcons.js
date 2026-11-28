@@ -17,6 +17,7 @@ import { CalendarBlankIcon } from 'phosphor-react-native/src/icons/CalendarBlank
 import { CameraIcon } from 'phosphor-react-native/src/icons/Camera';
 import { CarIcon } from 'phosphor-react-native/src/icons/Car';
 import { CaretRightIcon } from 'phosphor-react-native/src/icons/CaretRight';
+import { CaretLeftIcon } from 'phosphor-react-native/src/icons/CaretLeft';
 import { ChatCircleIcon } from 'phosphor-react-native/src/icons/ChatCircle';
 import { CheckIcon } from 'phosphor-react-native/src/icons/Check';
 import { CheckCircleIcon } from 'phosphor-react-native/src/icons/CheckCircle';
@@ -98,6 +99,7 @@ export const ICONS = {
   'car': CarIcon,
   'check': CheckIcon,
   'check-circle': CheckCircleIcon,
+  'chevron-left': CaretLeftIcon,
   'chevron-right': CaretRightIcon,
   'circle': CircleIcon,
   'clipboard': ClipboardTextIcon,

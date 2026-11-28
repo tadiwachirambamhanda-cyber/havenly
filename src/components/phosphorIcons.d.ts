@@ -17,6 +17,7 @@ export declare const ICONS: {
   readonly 'car': PhosphorIcon;
   readonly 'check': PhosphorIcon;
   readonly 'check-circle': PhosphorIcon;
+  readonly 'chevron-left': PhosphorIcon;
   readonly 'chevron-right': PhosphorIcon;
   readonly 'circle': PhosphorIcon;
   readonly 'clipboard': PhosphorIcon;

@@ -35,7 +35,7 @@ export function PostPhotos({ paths, large }: { paths: string[] | null | undefine
             accessibilityLabel={`Photo ${i + 1} of ${list.length}`}
           >
             {url ? (
-              <Image source={{ uri: url }} style={StyleSheet.absoluteFill} contentFit="cover" />
+              <Image source={{ uri: url }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
             ) : links === undefined ? null : (
               <View style={{ alignItems: 'center', gap: 4 }}>
                 <Icon name="image" size={18} color={colors.inkSoft} />

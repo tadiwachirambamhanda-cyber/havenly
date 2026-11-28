@@ -10,6 +10,7 @@ import AnimatedPressable from '@/components/AnimatedPressable';
 import BackButton from '@/components/BackButton';
 import BurstHeart from '@/components/BurstHeart';
 import PhotoPlaceholder from '@/components/PhotoPlaceholder';
+import { haptics } from '@/lib/haptics';
 import Skeleton from '@/components/Skeleton';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/AuthContext';
@@ -70,6 +71,7 @@ export default function SavedScreen() {
 
   const unsave = async (r: Residence) => {
     if (!myId) return;
+    haptics.tap();
     const index = rows.findIndex((x) => x.id === r.id);
     const edit = (change: (list: Residence[]) => Residence[]) =>
       setData((prev) => (prev && prev.owner === myId ? { ...prev, rows: change(prev.rows) } : prev));
@@ -105,7 +107,18 @@ export default function SavedScreen() {
     return (
       <View style={styles.container} accessibilityLabel="Loading saved places">
         {header}
-        {[0, 1, 2].map((i) => <Skeleton key={i} style={{ height: 118, marginHorizontal: 20, marginBottom: 12, borderRadius: CARD_RADIUS }} />)}
+        {/* The same row as a saved place: photo on the left, price, name, kind and tags. */}
+        {[0, 1, 2].map((i) => (
+          <View key={i} style={styles.row}>
+            <Skeleton style={[styles.thumb, { borderRadius: 16 }]} />
+            <View style={[styles.body, { gap: 7, paddingTop: 2 }]}>
+              <Skeleton style={{ height: 20, width: '50%' }} />
+              <Skeleton style={{ height: 15, width: '75%' }} />
+              <Skeleton style={{ height: 13, width: '60%' }} />
+              <Skeleton style={{ height: 12, width: '40%' }} />
+            </View>
+          </View>
+        ))}
       </View>
     );
   }
@@ -113,7 +126,7 @@ export default function SavedScreen() {
     return (
       <View style={styles.container}>
         {header}
-        <StateBlock icon="alert-circle" kind="error" title="We could not load your saved places" body="Check your connection and try again. Nothing you saved has been lost."
+        <StateBlock icon="alert-circle" kind="error" title="We could not load your saved places" body="Your connection may have dropped. Try again; nothing you saved has been lost."
           primary={{ label: 'Try again', onPress: () => { setData(null); load(); } }} />
       </View>
     );
@@ -128,7 +141,7 @@ export default function SavedScreen() {
         contentContainerStyle={{ paddingBottom: insets.bottom + 24, flexGrow: 1 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.coral} />}
         ListEmptyComponent={
-          <StateBlock icon="heart" title="Nothing saved yet" body="Tap the heart on a place to keep it here."
+          <StateBlock icon="heart" title="Nothing saved yet" body="Tap the heart on any place in Housing and it will wait for you here."
             primary={{ label: 'Find a place', onPress: () => navigation.navigate('MainTabs', { screen: 'Housing' }) }} />
         }
         renderItem={({ item }) => {
@@ -145,7 +158,7 @@ export default function SavedScreen() {
             >
               <View style={styles.thumb}>
                 {item.photo_urls[0] ? (
-                  <Image source={{ uri: item.photo_urls[0] }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
+                  <Image source={{ uri: item.photo_urls[0] }} style={[StyleSheet.absoluteFill, { backgroundColor: colors.photo }]} contentFit="cover" transition={200} />
                 ) : (
                   <PhotoPlaceholder icon="home" style={StyleSheet.absoluteFill} />
                 )}
@@ -193,7 +206,7 @@ function createStyles(colors: ColorTokens) {
     priceLine: { flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' },
     price: { fontFamily: 'SchibstedGrotesk_800ExtraBold', fontSize: 20, letterSpacing: -0.4, color: colors.ink },
     priceMissing: { fontFamily: 'SchibstedGrotesk_800ExtraBold', fontSize: 16, color: colors.inkSoft },
-    was: { fontSize: 13, color: colors.inkSoft, textDecorationLine: 'line-through' },
+    was: { fontSize: 13, color: colors.inkSoft, textDecorationLine: 'line-through', fontVariant: ['tabular-nums'] },
     per: { fontSize: 12, color: colors.inkSoft },
     name: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 15, color: colors.ink },
     kind: { fontSize: 13, color: colors.inkBody },
