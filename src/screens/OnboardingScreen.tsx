@@ -11,7 +11,7 @@ import { clearVisitorAnswers, getFirstOpen, saveAccountKind } from '@/lib/firstO
 // A new account's first open: the same four questions, pre-filled with anything the visitor answered on this
 // phone before making the account (and anything already on the profile). Finishing saves only the answers
 // given, to the student's own rows: university to `profiles`, budget and move-in month to `profile_private`,
-// kind of place on the phone. A failed save never traps anyone: "Continue without saving" only marks it done.
+// kind of place on the phone. A failed save never traps anyone: "Carry on to Housing" only marks it done (answers saved before the failure stay saved).
 export default function OnboardingScreen() {
   const { session, profile, refreshProfile, isGuest } = useAuth();
   const userId = session?.user.id;
@@ -65,10 +65,10 @@ export default function OnboardingScreen() {
       note="Saved to your profile. Change it any time in Profile."
       error={failed ? (
         <View style={{ gap: 4 }}>
-          <Notice>We could not save your answers. Check your connection and try again.</Notice>
+          <Notice>We could not save all your answers. Check your connection and try again, or carry on: you can change them any time in Profile.</Notice>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 20 }}>
             <TextButton label="Try again" onPress={() => finish(failed)} disabled={saving} />
-            <TextButton label="Continue without saving" onPress={skipSaving} disabled={saving} />
+            <TextButton label="Carry on to Housing" onPress={skipSaving} disabled={saving} />
           </View>
         </View>
       ) : null}

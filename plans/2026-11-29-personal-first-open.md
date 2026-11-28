@@ -78,6 +78,15 @@ Fresh-reviewer (dimension plan), FINDINGS(5):
 - Demo mode (Log in, "Explore Havenly without signing up"): no steps; "Places near Murdoch University Dubai" with "Under AED 3,000" pre-set; the demo client blocks all writes and the onboarding/edit code also skips writes when `isGuest`.
 - Not checked live: the new-account steps against the real database (that would create a real account). Covered by the `accountWrites` / `carryOver` unit tests and typecheck.
 
+## Codex review
+
+Round 1, `VERDICT: FINDINGS(2)`:
+1. MAJOR, `HousingScreen.tsx`: after a visitor changes the answers so nothing narrows the list (budget and kind skipped), the old pre-set stayed on. Fixed: the previous pre-set's values are taken off when the new answers give no pre-set (`fix: ... (codex #1)`).
+2. MAJOR, `OnboardingScreen.tsx` / `carryOver`: a saved budget that is not one of the four choices (for example 3,200 typed in Profile) could be replaced by the visitor's on-phone answer. Fixed: such a budget is kept, the question starts empty and skipping writes nothing; unit test added (`fix: ... (codex #2)`).
+
+Round 2, `VERDICT: FINDINGS(1)`:
+1. MINOR, `OnboardingScreen.tsx`: if the budget saved but the `profiles` update then failed, "Continue without saving" did not describe what happened. Fixed in wording: the message says not all answers were saved and that they can be changed in Profile; the button reads "Carry on to Housing". Not re-run (wording only, the brief allows one re-run).
+
 ## Questions
 
 None: the owner decided the details on 2026-11-29.
