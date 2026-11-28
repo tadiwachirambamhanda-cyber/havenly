@@ -270,3 +270,14 @@ describe('housing sample listings show the new screens', () => {
     expect(residences.some((r) => isStudentFriendly({ billsIncluded: r.bills_included, studentDealTypes: r.student_deal_types, studentRateAed: r.student_rate_aed }))).toBe(true);
   });
 });
+
+describe('demo communities', () => {
+  it('has a community for every university in the app list (Middlesex and the rest), with unique ids', async () => {
+    const { UNIVERSITIES } = await import('../constants/universities');
+    const data = createFixtures();
+    const campus = (data.communities as any[]).filter((c) => c.category === 'campus');
+    for (const u of UNIVERSITIES) expect(campus.some((c) => c.related_university === u.name), u.name).toBe(true);
+    const ids = (data.communities as any[]).map((c) => c.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+});
