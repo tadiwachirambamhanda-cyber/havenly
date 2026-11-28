@@ -2,6 +2,7 @@
 // rows, filters and sorting. No React Native imports, so they run in the unit tests.
 import type { BillingPeriod, GenderPolicy, ListingType, Residence, ResidenceCommute, RoomType } from '../../types';
 import { defaultPeople, formatAedRange, moveInTotal, splitRent, type BillsInput } from '../../lib/rentSplit';
+import { ROOM_KINDS } from '../../lib/firstOpen';
 import { effectiveMonthlyAed, hasStudentDeal, isStudentFriendly, sortForSearch, type RankInput } from '../../lib/ranking';
 
 export type SortChoice = 'recommended' | 'price_low' | 'price_high' | 'newest';
@@ -13,7 +14,7 @@ export const SORT_LABEL: Record<SortChoice, string> = {
   newest: 'Newest first',
 };
 
-export const PRICE_CAPS = [2500, 3000, 4000];
+export const PRICE_CAPS = [2000, 2500, 3000, 4000];
 
 export function monthlyEquivalent(room: Pick<RoomType, 'price_aed' | 'billing_period'>): number {
   const perPeriod: Record<BillingPeriod, number> = { month: 1, semester: 6, year: 12 };
@@ -123,6 +124,8 @@ export interface Filters {
   maxMonthly: number | null;
   billsIncluded: boolean;
   kind: ListingType | null;
+  // "A room" from the first open: any residence, shared room or private room. Cleared when one kind is picked.
+  kindGroup: 'room' | null;
   bedrooms: 1 | 2 | 3 | null;
   studentDeal: boolean;
   gender: GenderPolicy | null;
@@ -130,17 +133,18 @@ export interface Filters {
 }
 
 export const EMPTY_FILTERS: Filters = {
-  verified: false, maxMonthly: null, billsIncluded: false, kind: null, bedrooms: null, studentDeal: false, gender: null, query: '',
+  verified: false, maxMonthly: null, billsIncluded: false, kind: null, kindGroup: null, bedrooms: null, studentDeal: false, gender: null, query: '',
 };
 
 export const filtersActive = (f: Filters) =>
-  f.verified || f.maxMonthly != null || f.billsIncluded || f.kind != null || f.bedrooms != null || f.studentDeal || f.gender != null || f.query.trim() !== '';
+  f.verified || f.maxMonthly != null || f.billsIncluded || f.kind != null || f.kindGroup != null || f.bedrooms != null || f.studentDeal || f.gender != null || f.query.trim() !== '';
 
 export function matchesFilters(r: Residence, f: Filters): boolean {
   if (f.verified && !r.is_verified) return false;
   if (f.billsIncluded && r.bills_included !== true) return false;
   if (f.studentDeal && !isDeal(r)) return false;
   if (f.kind && r.listing_type !== f.kind) return false;
+  if (f.kindGroup === 'room' && !ROOM_KINDS.includes(r.listing_type)) return false;
   if (f.bedrooms != null && !(r.listing_type === 'home' && r.bedrooms === f.bedrooms)) return false;
   if (f.gender && r.gender_policy !== f.gender) return false;
   if (f.maxMonthly != null) {
@@ -155,12 +159,26 @@ export function matchesFilters(r: Residence, f: Filters): boolean {
   return true;
 }
 
-export function filterAndSort(list: readonly Residence[], f: Filters, sort: SortChoice): Residence[] {
+// `university`: with Recommended, places with a commute to it come first, shortest first (preferCommute).
+export function filterAndSort(list: readonly Residence[], f: Filters, sort: SortChoice, university: string | null = null): Residence[] {
   const matching = list.filter((r) => matchesFilters(r, f));
   if (sort === 'newest') return [...matching].sort((a, b) => b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id));
   const byId = new Map(matching.map((r) => [r.id, r]));
-  return sortForSearch(matching.map(toRankInput), sort).map((x) => byId.get(x.id)!);
+  const sorted = sortForSearch(matching.map(toRankInput), sort).map((x) => byId.get(x.id)!);
+  return sort === 'recommended' ? preferCommute(sorted, university) : sorted;
 }
+
+// Places with a listed commute to `university` first, shortest commute first; the rest keep their order.
+export function preferCommute<T extends Pick<Residence, 'commutes'>>(list: readonly T[], university: string | null): T[] {
+  if (!university) return [...list];
+  const minutes = (r: T) => (r.commutes ?? []).find((c) => c.university === university)?.minutes;
+  const near = list.filter((r) => minutes(r) != null);
+  const rest = list.filter((r) => minutes(r) == null);
+  // Array sort is stable, so equal commutes keep the Recommended order.
+  return [...near.sort((a, b) => minutes(a)! - minutes(b)!), ...rest];
+}
+
+export const KIND_GROUP_LABEL = 'A room';
 
 // The listings that are still on offer, in the order of `ids` (the newest save first).
 // A saved place that was switched off or removed simply drops out of the list.

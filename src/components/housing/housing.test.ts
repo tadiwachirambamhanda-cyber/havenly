@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Residence } from '../../types';
 import {
-  EMPTY_FILTERS, billsLine, eachPersonLine, filterAndSort, moreFiltersCount, morePillLabel, moveInRows, monthlyAedOf, pickCommute, priceInfo,
+  EMPTY_FILTERS, billsLine, eachPersonLine, filterAndSort, moreFiltersCount, morePillLabel, moveInRows, monthlyAedOf, pickCommute, preferCommute, priceInfo,
   pricePillLabel, splitPanel, whoPillLabel,
 } from './listingModel';
 import { clearPendingReturn, setPendingReturn, takePendingReturn } from './pendingReturn';
@@ -160,5 +160,33 @@ describe('rent split panel (F16)', () => {
     expect(splitPanel(make(), 2)).toBeNull();
     expect(splitPanel(home({ monthly: null }), 3)).toBeNull();
     expect(splitPanel(home(), 11)).toBeNull();
+  });
+});
+
+describe('first open: room group and commute preference', () => {
+  it('"A room" matches residences, shared rooms and private rooms only', () => {
+    const res = make({ listing_type: 'residence' });
+    const shared = make({ listing_type: 'shared_room' });
+    const priv = make({ listing_type: 'private_room' });
+    const studio = make({ listing_type: 'studio' });
+    const home = make({ listing_type: 'home', bedrooms: 2 });
+    const got = filterAndSort([res, shared, priv, studio, home], { ...EMPTY_FILTERS, kindGroup: 'room' }, 'price_low').map((r) => r.id).sort();
+    expect(got).toEqual([res.id, shared.id, priv.id].sort());
+  });
+
+  it('puts places with a commute to the university first, shortest first, the rest after in their order', () => {
+    const far = make({ commutes: [{ university: 'Murdoch University Dubai', minutes: 30, mode: 'bus' }] });
+    const none1 = make({});
+    const near = make({ commutes: [{ university: 'Murdoch University Dubai', minutes: 8, mode: 'walk' }] });
+    const none2 = make({ commutes: [{ university: 'Amity University Dubai', minutes: 5, mode: 'walk' }] });
+    expect(preferCommute([far, none1, near, none2], 'Murdoch University Dubai')).toEqual([near, far, none1, none2]);
+    expect(preferCommute([far, none1, near], null)).toEqual([far, none1, near]);
+  });
+
+  it('applies the commute preference to Recommended only', () => {
+    const cheap = make({ monthly: 2000 });
+    const near = make({ monthly: 4000, commutes: [{ university: 'Murdoch University Dubai', minutes: 8, mode: 'walk' }] });
+    expect(filterAndSort([cheap, near], EMPTY_FILTERS, 'recommended', 'Murdoch University Dubai')[0].id).toBe(near.id);
+    expect(filterAndSort([cheap, near], EMPTY_FILTERS, 'price_low', 'Murdoch University Dubai')[0].id).toBe(cheap.id);
   });
 });
