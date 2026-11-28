@@ -94,10 +94,10 @@ export function FilterTab({
   const fg = selected || open ? colors.ink : colors.inkSoft;
   return (
     <AnimatedPressable
-      onPress={onPress} dimTo={0.55} scaleTo={1}
+      onPress={onPress} dimTo={0.4} scaleTo={0.96}
       accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={chevron ? { selected, expanded: !!open } : { selected }}
-      style={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: 5 }}
+      style={{ height: 44, minWidth: 44, justifyContent: 'center', flexDirection: 'row', alignItems: 'center', gap: 5 }}
     >
       {check && selected ? <Icon name="check" size={14} color={colors.ink} /> : null}
       <Text style={{ fontFamily: selected ? 'HankenGrotesk_700Bold' : 'HankenGrotesk_600SemiBold', fontSize: 14, color: fg }} numberOfLines={1}>{label}</Text>
