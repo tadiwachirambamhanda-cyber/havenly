@@ -131,11 +131,20 @@ export default function HousingScreen() {
 
   // The filters start from the first-open answers, once per set of answers (changing them applies the new set).
   const presetId = `${myId ?? 'visitor'}:${presetKey(preset)}`;
-  const [appliedPreset, setAppliedPreset] = useState<string | null>(null);
-  if (presetId !== appliedPreset) {
-    setAppliedPreset(presetId);
+  // When the answers change to "nothing narrows the list", the old pre-set comes off too.
+  const [appliedPreset, setAppliedPreset] = useState<{ id: string; preset: typeof preset } | null>(null);
+  if (presetId !== appliedPreset?.id) {
+    const previous = appliedPreset?.preset ?? null;
+    setAppliedPreset({ id: presetId, preset });
     if (preset) {
       setFilters((f) => ({ ...f, maxMonthly: preset.maxMonthly, kind: preset.kind, kindGroup: preset.kindGroup, bedrooms: preset.kind === 'home' ? f.bedrooms : null }));
+    } else if (previous) {
+      setFilters((f) => ({
+        ...f,
+        maxMonthly: f.maxMonthly === previous.maxMonthly ? null : f.maxMonthly,
+        kind: f.kind === previous.kind ? null : f.kind,
+        kindGroup: f.kindGroup === previous.kindGroup ? null : f.kindGroup,
+      }));
     }
   }
   const presetOn = !!preset && filters.maxMonthly === preset.maxMonthly && filters.kind === preset.kind && filters.kindGroup === preset.kindGroup;
