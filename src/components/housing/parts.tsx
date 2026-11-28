@@ -35,7 +35,7 @@ export function TagLine({ items, style, onVerifiedPress }: { items: (TagItem | f
         );
         return onVerifiedPress ? (
           <AnimatedPressable
-            onPress={onVerifiedPress} dimTo={0.55} scaleTo={1} hitSlop={{ top: 12, bottom: 12, left: 4, right: 4 }}
+            onPress={onVerifiedPress} dimTo={0.55} scaleTo={1} hitSlop={{ top: 14, bottom: 14, left: 4, right: 4 }}
             accessibilityRole="button" accessibilityLabel="Verified by Havenly. What does this mean?"
           >
             {body}
