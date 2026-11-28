@@ -30,6 +30,7 @@ import AnimatedPressable from '@/components/AnimatedPressable';
 import BackButton from '@/components/BackButton';
 import BurstHeart from '@/components/BurstHeart';
 import Skeleton from '@/components/Skeleton';
+import PhotoViewer from '@/components/housing/PhotoViewer';
 import {
   CARD_RADIUS, Notice, SecondaryButton, PrimaryButton, StateBlock, TagLine, TextButton,
 } from '@/components/housing/parts';
@@ -69,6 +70,8 @@ export default function ResidenceDetailScreen() {
   const [area, setArea] = useState<AreaPostsState>(() => initialAreaState({ signedIn: !!myId, isGuest }));
   // Once the photo has scrolled away, a solid strip keeps the floating buttons readable.
   const [pastHero, setPastHero] = useState(false);
+  // The full-screen photo viewer: the photo it opens on, or null when closed.
+  const [viewerAt, setViewerAt] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -289,14 +292,20 @@ export default function ResidenceDetailScreen() {
               }}
             >
               {photos.map((url, i) => (
-                <Image
+                <Pressable
                   key={`${url}-${i}`}
-                  source={{ uri: url }}
-                  style={{ width: heroWidth, height: HERO_HEIGHT }}
-                  contentFit="cover"
-                  transition={200}
+                  onPress={() => setViewerAt(i)}
+                  accessibilityRole="imagebutton"
                   accessibilityLabel={`Photo ${i + 1} of ${photos.length}, ${residence.name}`}
-                />
+                  accessibilityHint="Opens the photos full screen"
+                >
+                  <Image
+                    source={{ uri: url }}
+                    style={{ width: heroWidth, height: HERO_HEIGHT, backgroundColor: colors.photo }}
+                    contentFit="cover"
+                    transition={200}
+                  />
+                </Pressable>
               ))}
             </ScrollView>
           ) : photos.length === 0 ? (
@@ -468,6 +477,9 @@ export default function ResidenceDetailScreen() {
         </View>
       ) : null}
       {backButton}
+      {viewerAt != null ? (
+        <PhotoViewer photos={photos} initialIndex={viewerAt} title={residence.name} onClose={() => setViewerAt(null)} />
+      ) : null}
       <ActionSheet
         visible={verifiedSheet}
         onClose={() => setVerifiedSheet(false)}
