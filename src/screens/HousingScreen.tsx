@@ -296,7 +296,7 @@ export default function HousingScreen() {
 
       {presetOn || !myId ? (
         <View style={styles.presetRow}>
-          {presetOn && preset ? <Text style={styles.presetText}>Set from your answers: {presetSummary(preset)}</Text> : <View style={{ flex: 1 }} />}
+          {presetOn && preset ? <Text style={styles.presetText}>Set from your answers: {presetSummary(preset)}</Text> : null}
           {presetOn ? <TextButton label="Show all places" onPress={showAll} /> : null}
           {/* Signed-out visitors change their answers here (accounts do it in Profile). */}
           {!myId ? <TextButton label="Change my answers" onPress={() => navigation.navigate('FirstOpen', { edit: true })} /> : null}
@@ -310,7 +310,8 @@ export default function HousingScreen() {
           <Text style={styles.count}>
             {visible.length === 1 ? '1 place' : `${visible.length} places`}{filters.query.trim() ? ` for “${filters.query.trim()}”` : ''}
           </Text>
-          {anyFilter ? <TextButton label="Clear filters" onPress={clearAll} style={{ marginRight: 12 }} /> : null}
+          {/* While only the first-open pre-set is on, "Show all places" above does this. */}
+          {anyFilter && !presetOn ? <TextButton label="Clear filters" onPress={clearAll} style={{ marginRight: 12 }} /> : null}
           <AnimatedPressable style={styles.sortBtn} dimTo={0.55} onPress={() => { setPanel(null); setSortOpen((o) => !o); }} accessibilityRole="button" accessibilityLabel={`Sort: ${SORT_LABEL[sort]}`}>
             <Text style={styles.sortText}>Sort: {SORT_LABEL[sort]}</Text>
           </AnimatedPressable>

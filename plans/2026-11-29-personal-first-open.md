@@ -61,6 +61,23 @@ Fresh-reviewer (dimension plan), FINDINGS(5):
 4. MINOR, a storage read that never returns: fixed. Step 3 adds a 2 second timeout that counts as "done".
 5. MINOR, Lane A / Lane C files: noted. The Chief Architect assigned this lane these files; the ProfileScreen change stays to the summary line, and the PR description names the touched Lane A files so the Chief Architect can order merges.
 
+## Changes from the plan
+
+- `HousingScreen` also hides "Clear filters" while only the pre-set is on ("Show all places" does the same), so there are not two clear buttons side by side.
+- Housing shows "Change my answers" for signed-out visitors even when every question was skipped, so a visitor can always come back to the steps.
+
+## Verification
+
+- `npm run typecheck`, `npm run lint`: pass. `npm test`: 217 passed (19 new in `firstOpen.test.ts`, 3 new in `housing.test.ts`).
+- `npx expo export --platform all --output-dir /tmp/firstopen-dist`: exported (web, iOS, Android).
+- `npx expo-doctor`: 1 check failed, SDK patch versions (expo ~58.1.0, expo-image, expo-location, expo-splash-screen). Not caused by this branch (no package changes); main had the same packages. Handled in CI per the brief if it fails there.
+- Web (static export served on 127.0.0.1:8088), fresh visitor after clearing site storage, 390 light: step 1 lists Dubai universities first; search "murd" narrows to Murdoch; Continue disabled until a pick; Back from step 4 returns to step 3; Skip on step 3 moves on; after "Show my places" Housing reads "Places near Murdoch University Dubai", "Under AED 4,000" and "A room" pre-set, "Set from your answers" line, 3 places, Murdoch commute first. "Show all places" clears to 6 places.
+- 390 dark, reload: no steps again; the pre-set comes back from the phone.
+- 1440 dark, cleared storage: steps show centred; skipping all four lands on "Find your place near campus" with no pre-set; "Change my answers" opens the steps with "Close" on step 1, which returns to Housing.
+- Network list during the visitor steps: only the page, script and fonts from the local server; no request carries an answer.
+- Demo mode (Log in, "Explore Havenly without signing up"): no steps; "Places near Murdoch University Dubai" with "Under AED 3,000" pre-set; the demo client blocks all writes and the onboarding/edit code also skips writes when `isGuest`.
+- Not checked live: the new-account steps against the real database (that would create a real account). Covered by the `accountWrites` / `carryOver` unit tests and typecheck.
+
 ## Questions
 
 None: the owner decided the details on 2026-11-29.
