@@ -2,6 +2,7 @@
 // member. Every account is marked "sample", every post says "(Sample post)",
 // and the only external addresses are the public sample images below.
 import type { Profile } from '../types';
+import { UNIVERSITIES } from '../constants/universities';
 
 export const GUEST_USER_ID = 'guest-demo-user';
 
@@ -102,6 +103,14 @@ const communities: Row[] = [
   community('community-murdoch', 'Murdoch University Dubai', '🎓', 'Everything for Murdoch students.', 'campus', null, 'Murdoch University Dubai', 120),
   community('community-hw', 'Heriot-Watt University Dubai', '🎓', 'Everything for Heriot-Watt students.', 'campus', null, 'Heriot-Watt University Dubai', 133),
 ];
+
+// Every other university in the app's list gets its own sample community too, like the live app, so demo
+// visitors find their campus (Middlesex, BITS Pilani, Curtin and the rest). Made-up member counts.
+const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+for (const [i, u] of UNIVERSITIES.entries()) {
+  if (communities.some((c) => c.related_university === u.name)) continue;
+  communities.push(community(`community-uni-${slug(u.name)}`, u.name, '🎓', `Everything for ${u.name} students.`, 'campus', null, u.name, 40 + ((i * 37) % 160)));
+}
 
 const event = (id: string, title: string, description: string, location: string, tag: string, inDays: number, hour: number, lat: number, lng: number): Row => ({
   id, title, description, location, tag, event_date: daysAhead(inDays, hour), created_at: daysAgo(5), latitude: lat, longitude: lng,
