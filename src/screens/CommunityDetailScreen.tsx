@@ -17,7 +17,7 @@ import { usePostActions } from '@/components/community/usePostActions';
 import { useHousemateActions } from '@/components/community/useHousemateActions';
 import { useMembership } from '@/components/community/useMembership';
 import { useSafetyMenu } from '@/components/community/SafetyMenu';
-import { BOLD, CardSkeletons, Content, GUTTER, Pill, TITLE_FONT } from '@/components/community/ui';
+import { BOLD, CardSkeletons, Content, PostSkeletons, GUTTER, Pill, TITLE_FONT } from '@/components/community/ui';
 import { useAuth } from '@/lib/AuthContext';
 import { useTheme } from '@/lib/ThemeContext';
 import { communityInitials, memberLine } from '@/lib/community';
@@ -106,7 +106,24 @@ function CommunityDetail({ communityId }: { communityId: string }) {
   const eventMenu = useSafetyMenu();
 
   if (community === undefined && !failed) {
-    return <View style={[s.container, { paddingTop: insets.top + 20 }]}><CardSkeletons count={3} /></View>;
+    // The berry header and two posts, in the same places as the loaded page.
+    return (
+      <View style={s.container} accessibilityLabel="Loading this community">
+        <View style={[s.hero, { paddingTop: insets.top + 10 }]}>
+          <Content>
+            <View style={s.heroTop}>
+              <BackButton style={s.back}><Icon name="arrow-left" size={17} color="#FFFFFF" /></BackButton>
+            </View>
+            <View style={s.heroBody}>
+              <View style={s.badge} />
+              <View style={{ height: 32, width: '60%', borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.22)' }} />
+              <View style={{ height: 16, width: '40%', borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.22)', marginTop: 2 }} />
+            </View>
+          </Content>
+        </View>
+        <Content style={{ marginTop: 68 }}><PostSkeletons count={2} /></Content>
+      </View>
+    );
   }
   if (!community) {
     return (
@@ -178,7 +195,7 @@ function CommunityDetail({ communityId }: { communityId: string }) {
   let data: { key: string; node: React.ReactNode }[] = [];
   let empty: React.ReactNode = null;
   if (section === 'posts') {
-    if (!posts) empty = <CardSkeletons count={2} />;
+    if (!posts) empty = <PostSkeletons count={2} />;
     else if (failed) empty = <StateBlock icon="alert-circle" kind="error" title="We could not load the posts" body="Check your connection and try again." primary={{ label: 'Try again', onPress: load }} />;
     else if (!posts.length) empty = <StateBlock icon="message-circle" title="No posts yet" body="Ask the first question." />;
     data = (posts ?? []).map((p) => ({

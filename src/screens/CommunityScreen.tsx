@@ -14,7 +14,7 @@ import FindCommunities from '@/components/community/FindCommunities';
 import { usePostActions } from '@/components/community/usePostActions';
 import { useMembership } from '@/components/community/useMembership';
 import { useSafetyMenu } from '@/components/community/SafetyMenu';
-import { BOLD, CardSkeletons, Content, GUTTER, Pill, SectionLabel, TITLE_FONT } from '@/components/community/ui';
+import { BOLD, CommunityCardSkeletons, Content, PostSkeletons, GUTTER, Pill, SectionLabel, TITLE_FONT } from '@/components/community/ui';
 import { useAuth } from '@/lib/AuthContext';
 import { useTheme } from '@/lib/ThemeContext';
 import { useToast } from '@/lib/ToastContext';
@@ -147,7 +147,7 @@ function CommunityHome() {
       </View>
 
       <SectionLabel style={{ marginTop: 6 }}>My communities</SectionLabel>
-      {!order ? (current?.failed ? null : <CardSkeletons count={1} height={128} />) : (
+      {!order ? (current?.failed ? null : <CommunityCardSkeletons />) : (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.commRow}>
           {order.mine.map(communityCard)}
           <AnimatedPressable onPress={() => setFindOpen(true)} style={[s.commCard, s.findCard]} accessibilityRole="button" accessibilityLabel="Find more communities">
@@ -183,7 +183,7 @@ function CommunityHome() {
   }
 
   let empty: React.ReactNode = null;
-  if (!current) empty = <CardSkeletons count={3} />;
+  if (!current) empty = <PostSkeletons count={3} />;
   else if (current.failed) {
     empty = <StateBlock icon="alert-circle" kind="error" title="We could not load Community" body="Check your connection and try again."
       primary={{ label: 'Try again', onPress: () => { setData(null); load(); } }} />;
