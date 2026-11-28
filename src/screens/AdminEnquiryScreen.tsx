@@ -364,14 +364,14 @@ function createStyles(colors: ColorTokens) {
       backgroundColor: colors.white, borderWidth: 1, borderColor: colors.fieldLine, borderRadius: 10,
       minHeight: 48, paddingHorizontal: 14, fontSize: 16, color: colors.ink, fontVariant: ['tabular-nums'],
     },
-    feePreview: { fontSize: 14, fontWeight: '700', color: colors.ink, marginTop: 8 },
+    feePreview: { fontSize: 14, fontWeight: '700', color: colors.ink, marginTop: 8, fontVariant: ['tabular-nums'] },
     saveBtn: { marginTop: 14, backgroundColor: colors.coralFill, minHeight: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
     saveBtnText: { color: 'white', fontWeight: '700', fontSize: 16 },
     feeBox: {
       flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14, paddingTop: 14,
       borderTopWidth: 1, borderColor: colors.line,
     },
-    feeAmount: { fontFamily: 'SchibstedGrotesk_700Bold', fontSize: 24, color: colors.ink },
+    feeAmount: { fontFamily: 'SchibstedGrotesk_700Bold', fontSize: 24, color: colors.ink, fontVariant: ['tabular-nums'] },
     paidBtn: {
       flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 16,
       borderRadius: 12, borderWidth: 1.5, borderColor: colors.fieldLine,

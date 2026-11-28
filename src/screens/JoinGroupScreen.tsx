@@ -158,6 +158,6 @@ function createStyles(colors: ColorTokens) {
     card: { backgroundColor: colors.white, borderRadius: 22, borderWidth: 1, borderColor: colors.line, padding: 16, gap: 4 },
     homeName: { fontFamily: 'SchibstedGrotesk_800ExtraBold', fontSize: 20, color: colors.ink },
     meta: { fontSize: 13.5, lineHeight: 19, color: colors.inkSoft },
-    each: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 16, color: colors.ink, marginTop: 8 },
+    each: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 16, color: colors.ink, marginTop: 8, fontVariant: ['tabular-nums'] },
   });
 }

@@ -77,7 +77,7 @@ export default function MyEnquiriesScreen() {
       {!loaded ? (
         <View style={{ paddingTop: spacing.sm }}>{[0, 1, 2].map((i) => <PersonRowSkeleton key={i} />)}</View>
       ) : failed ? (
-        <StateBlock icon="alert-circle" kind="error" title="We could not load your enquiries" body="Check your connection and try again."
+        <StateBlock icon="alert-circle" kind="error" title="We could not load your enquiries" body="Your connection may have dropped. Try again."
           primary={{ label: 'Try again', onPress: () => { setLoaded(false); load(); } }} />
       ) : (
         <FlatList
@@ -85,7 +85,7 @@ export default function MyEnquiriesScreen() {
           keyExtractor={(item) => item.id}
           contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.sm, flexGrow: 1 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.coral} />}
-          ListEmptyComponent={<StateBlock icon="clipboard" title="No enquiries yet" body="Ask a residence a question or book a viewing from its page." primary={{ label: 'Browse housing', onPress: () => navigation.navigate('MainTabs', { screen: 'Housing' }) }} />}
+          ListEmptyComponent={<StateBlock icon="clipboard" title="No enquiries yet" body="Open a place and tap Enquire or book a viewing. Your enquiries and their progress show up here." primary={{ label: 'Browse housing', onPress: () => navigation.navigate('MainTabs', { screen: 'Housing' }) }} />}
           renderItem={({ item, index }) => {
             const tone = statusTone(item.status);
             const photo = item.residence?.photo_urls?.[0];

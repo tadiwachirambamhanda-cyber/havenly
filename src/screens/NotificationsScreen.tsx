@@ -72,19 +72,27 @@ export default function NotificationsScreen() {
 
   const [rows, setRows] = useState<Row[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     if (!myId) return;
-    const { data } = await supabase.from('notifications')
+    const { data, error } = await supabase.from('notifications')
       .select('*, actor:profiles!notifications_actor_id_fkey(*), post:posts(id, title, image_url), check_in:check_ins(id, place_type, place_id), enquiry:housing_enquiries(id, kind, residence:residences(id, name)), residence:residences(id, name)')
       .eq('recipient_id', myId)
       // Housing only: follow, like, comment and ping notifications are archived (tag archive/social-v1).
       .in('type', [...HOUSING_NOTIFICATION_TYPES])
       .order('created_at', { ascending: false })
       .limit(100);
+    if (error) {
+      // Keep what is on screen; say it could not refresh instead of showing an empty list.
+      setFailed(true);
+      setLoaded(true);
+      return;
+    }
     const notifs = (data as unknown as Notification[]) ?? [];
 
+    setFailed(false);
     setRows(notifs);
     setLoaded(true);
 
@@ -125,7 +133,11 @@ export default function NotificationsScreen() {
         keyExtractor={(item) => item.id}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, gap: 8, flexGrow: 1 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.coral} />}
-        ListEmptyComponent={loaded ? <EmptyState icon="bell" text="No notifications yet." /> : <PersonRowSkeleton count={8} />}
+        ListEmptyComponent={!loaded ? <PersonRowSkeleton count={8} /> : failed ? (
+          <EmptyState icon="alert-circle" text="We could not load your notifications. Your connection may have dropped." action={{ label: 'Try again', onPress: () => { setLoaded(false); load(); } }} />
+        ) : (
+          <EmptyState icon="bell" text="No notifications yet. We will let you know here when an enquiry moves on, or when a place matching your alerts is listed or drops its price." />
+        )}
         renderItem={({ item, index }) => (
           <Animated.View>
           <AnimatedPressable

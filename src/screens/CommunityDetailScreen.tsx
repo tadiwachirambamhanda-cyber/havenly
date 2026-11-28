@@ -131,9 +131,9 @@ function CommunityDetail({ communityId }: { communityId: string }) {
         <Content>
           <View style={{ paddingHorizontal: GUTTER }}><BackButton style={s.backPlain}><Icon name="arrow-left" size={17} color={colors.ink} /></BackButton></View>
           {failed ? (
-            <StateBlock icon="alert-circle" kind="error" title="We could not load this community" body="Check your connection and try again."
+            <StateBlock icon="alert-circle" kind="error" title="We could not load this community" body="Your connection may have dropped. Try again."
               primary={{ label: 'Try again', onPress: () => { setFailed(false); setCommunity(undefined); load(); } }} />
-          ) : <StateBlock icon="users" title="This community is no longer here" body="It may have been removed." />}
+          ) : <StateBlock icon="users" title="This community is no longer here" body="It may have been removed. Go back to find another one." />}
         </Content>
       </View>
     );
@@ -196,15 +196,15 @@ function CommunityDetail({ communityId }: { communityId: string }) {
   let empty: React.ReactNode = null;
   if (section === 'posts') {
     if (!posts) empty = <PostSkeletons count={2} />;
-    else if (failed) empty = <StateBlock icon="alert-circle" kind="error" title="We could not load the posts" body="Check your connection and try again." primary={{ label: 'Try again', onPress: load }} />;
-    else if (!posts.length) empty = <StateBlock icon="message-circle" title="No posts yet" body="Ask the first question." />;
+    else if (failed) empty = <StateBlock icon="alert-circle" kind="error" title="We could not load the posts" body="Your connection may have dropped. Try again." primary={{ label: 'Try again', onPress: load }} />;
+    else if (!posts.length) empty = <StateBlock icon="message-circle" title="No posts yet" body="Ask the first question. Your post shows here for everyone in this community." />;
     data = (posts ?? []).map((p) => ({
       key: p.id,
       node: <PostCard post={p} myId={myId} onLike={actions.onLike} onMenu={actions.onMenu} comments={comments[p.id]} />,
     }));
   } else if (section === 'housemates') {
     if (cards === null) empty = <CardSkeletons count={2} height={190} />;
-    else if (cards === 'failed') empty = <StateBlock icon="alert-circle" kind="error" title="We could not load housemates" body="Check your connection and try again." primary={{ label: 'Try again', onPress: () => { setCards(null); loadSection('housemates', community); } }} />;
+    else if (cards === 'failed') empty = <StateBlock icon="alert-circle" kind="error" title="We could not load housemates" body="Your connection may have dropped. Try again." primary={{ label: 'Try again', onPress: () => { setCards(null); loadSection('housemates', community); } }} />;
     else if (!cards.length) empty = <StateBlock icon="users" title="No matching cards yet" body="New cards appear after the team has checked them. Make your own card so others can find you." />;
     data = (Array.isArray(cards) ? cards : []).map((c) => ({
       key: c.user_id,
@@ -212,14 +212,14 @@ function CommunityDetail({ communityId }: { communityId: string }) {
     }));
   } else if (section === 'events') {
     if (!events) empty = <CardSkeletons count={2} height={130} />;
-    else if (!events.length) empty = <StateBlock icon="calendar" title="No events coming up" body="The team adds events. New ones show up here." />;
+    else if (!events.length) empty = <StateBlock icon="calendar" title="No events coming up" body="When the team adds an event here, it shows up in this list." />;
     data = (events ?? []).map((e) => ({
       key: e.id,
       node: <EventCard event={e} going={going.going.has(e.id)} onToggle={() => going.toggle(e)} onMenu={() => eventMenu.open({ type: 'event', id: e.id })} />,
     }));
   } else {
     if (!perks) empty = <CardSkeletons count={2} height={130} />;
-    else if (!perks.length) empty = <StateBlock icon="gift" title="No perks right now" body="Student discounts from brands show up here." />;
+    else if (!perks.length) empty = <StateBlock icon="gift" title="No perks right now" body="When a brand offers students a discount, it shows up here." />;
     data = (perks ?? []).map((k) => ({
       key: k.id,
       node: <PerkCard perk={k} code={perkCodes.codes[k.id]} loading={perkCodes.busy === k.id} onGetCode={() => perkCodes.getCode(k.id)} />,
