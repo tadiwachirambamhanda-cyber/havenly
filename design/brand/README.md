@@ -4,10 +4,12 @@ Chosen 2026-11-18: option B (roof-h icon) with the plain wordmark. It stays sepa
 
 ## The pieces
 - **Mark (the roof-h):** a lowercase "h" whose arch is a pitched roof, drawn as two rounded strokes. Master: `logo-mark.svg`. In the app: `RoofH` in `src/components/Brand.tsx`.
-- **Wordmark:** lowercase `havenly` in Schibsted Grotesk ExtraBold, ink `#1F1B16`, with a full stop in oxblood `#7A2433`. In the app: `Wordmark` in `src/components/Brand.tsx`.
-- **App icon:** the mark in cream `#FBF5EA` on oxblood `#7A2433`, filling the square (the phone rounds the corners). Files: `assets/icon.png` (1024), `assets/adaptive-icon.png` (Android foreground, mark inside the safe zone, background colour set in `app.json`), `assets/favicon.png` (256, rounded). Splash: `assets/splash.png` (the wordmark on the stone ground `#F3F0EA`).
-- **Dark theme:** wordmark in cream `#F3ECDC` with a rose full stop `#D4788A`; mark in rose `#D4788A` (`logo-mark-dark.svg`). Inside the app `RoofH` and `Wordmark` switch by themselves. Dark splash: `assets/splash-dark.png` on `#151310`. The app icon stays the same in both themes.
-- Overview: `logo-sheet.png`.
+- **Colour (2026-11-28):** berry `#C8234F` is the main colour (it replaced oxblood `#7A2433`). In dark mode berry as a fill is `#D92B5A` and as text or the mark `#FF6B8E`.
+- **Wordmark:** lowercase `havenly` in Schibsted Grotesk ExtraBold, ink `#1C1418`, with a full stop in berry `#C8234F`. In the app: `Wordmark` in `src/components/Brand.tsx`.
+- **App icon:** the mark in cream `#FBF5EA` on berry `#C8234F`, filling the square (the phone rounds the corners). Files: `assets/icon.png` (1024, no transparency), `assets/adaptive-icon.png` (Android foreground, 1024, transparent, mark at half height so it sits inside the safe zone; the background colour `#C8234F` is set in `app.json`), `assets/favicon.png` (256, rounded). Splash: `assets/splash.png` (969 x 241, the wordmark on the ground `#FBF7F2`, set in `app.json`).
+- **Dark theme:** wordmark in cream `#FBF5EA` with a full stop `#FF6B8E`; mark in `#FF6B8E` (`logo-mark-dark.svg`). Inside the app `RoofH` and `Wordmark` switch by themselves. Dark splash: `assets/splash-dark.png` on `#141012`. The app icon stays the same in both themes.
+- **Making the PNGs again:** `node scripts/render-brand-assets.mjs` draws all five from the mark's path and the font in `node_modules`, using the headless Chromium on this Mac (no extra package).
+- Overview: `logo-sheet.png` (still shows the oxblood colours from 2026-11-18).
 
 ## Use
 - Mark and wordmark can sit side by side or alone. Give each clear space equal to the mark's stroke width.

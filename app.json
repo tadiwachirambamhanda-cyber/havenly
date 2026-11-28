@@ -14,7 +14,7 @@
       "package": "com.havenly.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#7A2433"
+        "backgroundColor": "#C8234F"
       }
     },
     "web": {
@@ -32,10 +32,10 @@
         {
           "image": "./assets/splash.png",
           "imageWidth": 200,
-          "backgroundColor": "#F3F0EA",
+          "backgroundColor": "#FBF7F2",
           "dark": {
             "image": "./assets/splash-dark.png",
-            "backgroundColor": "#151310"
+            "backgroundColor": "#141012"
           }
         }
       ],
