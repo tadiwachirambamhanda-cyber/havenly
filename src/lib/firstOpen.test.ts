@@ -112,6 +112,12 @@ describe('first open: accounts', () => {
     expect(got).toEqual({ university: 'Amity University Dubai', budget: 'under4000', kind: 'studio' });
   });
 
+  it('keeps a saved budget that is not one of the choices instead of pre-filling the visitor answer', () => {
+    const got = carryOver({ budget: 'under2000' }, { university: null, budget_aed: 3200 }, undefined, months);
+    expect(got.budget).toBeUndefined();
+    expect(accountWrites(got).private).toBeNull();
+  });
+
   it('drops a visitor move-in month that has passed', () => {
     expect(carryOver({ moveIn: '2026-01-01' }, { university: null }, undefined, months)).toEqual({});
     expect(carryOver({ moveIn: 'unsure' }, { university: null }, undefined, months)).toEqual({ moveIn: 'unsure' });

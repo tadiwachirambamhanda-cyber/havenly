@@ -167,6 +167,9 @@ export function carryOver(visitor: FirstOpenAnswers, profile: ProfileSnapshot, a
   if (profile.university && UNIVERSITY_NAMES.has(profile.university)) out.university = profile.university;
   const savedBudget = budgetChoiceFor(profile.budget_aed);
   if (savedBudget) out.budget = savedBudget;
+  // A saved budget that is not one of the four choices (typed in Profile) is kept: no pre-fill, so the
+  // question starts empty and skipping it writes nothing.
+  else if (profile.budget_aed != null) delete out.budget;
   if (profile.move_in_month && months.includes(profile.move_in_month)) out.moveIn = profile.move_in_month;
   if (accountKind) out.kind = accountKind;
   // A visitor's month that has passed since is not offered again.
