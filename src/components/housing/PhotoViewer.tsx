@@ -197,7 +197,7 @@ function ZoomablePhoto({ uri, width, height, label, active, reduceMotion, onZoom
         source={{ uri }}
         style={{ width, height }}
         contentFit="contain"
-        transition={200}
+        transition={reduceMotion ? 0 : 200}
         accessibilityIgnoresInvertColors
       />
     </Animated.View>
