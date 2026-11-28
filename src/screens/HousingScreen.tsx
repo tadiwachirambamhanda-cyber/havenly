@@ -210,7 +210,7 @@ export default function HousingScreen() {
         </View>
         <View style={styles.panelFoot}>
           {moreFiltersCount(filters) ? (
-            <TextButton label="Clear these" color={colors.ink} onPress={() => set({ billsIncluded: false, studentDeal: false, verified: false, bedrooms: null })} />
+            <TextButton label="Clear these" onPress={() => set({ billsIncluded: false, studentDeal: false, verified: false, bedrooms: null })} />
           ) : <View />}
           <TextButton label="Done" onPress={() => setPanel(null)} />
         </View>
@@ -276,7 +276,7 @@ export default function HousingScreen() {
           <Text style={styles.count}>
             {visible.length === 1 ? '1 place' : `${visible.length} places`}{filters.query.trim() ? ` for “${filters.query.trim()}”` : ''}
           </Text>
-          {anyFilter ? <TextButton label="Clear filters" color={colors.inkSoft} onPress={clearAll} style={{ marginRight: 12 }} /> : null}
+          {anyFilter ? <TextButton label="Clear filters" onPress={clearAll} style={{ marginRight: 12 }} /> : null}
           <AnimatedPressable style={styles.sortBtn} dimTo={0.55} onPress={() => { setPanel(null); setSortOpen((o) => !o); }} accessibilityRole="button" accessibilityLabel={`Sort: ${SORT_LABEL[sort]}`}>
             <Text style={styles.sortText}>Sort: {SORT_LABEL[sort]}</Text>
           </AnimatedPressable>
