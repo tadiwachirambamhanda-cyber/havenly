@@ -198,7 +198,6 @@ function ZoomablePhoto({ uri, width, height, label, active, reduceMotion, onZoom
         style={{ width, height }}
         contentFit="contain"
         transition={200}
-        accessibilityLabel={label}
         accessibilityIgnoresInvertColors
       />
     </Animated.View>
@@ -320,8 +319,12 @@ function ZoomablePhoto({ uri, width, height, label, active, reduceMotion, onZoom
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#000000' },
   topBar: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  round: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' },
-  count: { paddingHorizontal: 12, minHeight: 30, borderRadius: 8, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.16)' },
+  // Dark and outlined, so the buttons and the count stay readable over a bright photo too.
+  round: {
+    width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(0,0,0,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)',
+    alignItems: 'center', justifyContent: 'center',
+  },
+  count: { paddingHorizontal: 12, minHeight: 30, borderRadius: 8, justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.55)' },
   countText: { color: '#FFFFFF', fontFamily: 'HankenGrotesk_700Bold', fontSize: 14, fontVariant: ['tabular-nums'] },
   side: { position: 'absolute' },
 });

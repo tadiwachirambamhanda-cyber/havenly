@@ -371,7 +371,7 @@ function createStyles(colors: ColorTokens) {
       flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14, paddingTop: 14,
       borderTopWidth: 1, borderColor: colors.line,
     },
-    feeAmount: { fontFamily: 'SchibstedGrotesk_700Bold', fontSize: 24, color: colors.ink, fontVariant: ['tabular-nums'] },
+    feeAmount: { fontFamily: 'SchibstedGrotesk_700Bold', fontSize: 24, color: colors.ink },
     paidBtn: {
       flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 16,
       borderRadius: 12, borderWidth: 1.5, borderColor: colors.fieldLine,

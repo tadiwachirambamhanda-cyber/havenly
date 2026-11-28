@@ -204,7 +204,7 @@ function createStyles(colors: ColorTokens) {
     thumb: { width: 96, height: 96, borderRadius: 16, overflow: 'hidden', backgroundColor: colors.photo },
     body: { flex: 1, gap: 3, paddingRight: 36 },
     priceLine: { flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' },
-    price: { fontFamily: 'SchibstedGrotesk_800ExtraBold', fontSize: 20, letterSpacing: -0.4, color: colors.ink, fontVariant: ['tabular-nums'] },
+    price: { fontFamily: 'SchibstedGrotesk_800ExtraBold', fontSize: 20, letterSpacing: -0.4, color: colors.ink },
     priceMissing: { fontFamily: 'SchibstedGrotesk_800ExtraBold', fontSize: 16, color: colors.inkSoft },
     was: { fontSize: 13, color: colors.inkSoft, textDecorationLine: 'line-through', fontVariant: ['tabular-nums'] },
     per: { fontSize: 12, color: colors.inkSoft },

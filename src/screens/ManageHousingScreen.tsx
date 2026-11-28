@@ -230,7 +230,7 @@ function createStyles(colors: ColorTokens) {
       flexGrow: 1, flexBasis: '45%', backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line,
       borderRadius: radius.md, padding: 14,
     },
-    statValue: { fontFamily: 'SchibstedGrotesk_700Bold', fontSize: 22, color: colors.ink, fontVariant: ['tabular-nums'] },
+    statValue: { fontFamily: 'SchibstedGrotesk_700Bold', fontSize: 22, color: colors.ink },
     statLabel: { fontSize: 13, color: colors.inkSoft, marginTop: 2 },
     filterRow: { gap: 8, paddingVertical: 14 },
     chip: { minHeight: 40, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.fieldLine, backgroundColor: colors.white, justifyContent: 'center' },
