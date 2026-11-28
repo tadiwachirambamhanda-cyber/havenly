@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { View, StyleSheet, Pressable, type StyleProp, type ViewStyle, type TextStyle } from 'react-native';
+import { View, StyleSheet, type StyleProp, type ViewStyle, type TextStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { Text, TextInput } from '@/components/Text';
 import Icon, { type IconName } from '@/components/Icon';
@@ -8,6 +8,7 @@ import Skeleton from '@/components/Skeleton';
 import AnimatedPressable from '@/components/AnimatedPressable';
 import InitialsAvatar from '@/components/InitialsAvatar';
 import { useTheme } from '@/lib/ThemeContext';
+import { FilterTab } from '@/components/housing/parts';
 import type { ColorTokens } from '@/theme/tokens';
 
 // Small pieces the Community screens share (design/handoff/README.md: pills, cards radius 22, 20 px gutters).
@@ -55,40 +56,53 @@ export function SectionLabel({ children, style }: { children: string; style?: St
   );
 }
 
-type Tone = 'plain' | 'mint' | 'mintFill' | 'ink' | 'berry' | 'sun' | 'onBerry';
+type Tone = 'plain' | 'soft' | 'mint' | 'mintFill' | 'ink' | 'berry' | 'sun' | 'onBerry';
 
+// One button or label in the v2 button language (design/handoff/README.md, "Buttons"):
+// - with an action, `plain` is a berry underlined text button (a secondary action);
+// - with an action, any other tone is a filled soft rectangle (14 px radius for berry, the main action; 12 px otherwise);
+// - with no action it is a coloured text label, no box.
+// Never a full pill. Every tap target is at least 44 px.
 export function Pill({
-  label, icon, tone = 'plain', onPress, accessibilityLabel, selected, disabled, style, height = 40,
+  label, icon, tone = 'plain', onPress, accessibilityLabel, selected, disabled, style, height = 44,
 }: {
   label: string; icon?: IconName; tone?: Tone; onPress?: () => void; accessibilityLabel?: string; selected?: boolean;
   disabled?: boolean; style?: StyleProp<ViewStyle>; height?: number;
 }) {
   const { colors } = useTheme();
-  const look: Record<Tone, { bg: string; fg: string; border: string }> = {
-    plain: { bg: 'transparent', fg: colors.ink, border: colors.line },
-    mint: { bg: colors.mintBg, fg: colors.mintText, border: colors.mintBg },
-    mintFill: { bg: colors.mintFill, fg: colors.mintOn, border: colors.mintFill },
-    ink: { bg: colors.ink, fg: colors.sand, border: colors.ink },
-    berry: { bg: colors.coralFill, fg: '#FFFFFF', border: colors.coralFill },
-    sun: { bg: colors.dealText, fg: colors.dealBg, border: colors.dealText },
-    // A white pill on a berry block (Join on a community header): same in both themes.
-    onBerry: { bg: '#FFFFFF', fg: '#A01740', border: '#FFFFFF' },
+  const look: Record<Tone, { bg: string; fg: string }> = {
+    plain: { bg: 'transparent', fg: colors.coral },
+    soft: { bg: colors.coralSoft, fg: colors.coral },
+    mint: { bg: colors.mintBg, fg: colors.mintText },
+    mintFill: { bg: colors.mintFill, fg: colors.mintOn },
+    ink: { bg: colors.ink, fg: colors.sand },
+    berry: { bg: colors.coralFill, fg: '#FFFFFF' },
+    sun: { bg: colors.dealText, fg: colors.dealBg },
+    // A white button on a berry block (Join on a community header): same in both themes.
+    onBerry: { bg: '#FFFFFF', fg: '#A01740' },
   };
   const l = look[tone];
+  const textOnly = tone === 'plain';
+  const fg = !onPress && textOnly ? colors.ink : l.fg;
   const body = (
     <>
-      {icon ? <Icon name={icon} size={16} color={l.fg} weight={tone === 'mint' && icon === 'heart' ? 'fill' : undefined} /> : null}
-      <Text style={{ fontFamily: BOLD, fontSize: 14, color: l.fg }} numberOfLines={1}>{label}</Text>
+      {icon ? <Icon name={icon} size={16} color={fg} weight={tone === 'mint' && icon === 'heart' ? 'fill' : undefined} /> : null}
+      <Text style={{ fontFamily: BOLD, fontSize: 14, color: fg, textDecorationLine: textOnly && onPress ? 'underline' : 'none' }} numberOfLines={1}>{label}</Text>
     </>
   );
-  const boxStyle: StyleProp<ViewStyle> = [{
-    height, minWidth: 44, paddingHorizontal: 14, borderRadius: height / 2, borderWidth: 1, borderColor: tone === 'plain' ? colors.fieldLine : l.border,
-    backgroundColor: l.bg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, opacity: disabled ? 0.55 : 1,
-  }, style];
-  if (!onPress) return <View style={boxStyle}>{body}</View>;
+  if (!onPress) {
+    // A label: coloured text, no box.
+    return <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6 }, style]}>{body}</View>;
+  }
+  const boxStyle: StyleProp<ViewStyle> = textOnly
+    ? [{ minHeight: 44, minWidth: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, opacity: disabled ? 0.55 : 1 }, style]
+    : [{
+      height: Math.max(44, height), minWidth: 44, paddingHorizontal: 16, borderRadius: tone === 'berry' ? 14 : 12,
+      backgroundColor: l.bg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, opacity: disabled ? 0.55 : 1,
+    }, style];
   return (
     <AnimatedPressable
-      style={boxStyle} onPress={onPress} disabled={disabled} hitSlop={4}
+      style={boxStyle} onPress={onPress} disabled={disabled} dimTo={textOnly ? 0.55 : 0.85}
       accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={selected === undefined ? { disabled } : { selected, disabled }}
     >
@@ -149,15 +163,7 @@ export function Field({
   );
 }
 
-// A row of choices that scrolls sideways only inside itself.
+// One choice in a row of choices: a plain word, the chosen one underlined in berry (the filter style).
 export function ChoiceChip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
-  const { colors } = useTheme();
-  return (
-    <Pressable
-      onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }}
-      style={{ minHeight: 40, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 20, borderWidth: 1, borderColor: on ? colors.ink : colors.fieldLine, backgroundColor: on ? colors.ink : colors.white }}
-    >
-      <Text style={{ fontFamily: BOLD, fontSize: 14, color: on ? colors.sand : colors.ink }}>{label}</Text>
-    </Pressable>
-  );
+  return <FilterTab label={label} selected={on} onPress={onPress} />;
 }

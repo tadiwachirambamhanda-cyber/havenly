@@ -47,10 +47,10 @@ export default function HousemateCardView({ card, busy, onMessage, onReport, onB
         </View>
       ) : null}
       {card.note ? <Text style={s.note}>{card.note.slice(0, NOTE_MAX)}</Text> : null}
-      <PrimaryButton label={`Message ${first}`} icon="message-circle" onPress={onMessage} loading={busy} height={48} style={{ marginTop: 12, borderRadius: 24 }} />
+      <PrimaryButton label={`Message ${first}`} icon="message-circle" onPress={onMessage} loading={busy} height={48} style={{ marginTop: 12 }} />
       <View style={s.safetyRow}>
-        <Pressable onPress={onReport} accessibilityRole="button" accessibilityLabel={`Report ${card.display_name}`} hitSlop={10} style={s.safetyBtn}><Text style={s.safetyLink}>Report</Text></Pressable>
-        <Pressable onPress={onBlock} accessibilityRole="button" accessibilityLabel={`Block ${card.display_name}`} hitSlop={10} style={s.safetyBtn}><Text style={s.safetyLink}>Block</Text></Pressable>
+        <Pressable onPress={onReport} accessibilityRole="button" accessibilityLabel={`Report ${card.display_name}`} hitSlop={10} style={({ pressed }) => [s.safetyBtn, pressed && { opacity: 0.6 }]}><Text style={s.safetyLink}>Report</Text></Pressable>
+        <Pressable onPress={onBlock} accessibilityRole="button" accessibilityLabel={`Block ${card.display_name}`} hitSlop={10} style={({ pressed }) => [s.safetyBtn, pressed && { opacity: 0.6 }]}><Text style={s.safetyLink}>Block</Text></Pressable>
       </View>
     </View>
   );
@@ -66,7 +66,7 @@ function styles(colors: ColorTokens) {
     homeRow: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.mintBg, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8, marginTop: 2, minHeight: 44 },
     homeText: { flex: 1, fontSize: 13.5, fontFamily: BOLD, color: colors.mintText },
     tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
-    tag: { backgroundColor: colors.tintBg, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5 },
+    tag: { backgroundColor: colors.tintBg, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4 },
     tagText: { fontSize: 12.5, fontFamily: BOLD, color: colors.tintText },
     note: { fontSize: 14, lineHeight: 20, color: colors.inkBody, marginTop: 4 },
     safetyRow: { flexDirection: 'row', justifyContent: 'center', gap: 28, marginTop: 6 },

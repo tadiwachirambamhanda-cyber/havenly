@@ -17,7 +17,7 @@ import AnimatedPressable from '@/components/AnimatedPressable';
 import BackButton from '@/components/BackButton';
 import { StateBlock } from '@/components/housing/parts';
 import PersonRowSkeleton from '@/components/PersonRowSkeleton';
-import { radius, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 import type { ColorTokens } from '@/theme/tokens';
 import type { EnquiryStatus, HousingEnquiry } from '@/types';
 import type { RootStackParamList } from '@/navigation/RootNavigator';
@@ -134,8 +134,8 @@ function createStyles(colors: ColorTokens) {
     name: { fontSize: 15, fontWeight: '700', color: colors.ink },
     meta: { fontSize: 13, color: colors.inkBody, marginTop: 2 },
     footRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 7 },
-    statusPill: { paddingHorizontal: 10, minHeight: 26, justifyContent: 'center', borderRadius: 13 },
-    groupChip: { backgroundColor: colors.sandDeep, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 3 },
+    statusPill: { paddingHorizontal: 8, minHeight: 24, justifyContent: 'center', borderRadius: 6 },
+    groupChip: { backgroundColor: colors.sandDeep, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 },
     groupChipText: { fontSize: 11.5, fontWeight: '700', color: colors.inkBody },
     statusText: { fontSize: 12, fontWeight: '700' },
     time: { fontSize: 12, color: colors.inkMuted },

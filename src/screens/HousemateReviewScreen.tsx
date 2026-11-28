@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from '@/components/Icon';
 import BackButton from '@/components/BackButton';
 import Skeleton from '@/components/Skeleton';
-import { OutlineButton, PrimaryButton, StateBlock } from '@/components/housing/parts';
+import { SecondaryButton, PrimaryButton, StateBlock } from '@/components/housing/parts';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/AuthContext';
 import { useTheme } from '@/lib/ThemeContext';
@@ -94,7 +94,7 @@ export default function HousemateReviewScreen() {
               {item.note ? <Text style={styles.note}>{item.note}</Text> : null}
               <View style={styles.actions}>
                 <PrimaryButton label="Approve" onPress={() => decide(item, 'approved')} loading={busy === item.user_id} height={48} style={{ flex: 1 }} />
-                <OutlineButton label="Hide" onPress={() => decide(item, 'hidden')} disabled={busy === item.user_id} height={48} style={{ flex: 1 }} />
+                <SecondaryButton label="Hide" onPress={() => decide(item, 'hidden')} disabled={busy === item.user_id} height={48} style={{ flex: 1 }} />
               </View>
             </View>
           );

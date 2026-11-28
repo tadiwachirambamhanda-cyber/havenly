@@ -64,7 +64,7 @@ export default function TagPicker({ visible, onClose, onPick }: { visible: boole
             ListEmptyComponent={mode === 'area' || Array.isArray(listings) ? <Text style={s.empty}>Nothing matches “{query.trim()}”.</Text> : undefined}
             renderItem={({ item }) => (
               <Pressable
-                style={s.row} accessibilityRole="button"
+                style={({ pressed }) => [s.row, pressed && { opacity: 0.6 }]} accessibilityRole="button"
                 onPress={() => {
                   if (mode === 'area') onPick({ kind: 'area', area: item.title });
                   else onPick({ kind: 'listing', id: item.key, name: item.title, area: item.sub });
@@ -92,7 +92,7 @@ function styles(colors: ColorTokens) {
     title: { fontFamily: TITLE_FONT, fontSize: 27, letterSpacing: -0.6, color: colors.ink, flex: 1 },
     close: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
     modes: { flexDirection: 'row', gap: 8, marginTop: 14 },
-    search: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 52, borderRadius: 26, borderWidth: 1, borderColor: colors.fieldLine, backgroundColor: colors.white, paddingHorizontal: 16, marginVertical: 14 },
+    search: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 52, borderRadius: 16, borderWidth: 1, borderColor: colors.fieldLine, backgroundColor: colors.white, paddingHorizontal: 16, marginVertical: 14 },
     searchInput: { flex: 1, fontSize: 16, color: colors.ink },
     row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, borderBottomWidth: 1, borderBottomColor: colors.line, paddingVertical: 8 },
     rowTitle: { fontFamily: BOLD, fontSize: 15, color: colors.ink },

@@ -6,7 +6,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from '@/components/Icon';
 import BackButton from '@/components/BackButton';
-import { Notice, OutlineButton, PrimaryButton } from '@/components/housing/parts';
+import { Notice, PrimaryButton, TextButton } from '@/components/housing/parts';
 import { billsInputOf, priceInfo } from '@/components/housing/listingModel';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/AuthContext';
@@ -135,7 +135,7 @@ export default function JoinGroupScreen() {
                 />
               </View>
               <PrimaryButton label="Join the group" onPress={join} loading={busy} />
-              <OutlineButton label="Use a different code" onPress={() => { setPreview(null); setHome(null); setCode(''); }} />
+              <TextButton label="Use a different code" onPress={() => { setPreview(null); setHome(null); setCode(''); }} style={{ alignSelf: 'center' }} />
             </>
           ) : null}
 

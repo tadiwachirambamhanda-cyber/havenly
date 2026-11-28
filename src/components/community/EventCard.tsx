@@ -70,7 +70,7 @@ export function useGoing(setEvents: (update: (prev: EventRow[]) => EventRow[]) =
 export function GoingButton({ on, onPress }: { on: boolean; onPress: () => void }) {
   return (
     <Pill
-      label={on ? 'Going' : 'I’m going'} icon={on ? 'check' : undefined} tone={on ? 'mintFill' : 'plain'} selected={on}
+      label={on ? 'Going' : 'I’m going'} icon={on ? 'check' : undefined} tone={on ? 'mintFill' : 'soft'} selected={on}
       onPress={onPress} accessibilityLabel={on ? 'Going. Tap to take it back' : 'I’m going'} style={{ alignSelf: 'flex-start' }}
     />
   );

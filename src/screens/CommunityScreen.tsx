@@ -143,7 +143,7 @@ function CommunityHome() {
           <Icon name="message-circle" size={20} color={colors.ink} />
           {hasUnread ? <View style={s.dot} /> : null}
         </AnimatedPressable>
-        <Pill label="Post" icon="plus" onPress={writePost} accessibilityLabel="Write a post" height={44} />
+        <Pill label="Post" icon="plus" tone="berry" onPress={writePost} accessibilityLabel="Write a post" height={44} />
       </View>
 
       <SectionLabel style={{ marginTop: 6 }}>My communities</SectionLabel>

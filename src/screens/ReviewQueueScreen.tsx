@@ -4,7 +4,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/Text';
 import Icon from '@/components/Icon';
-import { OutlineButton, PrimaryButton, StateBlock } from '@/components/housing/parts';
+import { SecondaryButton, PrimaryButton, StateBlock } from '@/components/housing/parts';
 import { BOLD, CardSkeletons, Content, GUTTER, ScreenTop } from '@/components/community/ui';
 import { useAuth } from '@/lib/AuthContext';
 import { useTheme } from '@/lib/ThemeContext';
@@ -125,8 +125,8 @@ export default function ReviewQueueScreen() {
                   </View>
                 ) : (
                   <View style={s.buttons}>
-                    <PrimaryButton label="Hide" onPress={() => decide(item, 'hide')} height={48} style={{ flex: 1, borderRadius: 24 }} />
-                    <OutlineButton label="Keep" onPress={() => decide(item, 'keep')} height={48} style={{ flex: 1, borderRadius: 24 }} />
+                    <PrimaryButton label="Hide" onPress={() => decide(item, 'hide')} height={48} style={{ flex: 1 }} />
+                    <SecondaryButton label="Keep" onPress={() => decide(item, 'keep')} height={48} style={{ flex: 1 }} />
                   </View>
                 )}
               </View>
@@ -147,9 +147,9 @@ function styles(colors: ColorTokens) {
     card: { backgroundColor: colors.white, borderRadius: 22, borderWidth: 1, borderColor: colors.line, padding: 16, marginHorizontal: GUTTER, marginBottom: 12, gap: 8 },
     tags: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
     kind: { fontFamily: BOLD, fontSize: 13, letterSpacing: 0.6, textTransform: 'uppercase', color: colors.inkSoft },
-    reported: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.errorBg, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 4 },
+    reported: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.errorBg, borderRadius: 6, paddingHorizontal: 10, paddingVertical: 4 },
     reportedText: { fontFamily: BOLD, fontSize: 12.5, color: colors.errorText },
-    hiddenTag: { backgroundColor: colors.ink, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 4 },
+    hiddenTag: { backgroundColor: colors.ink, borderRadius: 6, paddingHorizontal: 10, paddingVertical: 4 },
     hiddenText: { fontFamily: BOLD, fontSize: 12.5, color: colors.sand },
     where: { fontSize: 13, color: colors.inkSoft },
     text: { fontSize: 15, lineHeight: 22, color: colors.ink },

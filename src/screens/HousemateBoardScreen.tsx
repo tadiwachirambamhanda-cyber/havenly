@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { View, StyleSheet, FlatList, RefreshControl, Pressable, ScrollView } from 'react-native';
+import { View, StyleSheet, FlatList, RefreshControl } from 'react-native';
 import { Text, TextInput } from '@/components/Text';
 import { useNavigation, useRoute, useFocusEffect, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from '@/components/Icon';
 import BackButton from '@/components/BackButton';
 import Skeleton from '@/components/Skeleton';
-import { OutlineButton, StateBlock } from '@/components/housing/parts';
+import { FilterRow, FilterTab, SecondaryButton, StateBlock } from '@/components/housing/parts';
 import { useAuth } from '@/lib/AuthContext';
 import { useTheme } from '@/lib/ThemeContext';
 import { useToast } from '@/lib/ToastContext';
@@ -16,7 +16,7 @@ import type { BoardCard } from '@/lib/housemates';
 import HousemateCardView from '@/components/community/HousemateCardView';
 import { useHousemateActions } from '@/components/community/useHousemateActions';
 import { Content } from '@/components/community/ui';
-import { radius, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 import type { ColorTokens } from '@/theme/tokens';
 import type { RootStackParamList } from '@/navigation/RootNavigator';
 
@@ -75,15 +75,9 @@ function HousemateBoard() {
     setData((prev) => (prev ? { ...prev, cards: prev.cards.filter((c) => c.user_id !== userId) } : prev)));
 
   const chip = (label: string, on: boolean, toggle: () => void, disabledReason?: string | null) => (
-    <Pressable
-      key={label}
-      style={[styles.chip, on && styles.chipOn, disabledReason ? styles.chipDisabled : null]}
-      onPress={() => (disabledReason ? showToast(disabledReason) : toggle())}
-      accessibilityRole="button"
-      accessibilityState={{ selected: on }}
-    >
-      <Text style={[styles.chipText, on && styles.chipTextOn]}>{label}</Text>
-    </Pressable>
+    <View key={label} style={disabledReason ? styles.chipDisabled : null}>
+      <FilterTab label={label} selected={on} check onPress={() => (disabledReason ? showToast(disabledReason) : toggle())} />
+    </View>
   );
 
   const header = (
@@ -94,7 +88,7 @@ function HousemateBoard() {
           <Text style={styles.title} accessibilityRole="header">Housemates</Text>
           <Text style={styles.sub}>{residenceId ? 'Students looking for housemates for this home' : 'Students who want to live together'}</Text>
         </View>
-        <OutlineButton label="My card" onPress={() => navigation.navigate('MyHousemateCard', residenceId ? { residenceId } : undefined)} height={44} />
+        <SecondaryButton label="My card" onPress={() => navigation.navigate('MyHousemateCard', residenceId ? { residenceId } : undefined)} height={44} />
       </View>
       <View style={styles.search}>
         <Icon name="search" size={18} color={colors.inkSoft} />
@@ -109,11 +103,11 @@ function HousemateBoard() {
           accessibilityLabel="Search an area"
         />
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+      <FilterRow style={styles.chipRow}>
         {chip('My university', sameUniversity, () => setSameUniversity((v) => !v), myUniversity ? null : 'Add your university in Edit profile first.')}
         {chip('Within my budget', withinBudget, () => setWithinBudget((v) => !v), myBudget != null ? null : 'Add your budget in Edit profile first.')}
         {chip('My move-in month', myMonth, () => setMyMonth((v) => !v), myMoveIn ? null : 'Add your move-in month in Edit profile first.')}
-      </ScrollView>
+      </FilterRow>
       <Text style={styles.count}>{current ? (cards.length === 1 ? '1 student' : `${cards.length} students`) : ' '}</Text>
     </View>
   );
@@ -171,12 +165,8 @@ function createStyles(colors: ColorTokens) {
     sub: { fontSize: 13, color: colors.inkSoft, marginTop: 2 },
     search: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: spacing.lg, height: 52, borderRadius: 12, borderWidth: 1, borderColor: colors.fieldLine, backgroundColor: colors.white, paddingHorizontal: 14 },
     searchInput: { flex: 1, fontSize: 16, color: colors.ink },
-    chipRow: { gap: 8, paddingHorizontal: spacing.lg, paddingVertical: 12 },
-    chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.fieldLine, backgroundColor: colors.white },
-    chipOn: { backgroundColor: colors.coralFill, borderColor: colors.coralFill },
+    chipRow: { marginTop: 4, marginBottom: 12 },
     chipDisabled: { opacity: 0.6 },
-    chipText: { fontSize: 14, fontWeight: '600', color: colors.ink },
-    chipTextOn: { color: '#FFFFFF' },
     count: { fontSize: 13, color: colors.inkSoft, paddingHorizontal: spacing.lg, marginBottom: 10 },
   });
 }

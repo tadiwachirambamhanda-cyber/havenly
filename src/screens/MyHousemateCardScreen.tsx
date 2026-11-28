@@ -9,7 +9,7 @@ import BackButton from '@/components/BackButton';
 import ActionSheet from '@/components/ActionSheet';
 import Skeleton from '@/components/Skeleton';
 import AnimatedPressable from '@/components/AnimatedPressable';
-import { Notice, OutlineButton, PrimaryButton } from '@/components/housing/parts';
+import { Notice, SecondaryButton, PrimaryButton } from '@/components/housing/parts';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/AuthContext';
 import { useTheme } from '@/lib/ThemeContext';
@@ -21,7 +21,7 @@ import {
   type LifestyleKey, type MyCard,
 } from '@/lib/housemates';
 import { preferenceSummary } from '@/lib/profilePrefs';
-import { radius, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 import type { ColorTokens } from '@/theme/tokens';
 import type { RootStackParamList } from '@/navigation/RootNavigator';
 
@@ -152,7 +152,7 @@ function MyHousemateCardForm() {
           {missingPrefs ? (
             <View style={{ gap: 10, marginTop: 12 }}>
               <Notice>Your card shows your budget and move-in month. Set them first.</Notice>
-              <OutlineButton label="Edit profile" onPress={() => navigation.navigate('EditProfile')} height={44} style={{ alignSelf: 'flex-start' }} />
+              <SecondaryButton label="Edit profile" onPress={() => navigation.navigate('EditProfile')} height={44} style={{ alignSelf: 'flex-start' }} />
             </View>
           ) : (
             <Text style={styles.fromProfile}>From your profile: {prefs}</Text>
@@ -233,7 +233,7 @@ function MyHousemateCardForm() {
 
           <Text style={styles.label}>Who will see my card</Text>
           <Notice kind="note">{visibilityExplainer(profile?.gender, profile?.housemate_pref)}</Notice>
-          <OutlineButton label="Change gender or who I would live with" onPress={() => navigation.navigate('EditProfile')} height={44} style={{ alignSelf: 'flex-start', marginTop: 10 }} />
+          <SecondaryButton label="Change gender or who I would live with" onPress={() => navigation.navigate('EditProfile')} height={44} style={{ alignSelf: 'flex-start', marginTop: 10 }} />
 
           <Text style={styles.legal}>
             Housemates are for friends and students taking a whole home together on one lease, with the landlord’s agreement. Havenly does not
@@ -273,7 +273,7 @@ function createStyles(colors: ColorTokens) {
     noteField: { minHeight: 96, paddingTop: 12, textAlignVertical: 'top' },
     counter: { fontSize: 12, color: colors.inkMuted, textAlign: 'right', marginTop: 4 },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-    chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.fieldLine, backgroundColor: colors.white },
+    chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: colors.fieldLine, backgroundColor: colors.white },
     chipOn: { backgroundColor: colors.coralFill, borderColor: colors.coralFill },
     chipText: { fontSize: 14, fontWeight: '600', color: colors.ink },
     chipTextOn: { color: '#FFFFFF' },

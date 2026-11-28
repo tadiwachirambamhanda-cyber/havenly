@@ -37,12 +37,12 @@ export function ReportSheet({ visible, onClose, onPick, what }: { visible: boole
             <Text style={s.title}>Why are you reporting this {what}?</Text>
             <Text style={s.note}>The person you report is never told who reported them.</Text>
             {REPORT_REASONS.map((r) => (
-              <Pressable key={r.key} style={s.option} onPress={() => onPick(r.key)} accessibilityRole="button">
+              <Pressable key={r.key} style={({ pressed }) => [s.option, pressed && { opacity: 0.6 }]} onPress={() => onPick(r.key)} accessibilityRole="button">
                 <Text style={s.optionText}>{r.label}</Text>
                 <Icon name="chevron-right" size={14} color={colors.inkSoft} />
               </Pressable>
             ))}
-            <Pressable style={s.cancel} onPress={onClose} accessibilityRole="button"><Text style={s.cancelText}>Cancel</Text></Pressable>
+            <Pressable style={({ pressed }) => [s.cancel, pressed && { opacity: 0.6 }]} onPress={onClose} accessibilityRole="button"><Text style={s.cancelText}>Cancel</Text></Pressable>
           </Pressable>
         </Animated.View>
       </Pressable>

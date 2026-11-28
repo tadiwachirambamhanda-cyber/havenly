@@ -66,8 +66,8 @@ export function GetCodeButton({ loading, onPress, shown }: { loading: boolean; o
   const { colors } = useTheme();
   return (
     <AnimatedPressable
-      onPress={onPress} disabled={loading} accessibilityRole="button" accessibilityLabel={shown ? 'Show my code again' : 'Get code'}
-      style={{ alignSelf: 'flex-start', height: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: colors.dealText, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}
+      onPress={onPress} disabled={loading} dimTo={0.85} accessibilityRole="button" accessibilityLabel={shown ? 'Show my code again' : 'Get code'}
+      style={{ alignSelf: 'flex-start', height: 44, paddingHorizontal: 18, borderRadius: 12, backgroundColor: colors.dealText, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}
     >
       {loading ? <ActivityIndicator color={colors.dealBg} /> : null}
       <Text style={{ fontFamily: BOLD, fontSize: 15, color: colors.dealBg }}>{shown ? 'Show my code' : 'Get code'}</Text>
