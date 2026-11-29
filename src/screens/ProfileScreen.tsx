@@ -21,6 +21,8 @@ import { useUnreadNotifications } from '@/lib/useUnreadNotifications';
 import { deleteOwnAccount } from '@/lib/account';
 import { ENQUIRY_STATUS_LABEL } from '@/lib/housing';
 import { preferenceSummary } from '@/lib/profilePrefs';
+import { KIND_LABEL } from '@/lib/firstOpen';
+import { useAccountKind } from '@/lib/firstOpenStore';
 import { timeAgo } from '@/utils/timeAgo';
 import { spacing } from '@/theme/tokens';
 import type { ColorTokens } from '@/theme/tokens';
@@ -38,6 +40,7 @@ export default function ProfileScreen() {
   const navigation = useNavigation<Nav>();
   const insets = useSafeAreaInsets();
   const { session, isGuest } = useAuth();
+  const placeKind = useAccountKind(session?.user.id);
   const { colors } = useTheme();
   const { showToast } = useToast();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -116,7 +119,9 @@ export default function ProfileScreen() {
     );
   }
 
-  const summary = preferenceSummary(profile);
+  // The kind of place (first open) is kept on this phone; it joins the line when set.
+  const kindLabel = placeKind && placeKind !== 'unsure' ? KIND_LABEL[placeKind].toLowerCase() : null;
+  const summary = [preferenceSummary(profile), kindLabel].filter(Boolean).join(' · ') || null;
   const email = session?.user.email;
 
   return (

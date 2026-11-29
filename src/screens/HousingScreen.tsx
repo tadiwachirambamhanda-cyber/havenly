@@ -21,8 +21,10 @@ import BurstHeart from '@/components/BurstHeart';
 import Skeleton from '@/components/Skeleton';
 import { CARD_RADIUS, FIELD_RADIUS, FilterRow, FilterTab, StateBlock, TagLine, TextButton } from '@/components/housing/parts';
 import { takePendingReturn } from '@/components/housing/pendingReturn';
+import { housingTitle, presetFrom, presetFromAnswers, presetKey, presetSummary } from '@/lib/firstOpen';
+import { useAccountKind, useFirstOpen } from '@/lib/firstOpenStore';
 import {
-  EMPTY_FILTERS, PRICE_CAPS, SORT_LABEL, WHO_LABEL, billsLine, commuteText, eachPersonLine, filterAndSort, filtersActive, isDeal,
+  EMPTY_FILTERS, KIND_GROUP_LABEL, PRICE_CAPS, SORT_LABEL, WHO_LABEL, billsLine, commuteText, eachPersonLine, filterAndSort, filtersActive, isDeal,
   isWholeHome, moreFiltersCount, morePillLabel, pickCommute, priceInfo, pricePillLabel, whoPillLabel, type Filters, type SortChoice,
 } from '@/components/housing/listingModel';
 import type { ColorTokens } from '@/theme/tokens';
@@ -48,7 +50,15 @@ export default function HousingScreen() {
   const requireAccount = useRequireAccount();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const myId = session?.user.id;
-  const myUniversity = profile?.university ?? null;
+  // The first-open answers. Signed in (and in demo): the profile's university and budget, and the kind of place
+  // saved on this phone for the account. Signed out: the answers kept on this phone. Nothing leaves the phone.
+  const firstOpen = useFirstOpen();
+  const accountKind = useAccountKind(myId);
+  const myUniversity = myId ? profile?.university ?? null : firstOpen.visitor.answers.university ?? null;
+  const preset = useMemo(
+    () => (myId ? presetFrom({ budgetAed: profile?.budget_aed ?? null, kind: accountKind }) : presetFromAnswers(firstOpen.visitor.answers)),
+    [myId, profile?.budget_aed, accountKind, firstOpen.visitor.answers],
+  );
 
   const [residences, setResidences] = useState<Residence[]>([]);
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
@@ -113,11 +123,32 @@ export default function HousingScreen() {
     }
   };
 
-  const visible = useMemo(() => filterAndSort(residences, filters, sort), [residences, filters, sort]);
+  const visible = useMemo(() => filterAndSort(residences, filters, sort, myUniversity), [residences, filters, sort, myUniversity]);
 
   const anyFilter = filtersActive(filters);
   const clearAll = () => { setFilters(EMPTY_FILTERS); setPanel(null); };
   const set = (patch: Partial<Filters>) => setFilters((f) => ({ ...f, ...patch }));
+
+  // The filters start from the first-open answers, once per set of answers (changing them applies the new set).
+  const presetId = `${myId ?? 'visitor'}:${presetKey(preset)}`;
+  // When the answers change to "nothing narrows the list", the old pre-set comes off too.
+  const [appliedPreset, setAppliedPreset] = useState<{ id: string; preset: typeof preset } | null>(null);
+  if (presetId !== appliedPreset?.id) {
+    const previous = appliedPreset?.preset ?? null;
+    setAppliedPreset({ id: presetId, preset });
+    if (preset) {
+      setFilters((f) => ({ ...f, maxMonthly: preset.maxMonthly, kind: preset.kind, kindGroup: preset.kindGroup, bedrooms: preset.kind === 'home' ? f.bedrooms : null }));
+    } else if (previous) {
+      setFilters((f) => ({
+        ...f,
+        maxMonthly: f.maxMonthly === previous.maxMonthly ? null : f.maxMonthly,
+        kind: f.kind === previous.kind ? null : f.kind,
+        kindGroup: f.kindGroup === previous.kindGroup ? null : f.kindGroup,
+      }));
+    }
+  }
+  const presetOn = !!preset && filters.maxMonthly === preset.maxMonthly && filters.kind === preset.kind && filters.kindGroup === preset.kindGroup;
+  const showAll = () => { haptics.tap(); clearAll(); };
 
   // An area tag tapped in Community opens this tab with { area }: it fills the search, then the param is
   // cleared so tapping the same tag again later still works.
@@ -131,9 +162,11 @@ export default function HousingScreen() {
     if (areaParam) tabNavigation.setParams({ area: undefined });
   }, [areaParam, tabNavigation]);
   // Picking a kind other than a whole home drops the bedroom count, which only applies to homes.
-  const pickKind = (kind: ListingType | null) => set(kind === 'home' ? { kind } : { kind, bedrooms: null });
+  const pickKind = (kind: ListingType | null) => set(kind === 'home' ? { kind, kindGroup: null } : { kind, kindGroup: null, bedrooms: null });
+  // "A room": any residence, shared room or private room.
+  const pickRoomGroup = () => set({ kind: null, kindGroup: 'room', bedrooms: null });
   // A bedroom count means a whole home.
-  const pickBedrooms = (b: 1 | 2 | 3) => (filters.bedrooms === b ? set({ bedrooms: null }) : set({ bedrooms: b, kind: 'home' }));
+  const pickBedrooms = (b: 1 | 2 | 3) => (filters.bedrooms === b ? set({ bedrooms: null }) : set({ bedrooms: b, kind: 'home', kindGroup: null }));
 
   // Opens the Community tab, where students talk about areas.
   // Signed out there is no MainTabs (Housing is the PublicHousing stack screen), so ask for an account first.
@@ -180,7 +213,8 @@ export default function HousingScreen() {
       <>
         <Text style={styles.panelTitle}>Kind of place</Text>
         <View style={styles.optionWrap}>
-          {option('any', 'Any kind', filters.kind == null, () => pickKind(null), true)}
+          {option('any', 'Any kind', filters.kind == null && filters.kindGroup == null, () => pickKind(null), true)}
+          {option('room', KIND_GROUP_LABEL, filters.kindGroup === 'room', pickRoomGroup, true)}
           {KINDS.map((k) => option(k, LISTING_TYPE_LABEL[k], filters.kind === k, () => pickKind(k), true))}
         </View>
       </>
@@ -241,7 +275,7 @@ export default function HousingScreen() {
           )}
         </View>
       </View>
-      <Text style={styles.title} accessibilityRole="header">Find your place near campus</Text>
+      <Text style={styles.title} accessibilityRole="header">{housingTitle(myUniversity)}</Text>
 
       <View style={styles.search}>
         <Icon name="search" size={18} color={colors.inkSoft} />
@@ -264,10 +298,19 @@ export default function HousingScreen() {
 
       <FilterRow style={styles.chipScroller}>
         {pill('price', pricePillLabel(filters.maxMonthly), filters.maxMonthly != null, true)}
-        {pill('kind', filters.kind ? LISTING_TYPE_LABEL[filters.kind] : 'Kind of place', filters.kind != null, true)}
+        {pill('kind', filters.kind ? LISTING_TYPE_LABEL[filters.kind] : filters.kindGroup ? KIND_GROUP_LABEL : 'Kind of place', filters.kind != null || filters.kindGroup != null, true)}
         {pill('who', whoPillLabel(filters.gender), filters.gender != null, true)}
         {pill('more', morePillLabel(filters), moreFiltersCount(filters) > 0, false)}
       </FilterRow>
+
+      {presetOn || !myId ? (
+        <View style={styles.presetRow}>
+          {presetOn && preset ? <Text style={styles.presetText}>Set from your answers: {presetSummary(preset)}</Text> : null}
+          {presetOn ? <TextButton label="Show all places" onPress={showAll} /> : null}
+          {/* Signed-out visitors change their answers here (accounts do it in Profile). */}
+          {!myId ? <TextButton label="Change my answers" onPress={() => navigation.navigate('FirstOpen', { edit: true })} /> : null}
+        </View>
+      ) : null}
 
       {panelBody ? <View style={styles.panel}>{panelBody}</View> : null}
 
@@ -276,7 +319,8 @@ export default function HousingScreen() {
           <Text style={styles.count}>
             {visible.length === 1 ? '1 place' : `${visible.length} places`}{filters.query.trim() ? ` for “${filters.query.trim()}”` : ''}
           </Text>
-          {anyFilter ? <TextButton label="Clear filters" onPress={clearAll} style={{ marginRight: 12 }} /> : null}
+          {/* While only the first-open pre-set is on, "Show all places" above does this. */}
+          {anyFilter && !presetOn ? <TextButton label="Clear filters" onPress={clearAll} style={{ marginRight: 12 }} /> : null}
           <AnimatedPressable style={styles.sortBtn} dimTo={0.55} onPress={() => { setPanel(null); setSortOpen((o) => !o); }} accessibilityRole="button" accessibilityLabel={`Sort: ${SORT_LABEL[sort]}`}>
             <Text style={styles.sortText}>Sort: {SORT_LABEL[sort]}</Text>
           </AnimatedPressable>
@@ -446,6 +490,8 @@ function createStyles(colors: ColorTokens) {
     searchInput: { flex: 1, fontFamily: 'HankenGrotesk_500Medium', fontSize: 15, color: colors.ink, height: 50, outlineStyle: 'none' } as never,
     clearBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -10 },
     chipScroller: { marginTop: 8 },
+    presetRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16, paddingHorizontal: 20, marginTop: 6 },
+    presetText: { flexBasis: '100%', flexGrow: 1, fontFamily: 'HankenGrotesk_600SemiBold', fontSize: 14, lineHeight: 19, color: colors.inkSoft, marginTop: 4 },
     panel: { marginHorizontal: 20, marginTop: 10, padding: 16, borderRadius: CARD_RADIUS, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white },
     panelTitle: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 14, color: colors.ink, marginBottom: 10 },
     optionWrap: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 20 },

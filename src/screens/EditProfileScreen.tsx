@@ -21,10 +21,12 @@ import { Notice, PrimaryButton } from '@/components/housing/parts';
 import { upcomingMonths, formatMonth } from '@/lib/housing';
 import { saveOwnRow } from '@/lib/ownRow';
 import { HOUSEMATE_PREF_OPTIONS, parseBudget, type HousematePref } from '@/lib/profilePrefs';
+import { KIND_OPTIONS, type KindChoice } from '@/lib/firstOpen';
+import { saveAccountKind, useAccountKind } from '@/lib/firstOpenStore';
 
 export default function EditProfileScreen() {
   const navigation = useNavigation();
-  const { session, profile, refreshProfile } = useAuth();
+  const { session, profile, refreshProfile, isGuest } = useAuth();
   const { colors } = useTheme();
   const { showToast } = useToast();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -39,6 +41,10 @@ export default function EditProfileScreen() {
   const [moveIn, setMoveIn] = useState<string | null>(profile?.move_in_month ?? null);
   const [housemates, setHousemates] = useState<HousematePref | null>(profile?.housemate_pref ?? null);
   const [gender, setGender] = useState<'female' | 'male' | null>(profile?.gender ?? null);
+  // Kind of place is kept on this phone only (no database column). `undefined` = not changed here yet.
+  const savedKind = useAccountKind(session?.user.id);
+  const [kindPick, setKindPick] = useState<KindChoice | null | undefined>(undefined);
+  const kind = kindPick === undefined ? savedKind ?? null : kindPick;
   const months = useMemo(() => upcomingMonths(12), []);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -58,6 +64,7 @@ export default function EditProfileScreen() {
     || moveIn !== (profile?.move_in_month ?? null)
     || housemates !== (profile?.housemate_pref ?? null)
     || gender !== (profile?.gender ?? null)
+    || kind !== (savedKind ?? null)
   ));
 
   const pickAvatar = async () => {
@@ -119,6 +126,8 @@ export default function EditProfileScreen() {
         return;
       }
 
+      // Demo mode keeps nothing, not even on the phone.
+      if (!isGuest && kindPick !== undefined) await saveAccountKind(session.user.id, kindPick ?? undefined);
       await refreshProfile();
       haptics.success();
       setSaved(true);
@@ -210,6 +219,19 @@ export default function EditProfileScreen() {
           );
         })}
       </View>
+
+      <Text style={styles.label}>Kind of place</Text>
+      <View style={styles.chipGrid}>
+        {KIND_OPTIONS.map((o) => {
+          const on = kind === o.key;
+          return (
+            <AnimatedPressable key={o.key} style={[styles.chip, on && styles.chipOn]} onPress={() => { haptics.tap(); setKindPick(on ? null : o.key); }} accessibilityRole="button" accessibilityState={{ selected: on }}>
+              <Text style={[styles.chipText, on && styles.chipTextOn]}>{o.label}</Text>
+            </AnimatedPressable>
+          );
+        })}
+      </View>
+      <Text style={styles.sectionHint}>Kept on this phone only. Housing starts with it.</Text>
 
       <Text style={styles.label}>My gender (optional)</Text>
       <View style={styles.chipGrid}>
