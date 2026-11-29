@@ -307,7 +307,7 @@ export function SearchBarRow({
     <View style={[{ flexDirection: 'row', alignItems: 'stretch', gap: 10, marginHorizontal: 20 }, style]}>
       <AnimatedPressable
         onPress={onPressBar} scaleTo={0.99} dimTo={0.85}
-        accessibilityRole="search" accessibilityLabel={accessibilityLabel} accessibilityHint="Opens search and filters"
+        accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityHint="Opens search and filters"
         style={[surface, { flex: 1, minHeight: SEARCH_BAR_HEIGHT, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10 }]}
       >
         <Icon name="search" size={20} color={colors.ink} />
@@ -350,7 +350,8 @@ export function BottomSheet({
         <View style={{ flex: 1, justifyContent: 'flex-end' }}>
           <Pressable
             style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.4)' }]}
-            onPress={onClose} accessibilityRole="button" accessibilityLabel="Close search and filters"
+            // A tap on the dim area closes; keyboard and screen-reader users have the labelled X.
+            onPress={onClose} accessible={false} focusable={false} importantForAccessibility="no"
           />
           <Animated.View
             entering={SlideInDown.duration(SHEET_IN.duration).easing(SHEET_IN.easing)}

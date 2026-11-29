@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, StyleSheet, FlatList, RefreshControl, Pressable } from 'react-native';
 import { Text, TextInput } from '@/components/Text';
 import { RoofH, Wordmark } from '@/components/Brand';
@@ -76,6 +76,13 @@ export default function HousingScreen() {
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   // The one search-and-filters sheet. `focusSearch`: opened from the bar, so the search field takes focus.
   const [sheet, setSheet] = useState<{ open: boolean; focusSearch: boolean }>({ open: false, focusSearch: false });
+  const searchRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  // autoFocus is not enough: on the web the Modal moves focus to itself as it opens, so focus after it settles.
+  useEffect(() => {
+    if (!sheet.open || !sheet.focusSearch) return;
+    const t = setTimeout(() => searchRef.current?.focus(), 320);
+    return () => clearTimeout(t);
+  }, [sheet.open, sheet.focusSearch]);
   const [sort, setSort] = useState<SortChoice>('recommended');
   const [sortOpen, setSortOpen] = useState(false);
 
@@ -202,7 +209,7 @@ export default function HousingScreen() {
           value={filters.query}
           onChangeText={(query) => set({ query })}
           onSubmitEditing={closeSheet}
-          autoFocus={sheet.focusSearch}
+          ref={searchRef}
           accessibilityLabel="Search a university or an area"
           returnKeyType="search"
           maxLength={80}
