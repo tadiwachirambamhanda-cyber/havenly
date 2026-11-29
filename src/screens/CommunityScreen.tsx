@@ -11,6 +11,7 @@ import PostCard from '@/components/community/PostCard';
 import EventCard, { useGoing } from '@/components/community/EventCard';
 import PerkCard, { usePerkCodes } from '@/components/community/PerkCard';
 import FindCommunities from '@/components/community/FindCommunities';
+import OneTimeTip from '@/components/OneTimeTip';
 import { usePostActions } from '@/components/community/usePostActions';
 import { useMembership } from '@/components/community/useMembership';
 import { useSafetyMenu } from '@/components/community/SafetyMenu';
@@ -19,6 +20,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { useTheme } from '@/lib/ThemeContext';
 import { useToast } from '@/lib/ToastContext';
 import { useUnreadMessages } from '@/lib/useUnreadMessages';
+import { dismissTip, useTipOnOpen } from '@/lib/tipsStore';
 import { communityInitials, orderCommunities } from '@/lib/community';
 import {
   fetchCommunities, fetchNewCounts, fetchPerks, fetchPosts, fetchUpcomingEvents, type EventRow, type FeedPost, type PerkRow,
@@ -49,6 +51,8 @@ function CommunityHome() {
   const { showToast } = useToast();
   const s = useMemo(() => styles(colors), [colors]);
   const hasUnread = useUnreadMessages();
+  // One-time tip, the first time this tab is shown on this phone.
+  const showTip = useTipOnOpen('community', true);
 
   const [data, setData] = useState<Loaded | null>(null);
   const [posts, setPosts] = useState<FeedPost[]>([]);
@@ -146,6 +150,8 @@ function CommunityHome() {
         <Pill label="Post" icon="plus" tone="berry" onPress={writePost} accessibilityLabel="Write a post" height={44} />
       </View>
 
+      {showTip ? <OneTimeTip id="community" onDismiss={() => dismissTip('community')} style={s.tip} /> : null}
+
       <SectionLabel style={{ marginTop: 6 }}>My communities</SectionLabel>
       {!order ? (current?.failed ? null : <CommunityCardSkeletons />) : (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.commRow}>
@@ -239,6 +245,7 @@ function styles(colors: ColorTokens) {
     title: { flex: 1, fontFamily: TITLE_FONT, fontSize: 31, letterSpacing: -0.8, color: colors.ink },
     roundBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.fieldLine, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
     dot: { position: 'absolute', top: 8, right: 9, width: 11, height: 11, borderRadius: 6, backgroundColor: colors.coralFill, borderWidth: 2, borderColor: colors.white },
+    tip: { marginHorizontal: GUTTER, marginTop: 14 },
     commRow: { gap: 10, paddingHorizontal: GUTTER },
     commCard: { width: 168, minHeight: 132, borderRadius: 22, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, padding: 14, gap: 6 },
     findCard: { width: 120, alignItems: 'center', justifyContent: 'center', borderStyle: 'dashed', borderColor: colors.fieldLine, backgroundColor: 'transparent' },
