@@ -44,4 +44,11 @@ Filtering and sorting (`matchesFilters`, `filterAndSort`), the first-open pre-se
 
 ## Review findings
 
-(filled in after the Codex review)
+Own checks before the review (built web export at 390 and 1440 px, light and dark; visitor who answered, visitor who skipped, demo mode):
+- Fixed: opened from the bar, the search field did not take focus on the web (the Modal moves focus to itself as it opens). Now focused after the sheet settles.
+- Fixed: the bar used the "search" landmark role; it is a button that opens the sheet, so it is now `button`.
+- Fixed: the dim area behind the sheet was the first keyboard stop ("Close"); it is now tap-only, the labelled X is the keyboard and screen-reader way out.
+- Checked: X, tap on the dim area, Escape, Return in the search field and "Show N places" all close the sheet; counts and badge follow the filters; Clear all resets to "Anywhere in Dubai · Any price · Any kind · Anyone"; demo mode shows "Near Murdoch" with the pre-set and no "Change my answers"; no console errors.
+
+Codex review (`codex exec --profile ci`, main...HEAD), `VERDICT: FINDINGS(1)`:
+1. Low: "University of Wollongong in Dubai" would read "Near Wollongong in". Does not hold: the regex `\s+(in\s+)?Dubai$` matches from the space before "in", so the result is "Wollongong", and `searchSummary.test.ts` asserts exactly that (passing). No change.
