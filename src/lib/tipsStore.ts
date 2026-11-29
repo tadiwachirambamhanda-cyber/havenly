@@ -43,16 +43,20 @@ export function loadTips(): Promise<void> {
   return loading;
 }
 
-// True exactly once per phone: when the tip is new, it is marked done (in memory now, on the phone in the
-// background) and the caller shows it. Seeing it once is enough; the ✕ only hides it sooner.
-export function claimTip(id: TipId): boolean {
+// Resolves true exactly once per phone: the tip is marked done in memory at once (so it is never claimed
+// twice), then on the phone; only when that write went through is it shown. If the write fails, the tip is
+// simply not shown, so it can never show on every visit. Seeing it once is enough; the ✕ only hides it sooner.
+export async function claimTip(id: TipId): Promise<boolean> {
   if (!canShowTip(state[id])) return false;
   state = { ...state, [id]: 'done' };
+  emit();
+  try {
+    await AsyncStorage.setItem(tipKey(id), TIP_DONE_VALUE);
+  } catch {
+    return false;
+  }
   visible = new Set([...visible, id]);
   emit();
-  AsyncStorage.setItem(tipKey(id), TIP_DONE_VALUE).catch(() => {
-    // Still done for this visit; it may show once more after a restart, which is harmless.
-  });
   return true;
 }
 
@@ -88,7 +92,7 @@ export function useTipOnOpen(id: TipId, when: boolean): boolean {
   const status = useTipStatus(id);
   const shown = useTipVisible(id);
   useEffect(() => {
-    if (when && canShowTip(status)) claimTip(id);
+    if (when && canShowTip(status)) void claimTip(id);
   }, [id, when, status]);
   return when && shown;
 }

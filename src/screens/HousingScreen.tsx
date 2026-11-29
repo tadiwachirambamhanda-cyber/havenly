@@ -119,7 +119,7 @@ export default function HousingScreen() {
     });
     try {
       await setResidenceSaved(myId, residence.id, willSave);
-      if (shouldOfferSavedTip({ saved: willSave, succeeded: true, isGuest, signedIn: !!myId }) && claimTip('saved')) setSavedTipFor(residence.id);
+      if (shouldOfferSavedTip({ saved: willSave, succeeded: true, isGuest, signedIn: !!myId }) && (await claimTip('saved'))) setSavedTipFor(residence.id);
     } catch {
       setSavedIds((prev) => {
         const next = new Set(prev);

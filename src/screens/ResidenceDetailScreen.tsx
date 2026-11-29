@@ -140,7 +140,7 @@ export default function ResidenceDetailScreen() {
     setSaved(next);
     try {
       await setResidenceSaved(myId, residenceId, next);
-      if (shouldOfferSavedTip({ saved: next, succeeded: true, isGuest, signedIn: !!myId }) && claimTip('saved')) setSavedTipHere(true);
+      if (shouldOfferSavedTip({ saved: next, succeeded: true, isGuest, signedIn: !!myId }) && (await claimTip('saved'))) setSavedTipHere(true);
     } catch {
       setSaved(!next);
       showToast('Couldn’t update your saved list. Try again.', 'error');
