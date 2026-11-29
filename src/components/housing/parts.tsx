@@ -1,9 +1,14 @@
 import React, { useMemo } from 'react';
-import { View, StyleSheet, ScrollView, ActivityIndicator, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  View, StyleSheet, ScrollView, ActivityIndicator, Modal, Pressable, KeyboardAvoidingView, Platform, type StyleProp, type ViewStyle,
+} from 'react-native';
+import Animated, { SlideInDown } from 'react-native-reanimated';
+import { SlidersHorizontalIcon } from './slidersIcon';
 import { Text } from '@/components/Text';
 import Icon, { type IconName } from '@/components/Icon';
 import AnimatedPressable from '@/components/AnimatedPressable';
 import { useTheme } from '@/lib/ThemeContext';
+import { SHEET_IN } from '@/theme/motion';
 import type { ColorTokens } from '@/theme/tokens';
 
 // Small pieces the housing screens share, drawn from design/handoff/README.md (v2).
@@ -275,5 +280,97 @@ export function SheetHeader({ title, onClose }: { title: string; onClose: () => 
         </AnimatedPressable>
       </View>
     </View>
+  );
+}
+
+// ----- The one search bar on Housing (owner decision 2026-11-30, "One search bar") -----
+
+export const SEARCH_BAR_HEIGHT = 64;
+export const SEARCH_BAR_RADIUS = 18;
+
+// The search bar (two lines that sum up the search) and the square filter button with a count badge.
+// Both open the one filter sheet. The bar grows if a line wraps, so nothing is cut off at 390 px.
+export function SearchBarRow({
+  title, detail, count, accessibilityLabel, filterAccessibilityLabel, onPressBar, onPressFilters, style,
+}: {
+  title: string; detail: string; count: number; accessibilityLabel: string; filterAccessibilityLabel: string;
+  onPressBar: () => void; onPressFilters: () => void; style?: StyleProp<ViewStyle>;
+}) {
+  const { colors, scheme } = useTheme();
+  const dark = scheme === 'dark';
+  // A subtle shadow in light; in dark a hairline edge does the same job.
+  const surface: ViewStyle = {
+    backgroundColor: colors.white, borderRadius: SEARCH_BAR_RADIUS, borderWidth: dark ? 1 : 0, borderColor: colors.line,
+    shadowColor: '#1C1418', shadowOpacity: dark ? 0 : 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: dark ? 0 : 2,
+  };
+  return (
+    <View style={[{ flexDirection: 'row', alignItems: 'stretch', gap: 10, marginHorizontal: 20 }, style]}>
+      <AnimatedPressable
+        onPress={onPressBar} scaleTo={0.99} dimTo={0.85}
+        accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityHint="Opens search and filters"
+        style={[surface, { flex: 1, minHeight: SEARCH_BAR_HEIGHT, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10 }]}
+      >
+        <Icon name="search" size={20} color={colors.ink} />
+        <View style={{ flex: 1, gap: 1 }}>
+          <Text style={{ fontFamily: 'HankenGrotesk_700Bold', fontSize: 16, lineHeight: 21, color: colors.ink }}>{title}</Text>
+          <Text style={{ fontFamily: 'HankenGrotesk_500Medium', fontSize: 13, lineHeight: 18, color: colors.inkSoft }}>{detail}</Text>
+        </View>
+      </AnimatedPressable>
+      <AnimatedPressable
+        onPress={onPressFilters} scaleTo={0.96} dimTo={0.85}
+        accessibilityRole="button" accessibilityLabel={filterAccessibilityLabel}
+        style={[surface, { width: SEARCH_BAR_HEIGHT, minHeight: SEARCH_BAR_HEIGHT, alignItems: 'center', justifyContent: 'center' }]}
+      >
+        <SlidersHorizontalIcon size={22} color={colors.ink} weight="bold" />
+        {count > 0 ? (
+          <View
+            importantForAccessibility="no" accessibilityElementsHidden
+            style={{
+              position: 'absolute', top: 9, right: 9, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4,
+              backgroundColor: colors.coralFill, alignItems: 'center', justifyContent: 'center',
+            }}
+          >
+            <Text style={{ fontFamily: 'HankenGrotesk_800ExtraBold', fontSize: 11, lineHeight: 14, color: '#FFFFFF' }}>{count}</Text>
+          </View>
+        ) : null}
+      </AnimatedPressable>
+    </View>
+  );
+}
+
+// A bottom sheet over the dimmed screen: grabber, title and close, a scrolling body and a fixed footer.
+// Closes on the X, a tap on the dim area, and Android back / Escape on the web (onRequestClose).
+export function BottomSheet({
+  visible, title, onClose, children, footer,
+}: { visible: boolean; title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode }) {
+  const { colors } = useTheme();
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+          <Pressable
+            style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.4)' }]}
+            // A tap on the dim area closes; keyboard and screen-reader users have the labelled X.
+            onPress={onClose} accessible={false} focusable={false} importantForAccessibility="no"
+          />
+          <Animated.View
+            entering={SlideInDown.duration(SHEET_IN.duration).easing(SHEET_IN.easing)}
+            accessibilityViewIsModal
+            style={{
+              maxHeight: '90%', width: '100%', maxWidth: 640, alignSelf: 'center',
+              backgroundColor: colors.sand, borderTopLeftRadius: CARD_RADIUS, borderTopRightRadius: CARD_RADIUS, overflow: 'hidden',
+            }}
+          >
+            <SheetHeader title={title} onClose={onClose} />
+            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 16 }}>
+              {children}
+            </ScrollView>
+            {footer ? (
+              <View style={{ borderTopWidth: 1, borderTopColor: colors.line, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 28 }}>{footer}</View>
+            ) : null}
+          </Animated.View>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
   );
 }

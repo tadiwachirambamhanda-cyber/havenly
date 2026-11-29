@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, StyleSheet, FlatList, RefreshControl, Pressable } from 'react-native';
 import { Text, TextInput } from '@/components/Text';
 import { RoofH, Wordmark } from '@/components/Brand';
@@ -22,20 +22,22 @@ import { LISTING_TYPE_LABEL } from '@/lib/listing';
 import AnimatedPressable from '@/components/AnimatedPressable';
 import BurstHeart from '@/components/BurstHeart';
 import Skeleton from '@/components/Skeleton';
-import { CARD_RADIUS, FIELD_RADIUS, FilterRow, FilterTab, StateBlock, TagLine, TextButton } from '@/components/housing/parts';
+import {
+  BottomSheet, CARD_RADIUS, FIELD_RADIUS, FilterTab, PrimaryButton, SearchBarRow, StateBlock, TagLine, TextButton,
+} from '@/components/housing/parts';
 import { takePendingReturn } from '@/components/housing/pendingReturn';
-import { housingTitle, presetFrom, presetFromAnswers, presetKey, presetSummary } from '@/lib/firstOpen';
+import { housingTitle, presetFrom, presetFromAnswers, presetKey } from '@/lib/firstOpen';
 import { useAccountKind, useFirstOpen } from '@/lib/firstOpenStore';
 import {
-  EMPTY_FILTERS, KIND_GROUP_LABEL, PRICE_CAPS, SORT_LABEL, WHO_LABEL, billsLine, commuteText, eachPersonLine, filterAndSort, filtersActive, isDeal,
-  isWholeHome, moreFiltersCount, morePillLabel, pickCommute, priceInfo, pricePillLabel, whoPillLabel, type Filters, type SortChoice,
+  EMPTY_FILTERS, KIND_GROUP_LABEL, PRICE_CAPS, WHO_LABEL, activeFilterCount, billsLine, commuteText, eachPersonLine, filterAndSort,
+  filterButtonA11yLabel, filtersActive, isDeal, isWholeHome, pickCommute, placesCountLabel, priceInfo, pricePillLabel, searchA11yLabel,
+  searchSummary, showPlacesLabel, sortLabel, type Filters, type SortChoice,
 } from '@/components/housing/listingModel';
 import type { ColorTokens } from '@/theme/tokens';
 import type { GenderPolicy, ListingType, Residence } from '@/types';
 import type { MainTabParamList, RootStackParamList } from '@/navigation/RootNavigator';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
-type Panel = 'price' | 'kind' | 'who' | 'more' | null;
 
 const KINDS: ListingType[] = ['residence', 'shared_room', 'private_room', 'studio', 'home'];
 const WHO: GenderPolicy[] = ['mixed', 'female_only', 'male_only'];
@@ -72,7 +74,15 @@ export default function HousingScreen() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
-  const [panel, setPanel] = useState<Panel>(null);
+  // The one search-and-filters sheet. `focusSearch`: opened from the bar, so the search field takes focus.
+  const [sheet, setSheet] = useState<{ open: boolean; focusSearch: boolean }>({ open: false, focusSearch: false });
+  const searchRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  // autoFocus is not enough: on the web the Modal moves focus to itself as it opens, so focus after it settles.
+  useEffect(() => {
+    if (!sheet.open || !sheet.focusSearch) return;
+    const t = setTimeout(() => searchRef.current?.focus(), 320);
+    return () => clearTimeout(t);
+  }, [sheet.open, sheet.focusSearch]);
   const [sort, setSort] = useState<SortChoice>('recommended');
   const [sortOpen, setSortOpen] = useState(false);
 
@@ -133,7 +143,9 @@ export default function HousingScreen() {
   const visible = useMemo(() => filterAndSort(residences, filters, sort, myUniversity), [residences, filters, sort, myUniversity]);
 
   const anyFilter = filtersActive(filters);
-  const clearAll = () => { setFilters(EMPTY_FILTERS); setPanel(null); };
+  const clearAll = () => setFilters(EMPTY_FILTERS);
+  const openSheet = (focusSearch: boolean) => { haptics.tap(); setSortOpen(false); setSheet({ open: true, focusSearch }); };
+  const closeSheet = () => setSheet((s) => ({ ...s, open: false }));
   const set = (patch: Partial<Filters>) => setFilters((f) => ({ ...f, ...patch }));
 
   // The filters start from the first-open answers, once per set of answers (changing them applies the new set).
@@ -154,8 +166,6 @@ export default function HousingScreen() {
       }));
     }
   }
-  const presetOn = !!preset && filters.maxMonthly === preset.maxMonthly && filters.kind === preset.kind && filters.kindGroup === preset.kindGroup;
-  const showAll = () => { haptics.tap(); clearAll(); };
 
   // An area tag tapped in Community opens this tab with { area }: it fills the search, then the param is
   // cleared so tapping the same tag again later still works.
@@ -179,85 +189,85 @@ export default function HousingScreen() {
   // Signed out there is no MainTabs (Housing is the PublicHousing stack screen), so ask for an account first.
   const openCommunity = () => { if (requireAccount('community')) navigation.navigate('MainTabs', { screen: 'Community' }); };
 
-  const pill = (key: Exclude<Panel, null>, label: string, selected: boolean, caret: boolean) => {
-    const open = panel === key;
-    return (
-      <FilterTab
-        key={key}
-        label={label}
-        selected={selected}
-        open={open}
-        chevron={caret}
-        onPress={() => { haptics.tap(); setSortOpen(false); setPanel(open ? null : key); }}
-      />
-    );
-  };
-
-  // An option inside a panel. `close` shuts the panel after a single choice.
-  const option = (key: string, label: string, selected: boolean, onPress: () => void, close = false) => (
-    <FilterTab
-      key={key}
-      label={label}
-      selected={selected}
-      check
-      onPress={() => { haptics.tap(); onPress(); if (close) setPanel(null); }}
-    />
+  // A choice inside the sheet: plain words with a check and the berry underline when chosen (Buttons spec, no pills).
+  const option = (key: string, label: string, selected: boolean, onPress: () => void) => (
+    <FilterTab key={key} label={label} selected={selected} check onPress={() => { haptics.tap(); onPress(); }} />
   );
 
-  let panelBody: React.ReactNode = null;
-  if (panel === 'price') {
-    panelBody = (
-      <>
-        <Text style={styles.panelTitle}>Price a month</Text>
-        <View style={styles.optionWrap}>
-          {option('any', 'Any price', filters.maxMonthly == null, () => set({ maxMonthly: null }), true)}
-          {PRICE_CAPS.map((cap) => option(`cap${cap}`, pricePillLabel(cap), filters.maxMonthly === cap, () => set({ maxMonthly: cap }), true))}
-        </View>
-      </>
-    );
-  } else if (panel === 'kind') {
-    panelBody = (
-      <>
-        <Text style={styles.panelTitle}>Kind of place</Text>
-        <View style={styles.optionWrap}>
-          {option('any', 'Any kind', filters.kind == null && filters.kindGroup == null, () => pickKind(null), true)}
-          {option('room', KIND_GROUP_LABEL, filters.kindGroup === 'room', pickRoomGroup, true)}
-          {KINDS.map((k) => option(k, LISTING_TYPE_LABEL[k], filters.kind === k, () => pickKind(k), true))}
-        </View>
-      </>
-    );
-  } else if (panel === 'who') {
-    panelBody = (
-      <>
-        <Text style={styles.panelTitle}>Who it’s for</Text>
-        <View style={styles.optionWrap}>
-          {option('any', 'Anyone', filters.gender == null, () => set({ gender: null }), true)}
-          {WHO.map((g) => option(g, WHO_LABEL[g], filters.gender === g, () => set({ gender: g }), true))}
-        </View>
-      </>
-    );
-  } else if (panel === 'more') {
-    panelBody = (
-      <>
-        <Text style={styles.panelTitle}>More filters</Text>
-        <View style={styles.optionWrap}>
-          {option('bills', 'Bills included', filters.billsIncluded, () => set({ billsIncluded: !filters.billsIncluded }))}
-          {option('deal', 'Student deal', filters.studentDeal, () => set({ studentDeal: !filters.studentDeal }))}
-          {option('verified', 'Verified by Havenly', filters.verified, () => set({ verified: !filters.verified }))}
-        </View>
-        <Text style={[styles.panelTitle, { marginTop: 14 }]}>Bedrooms (whole homes)</Text>
-        <View style={styles.optionWrap}>
-          {BEDROOMS.map((b) => option(`bed${b}`, `${b} bedroom${b === 1 ? '' : 's'}`, filters.bedrooms === b, () => pickBedrooms(b)))}
-        </View>
-        <View style={styles.panelFoot}>
-          {moreFiltersCount(filters) ? (
-            <TextButton label="Clear these" onPress={() => set({ billsIncluded: false, studentDeal: false, verified: false, bedrooms: null })} />
-          ) : <View />}
-          <TextButton label="Done" onPress={() => setPanel(null)} />
-        </View>
-      </>
-    );
-  }
+  const summary = searchSummary(filters, myUniversity);
+  const filterCount = activeFilterCount(filters);
+
+  const sheetBody = (
+    <>
+      <Text style={[styles.sheetLabel, { marginTop: 8 }]}>Search</Text>
+      <View style={styles.search}>
+        <Icon name="search" size={18} color={colors.inkSoft} />
+        <TextInput
+          style={styles.searchInput}
+          placeholder="Search a university or an area"
+          placeholderTextColor={colors.inkSoft}
+          value={filters.query}
+          onChangeText={(query) => set({ query })}
+          onSubmitEditing={closeSheet}
+          ref={searchRef}
+          accessibilityLabel="Search a university or an area"
+          returnKeyType="search"
+          maxLength={80}
+        />
+        {filters.query ? (
+          <AnimatedPressable onPress={() => set({ query: '' })} accessibilityRole="button" accessibilityLabel="Clear search" style={styles.clearBtn}>
+            <Icon name="x" size={16} color={colors.inkSoft} />
+          </AnimatedPressable>
+        ) : null}
+      </View>
+
+      <Text style={styles.sheetLabel}>Budget a month</Text>
+      <View style={styles.optionWrap}>
+        {PRICE_CAPS.map((cap) => option(`cap${cap}`, pricePillLabel(cap), filters.maxMonthly === cap, () => set({ maxMonthly: cap })))}
+        {option('any', 'No limit', filters.maxMonthly == null, () => set({ maxMonthly: null }))}
+      </View>
+
+      <Text style={styles.sheetLabel}>Kind of place</Text>
+      <View style={styles.optionWrap}>
+        {option('any', 'Any kind', filters.kind == null && filters.kindGroup == null, () => pickKind(null))}
+        {option('room', KIND_GROUP_LABEL, filters.kindGroup === 'room', pickRoomGroup)}
+        {KINDS.map((k) => option(k, LISTING_TYPE_LABEL[k], filters.kind === k, () => pickKind(k)))}
+      </View>
+
+      <Text style={styles.sheetLabel}>Who it’s for</Text>
+      <View style={styles.optionWrap}>
+        {option('any', 'Anyone', filters.gender == null, () => set({ gender: null }))}
+        {WHO.map((g) => option(g, WHO_LABEL[g], filters.gender === g, () => set({ gender: g })))}
+      </View>
+
+      <Text style={styles.sheetLabel}>Bedrooms (whole homes)</Text>
+      <View style={styles.optionWrap}>
+        {BEDROOMS.map((b) => option(`bed${b}`, `${b} bedroom${b === 1 ? '' : 's'}`, filters.bedrooms === b, () => pickBedrooms(b)))}
+      </View>
+
+      <Text style={styles.sheetLabel}>More</Text>
+      <View style={styles.optionWrap}>
+        {option('bills', 'Bills included', filters.billsIncluded, () => set({ billsIncluded: !filters.billsIncluded }))}
+        {option('deal', 'Student deal', filters.studentDeal, () => set({ studentDeal: !filters.studentDeal }))}
+        {option('verified', 'Verified by Havenly', filters.verified, () => set({ verified: !filters.verified }))}
+      </View>
+
+      {/* Signed-out visitors change their first-open answers here (accounts do it in Profile). */}
+      {!myId ? (
+        <TextButton
+          label="Change my answers" style={{ marginTop: 14 }}
+          onPress={() => { closeSheet(); navigation.navigate('FirstOpen', { edit: true }); }}
+        />
+      ) : null}
+    </>
+  );
+
+  const sheetFooter = (
+    <View style={styles.sheetFoot}>
+      <TextButton label="Clear all" onPress={() => { haptics.tap(); clearAll(); }} disabled={!anyFilter} accessibilityLabel="Clear all filters and the search" />
+      <PrimaryButton label={showPlacesLabel(visible.length)} onPress={closeSheet} style={{ flex: 1 }} />
+    </View>
+  );
 
   const header = (
     <View>
@@ -284,52 +294,26 @@ export default function HousingScreen() {
       </View>
       <Text style={styles.title} accessibilityRole="header">{housingTitle(myUniversity)}</Text>
 
-      <View style={styles.search}>
-        <Icon name="search" size={18} color={colors.inkSoft} />
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Search a university or an area"
-          placeholderTextColor={colors.inkSoft}
-          value={filters.query}
-          onChangeText={(query) => set({ query })}
-          accessibilityLabel="Search a university or an area"
-          returnKeyType="search"
-          maxLength={80}
-        />
-        {filters.query ? (
-          <AnimatedPressable onPress={() => set({ query: '' })} accessibilityRole="button" accessibilityLabel="Clear search" style={styles.clearBtn}>
-            <Icon name="x" size={16} color={colors.inkSoft} />
-          </AnimatedPressable>
-        ) : null}
-      </View>
-
-      <FilterRow style={styles.chipScroller}>
-        {pill('price', pricePillLabel(filters.maxMonthly), filters.maxMonthly != null, true)}
-        {pill('kind', filters.kind ? LISTING_TYPE_LABEL[filters.kind] : filters.kindGroup ? KIND_GROUP_LABEL : 'Kind of place', filters.kind != null || filters.kindGroup != null, true)}
-        {pill('who', whoPillLabel(filters.gender), filters.gender != null, true)}
-        {pill('more', morePillLabel(filters), moreFiltersCount(filters) > 0, false)}
-      </FilterRow>
-
-      {presetOn || !myId ? (
-        <View style={styles.presetRow}>
-          {presetOn && preset ? <Text style={styles.presetText}>Set from your answers: {presetSummary(preset)}</Text> : null}
-          {presetOn ? <TextButton label="Show all places" onPress={showAll} /> : null}
-          {/* Signed-out visitors change their answers here (accounts do it in Profile). */}
-          {!myId ? <TextButton label="Change my answers" onPress={() => navigation.navigate('FirstOpen', { edit: true })} /> : null}
-        </View>
-      ) : null}
-
-      {panelBody ? <View style={styles.panel}>{panelBody}</View> : null}
+      <SearchBarRow
+        style={{ marginTop: 16 }}
+        title={summary.title}
+        detail={summary.detail}
+        count={filterCount}
+        accessibilityLabel={searchA11yLabel(filters, myUniversity)}
+        filterAccessibilityLabel={filterButtonA11yLabel(filters)}
+        onPressBar={() => openSheet(true)}
+        onPressFilters={() => openSheet(false)}
+      />
 
       {loaded && !loadFailed ? (
         <View style={styles.countRow}>
-          <Text style={styles.count}>
-            {visible.length === 1 ? '1 place' : `${visible.length} places`}{filters.query.trim() ? ` for “${filters.query.trim()}”` : ''}
-          </Text>
-          {/* While only the first-open pre-set is on, "Show all places" above does this. */}
-          {anyFilter && !presetOn ? <TextButton label="Clear filters" onPress={clearAll} style={{ marginRight: 12 }} /> : null}
-          <AnimatedPressable style={styles.sortBtn} dimTo={0.55} onPress={() => { setPanel(null); setSortOpen((o) => !o); }} accessibilityRole="button" accessibilityLabel={`Sort: ${SORT_LABEL[sort]}`}>
-            <Text style={styles.sortText}>Sort: {SORT_LABEL[sort]}</Text>
+          <Text style={styles.count}>{placesCountLabel(visible.length)} · </Text>
+          <AnimatedPressable
+            style={styles.sortBtn} dimTo={0.55} onPress={() => setSortOpen((o) => !o)}
+            accessibilityRole="button" accessibilityLabel={`Sort: ${sortLabel(sort, myUniversity)}`} accessibilityState={{ expanded: sortOpen }}
+          >
+            <Text style={styles.sortText}>{sortLabel(sort, myUniversity)}</Text>
+            <Icon name="chevron-right" size={12} color={colors.ink} style={{ transform: [{ rotate: sortOpen ? '-90deg' : '90deg' }] }} />
           </AnimatedPressable>
         </View>
       ) : null}
@@ -337,7 +321,7 @@ export default function HousingScreen() {
         <View style={styles.sortMenu}>
           {SORTS.map((s) => (
             <AnimatedPressable key={s} style={styles.sortItem} onPress={() => { setSort(s); setSortOpen(false); }} accessibilityRole="button" accessibilityState={{ selected: sort === s }}>
-              <Text style={[styles.sortItemText, sort === s && { fontFamily: 'HankenGrotesk_700Bold' }]}>{SORT_LABEL[s]}</Text>
+              <Text style={[styles.sortItemText, sort === s && { fontFamily: 'HankenGrotesk_700Bold' }]}>{sortLabel(s, myUniversity)}</Text>
               {sort === s ? <Icon name="check" size={16} color={colors.coral} /> : null}
             </AnimatedPressable>
           ))}
@@ -479,6 +463,9 @@ export default function HousingScreen() {
         contentContainerStyle={{ paddingBottom: 140, flexGrow: 1 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.coral} />}
       />
+      <BottomSheet visible={sheet.open} title="Search and filters" onClose={closeSheet} footer={sheetFooter}>
+        {sheetBody}
+      </BottomSheet>
     </View>
   );
 }
@@ -494,22 +481,18 @@ function createStyles(colors: ColorTokens) {
     iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
     title: { fontFamily: 'SchibstedGrotesk_800ExtraBold', fontSize: 31, lineHeight: 34, letterSpacing: -0.8, color: colors.ink, paddingHorizontal: 20, marginTop: 18 },
     search: {
-      flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 20, marginTop: 16, height: 52, paddingHorizontal: 16,
+      flexDirection: 'row', alignItems: 'center', gap: 10, height: 52, paddingHorizontal: 16,
       borderRadius: FIELD_RADIUS, borderWidth: 1.5, borderColor: colors.fieldLine, backgroundColor: colors.white,
     },
     searchInput: { flex: 1, fontFamily: 'HankenGrotesk_500Medium', fontSize: 15, color: colors.ink, height: 50, outlineStyle: 'none' } as never,
     clearBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -10 },
-    chipScroller: { marginTop: 8 },
-    presetRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16, paddingHorizontal: 20, marginTop: 6 },
-    presetText: { flexBasis: '100%', flexGrow: 1, fontFamily: 'HankenGrotesk_600SemiBold', fontSize: 14, lineHeight: 19, color: colors.inkSoft, marginTop: 4 },
-    panel: { marginHorizontal: 20, marginTop: 10, padding: 16, borderRadius: CARD_RADIUS, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white },
-    panelTitle: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 14, color: colors.ink, marginBottom: 10 },
+    sheetLabel: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 13, letterSpacing: 0.6, textTransform: 'uppercase', color: colors.inkSoft, marginTop: 18, marginBottom: 6 },
     optionWrap: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 20 },
-    panelFoot: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
-    countRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, marginTop: 8, minHeight: 44 },
-    count: { flex: 1, fontFamily: 'HankenGrotesk_700Bold', fontSize: 14, color: colors.ink },
-    sortBtn: { minHeight: 44, justifyContent: 'center' },
-    sortText: { fontFamily: 'HankenGrotesk_600SemiBold', fontSize: 13, color: colors.inkSoft },
+    sheetFoot: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+    countRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, marginTop: 12, minHeight: 44 },
+    count: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 14, color: colors.ink },
+    sortBtn: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4 },
+    sortText: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 14, color: colors.ink },
     sortMenu: { marginHorizontal: 20, marginBottom: 8, backgroundColor: colors.white, borderRadius: FIELD_RADIUS, borderWidth: 1, borderColor: colors.line },
     sortItem: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14 },
     sortItemText: { fontSize: 15, color: colors.ink },
