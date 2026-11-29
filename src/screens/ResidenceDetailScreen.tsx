@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { View, StyleSheet, ScrollView, Pressable } from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, useWindowDimensions } from 'react-native';
 import { Text } from '@/components/Text';
 import { useNavigation, useRoute, useFocusEffect, RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -16,6 +16,9 @@ import { NOT_VERIFIED_LINE, VERIFIED_EXPLAINER, VERIFIED_TITLE } from '@/constan
 import { useTheme } from '@/lib/ThemeContext';
 import { useToast } from '@/lib/ToastContext';
 import { haptics } from '@/lib/haptics';
+import { shouldOfferSavedTip } from '@/lib/tips';
+import { claimTip, dismissTip, useTipOnOpen, useTipVisible } from '@/lib/tipsStore';
+import OneTimeTip from '@/components/OneTimeTip';
 import { useRequireAccount } from '@/lib/requireAccount';
 import { openInMaps } from '@/lib/maps';
 import { defaultPeople, MAX_PEOPLE, MIN_PEOPLE } from '@/lib/rentSplit';
@@ -72,6 +75,13 @@ export default function ResidenceDetailScreen() {
   const [pastHero, setPastHero] = useState(false);
   // The full-screen photo viewer: the photo it opens on, or null when closed.
   const [viewerAt, setViewerAt] = useState<number | null>(null);
+  // The one-time "Saved" tip, claimed here only after a save went through.
+  const [savedTipHere, setSavedTipHere] = useState(false);
+  const savedTipVisible = useTipVisible('saved');
+  const { width: windowWidth } = useWindowDimensions();
+  // The one-time split tip: the first time a whole home with the split panel is open on this phone.
+  const splitOpen = loaded && !failed && !!residence && isWholeHome(residence) && !!splitPanel(residence, people ?? defaultPeople(residence.bedrooms));
+  const showSplitTip = useTipOnOpen('split', splitOpen);
 
   const load = useCallback(async () => {
     try {
@@ -130,6 +140,7 @@ export default function ResidenceDetailScreen() {
     setSaved(next);
     try {
       await setResidenceSaved(myId, residenceId, next);
+      if (shouldOfferSavedTip({ saved: next, succeeded: true, isGuest, signedIn: !!myId }) && claimTip('saved')) setSavedTipHere(true);
     } catch {
       setSaved(!next);
       showToast('Couldn’t update your saved list. Try again.', 'error');
@@ -386,6 +397,7 @@ export default function ResidenceDetailScreen() {
                 <Text style={styles.splitNote}>{split.note}</Text>
               </View>
             ) : null}
+            {split && showSplitTip ? <OneTimeTip id="split" tone="quiet" onDismiss={() => dismissTip('split')} /> : null}
 
             {move ? (
               <View style={styles.moveIn}>
@@ -514,6 +526,9 @@ export default function ResidenceDetailScreen() {
       >
         <BurstHeart active={saved} size={20} color={colors.coral} activeColor={colors.coral} />
       </AnimatedPressable>
+      {savedTipHere && savedTipVisible && saved ? (
+        <OneTimeTip id="saved" onDismiss={() => dismissTip('saved')} style={[styles.savedTip, { top: insets.top + 64, width: Math.min(360, windowWidth - 32) }]} />
+      ) : null}
 
       <View style={[styles.ctaBar, { paddingBottom: insets.bottom + 16 }]}>
         {openEnquiryStatus ? (
@@ -558,6 +573,7 @@ function CostRow({ label, value, styles }: { label: string; value: string; style
 function createStyles(colors: ColorTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.sand },
+    savedTip: { position: 'absolute', zIndex: 2, right: 16 },
     roundBtn: { position: 'absolute', zIndex: 2, width: 44, height: 44, borderRadius: 22, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
     strip: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 1, backgroundColor: colors.sand, borderBottomWidth: 1, borderColor: colors.line, justifyContent: 'flex-end', paddingBottom: 14, paddingHorizontal: 72 },
     stripTitle: { fontFamily: 'SchibstedGrotesk_700Bold', fontSize: 16, color: colors.ink, textAlign: 'center' },

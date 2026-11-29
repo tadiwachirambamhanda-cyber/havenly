@@ -13,6 +13,9 @@ import { useAuth } from '@/lib/AuthContext';
 import { useTheme } from '@/lib/ThemeContext';
 import { useToast } from '@/lib/ToastContext';
 import { haptics } from '@/lib/haptics';
+import { shouldOfferSavedTip } from '@/lib/tips';
+import { claimTip, dismissTip, useTipVisible } from '@/lib/tipsStore';
+import OneTimeTip from '@/components/OneTimeTip';
 import { useRequireAccount } from '@/lib/requireAccount';
 import { formatAed, setResidenceSaved } from '@/lib/housing';
 import { LISTING_TYPE_LABEL } from '@/lib/listing';
@@ -44,7 +47,7 @@ export default function HousingScreen() {
   // The same screen is the Housing tab and, signed out, the PublicHousing stack screen (which has no params).
   const tabNavigation = useNavigation<BottomTabNavigationProp<MainTabParamList, 'Housing'>>();
   const route = useRoute<RouteProp<MainTabParamList, 'Housing'>>();
-  const { session, profile } = useAuth();
+  const { session, profile, isGuest } = useAuth();
   const { colors } = useTheme();
   const { showToast } = useToast();
   const requireAccount = useRequireAccount();
@@ -62,6 +65,9 @@ export default function HousingScreen() {
 
   const [residences, setResidences] = useState<Residence[]>([]);
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
+  // The one-time "Saved" tip shows under the card that was saved first (only after the save went through).
+  const [savedTipFor, setSavedTipFor] = useState<string | null>(null);
+  const savedTipVisible = useTipVisible('saved');
   const [loaded, setLoaded] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -113,6 +119,7 @@ export default function HousingScreen() {
     });
     try {
       await setResidenceSaved(myId, residence.id, willSave);
+      if (shouldOfferSavedTip({ saved: willSave, succeeded: true, isGuest, signedIn: !!myId }) && claimTip('saved')) setSavedTipFor(residence.id);
     } catch {
       setSavedIds((prev) => {
         const next = new Set(prev);
@@ -404,6 +411,9 @@ export default function HousingScreen() {
             ) : null}
           </View>
         </AnimatedPressable>
+        {savedTipVisible && savedTipFor === item.id ? (
+          <OneTimeTip id="saved" onDismiss={() => dismissTip('saved')} style={styles.savedTip} />
+        ) : null}
         {index === 0 ? banner(item.area) : null}
       </>
     );
@@ -503,6 +513,7 @@ function createStyles(colors: ColorTokens) {
     sortMenu: { marginHorizontal: 20, marginBottom: 8, backgroundColor: colors.white, borderRadius: FIELD_RADIUS, borderWidth: 1, borderColor: colors.line },
     sortItem: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14 },
     sortItemText: { fontSize: 15, color: colors.ink },
+    savedTip: { marginHorizontal: 20, marginTop: -4, marginBottom: 16 },
     card: { backgroundColor: colors.white, borderRadius: CARD_RADIUS, borderWidth: 1, borderColor: colors.line, overflow: 'hidden', marginBottom: 16, marginHorizontal: 20 },
     photoWrap: { height: 178, backgroundColor: colors.photo },
     photoSkeleton: { height: 178, borderRadius: 0 },
