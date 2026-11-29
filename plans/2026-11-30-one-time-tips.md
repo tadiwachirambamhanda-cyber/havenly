@@ -33,4 +33,14 @@ Changed: `src/screens/CommunityScreen.tsx`, `src/screens/HousingScreen.tsx`, `sr
 
 ## Review findings
 
-(Filled in after the Codex review.)
+Codex review 2026-11-30 (`codex exec --profile ci --sandbox read-only`, target main...HEAD): `VERDICT: FINDINGS(1)`.
+
+1. Medium, `src/lib/tipsStore.ts`: the tip was shown before the "done" write to the phone finished, so a failed write (or a reload mid-write) could show it again next visit. **Held up and fixed**: `claimTip` now marks the tip done in memory at once (never claimed twice), awaits the write, and shows the tip only when the write went through; if it fails the tip is not shown (as the brief asks: "if storage fails, simply don't show the tip").
+
+No findings on a tip after a failed or refused save, demo mode writing, or accessibility.
+
+## Visual check (web export, 2026-11-30)
+
+- Fresh visitor, 390 light: the split tip shows under the split panel on a whole home (quiet `tintBg` card), ✕ is 44 × 44 and hides it, a reload and reopening the home does not bring it back.
+- Demo mode, 390 light and 1440 dark: the Community tip shows under the title row (mint card) and does not cover Post; ✕ hides it, it stays gone after switching tabs. The split tip shows in dark. Saving in demo shows the usual "Couldn’t update your saved list" error and no Saved tip; nothing stored for it.
+- Not checked on screen: the Saved tip after a real save, which needs a signed-in account (not created for this check). Its decision is unit-tested (`shouldOfferSavedTip`) and it is only reached after `setResidenceSaved` resolved.
