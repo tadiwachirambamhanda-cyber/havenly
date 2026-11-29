@@ -3,6 +3,7 @@
 import type { BillingPeriod, GenderPolicy, ListingType, Residence, ResidenceCommute, RoomType } from '../../types';
 import { defaultPeople, formatAedRange, moveInTotal, splitRent, type BillsInput } from '../../lib/rentSplit';
 import { ROOM_KINDS } from '../../lib/firstOpen';
+import { LISTING_TYPE_LABEL } from '../../lib/listing';
 import { effectiveMonthlyAed, hasStudentDeal, isStudentFriendly, sortForSearch, type RankInput } from '../../lib/ranking';
 
 export type SortChoice = 'recommended' | 'price_low' | 'price_high' | 'newest';
@@ -213,6 +214,87 @@ export function morePillLabel(f: Filters): string {
   const n = moreFiltersCount(f);
   return n ? `More filters · ${n}` : 'More filters';
 }
+
+// ----- The one search bar on Housing (owner decision 2026-11-30) -----
+
+// "Middlesex University Dubai" -> "Middlesex", "University of Wollongong in Dubai" -> "Wollongong".
+// Names that read as an adjective without "University" ("American", "British") keep it.
+// Long names students already shorten.
+const SHORT_UNIVERSITY: Record<string, string> = {
+  'University of Dubai': 'University of Dubai',
+  'Manipal Academy of Higher Education Dubai': 'Manipal',
+  'Rochester Institute of Technology Dubai': 'RIT Dubai',
+  'S P Jain School of Global Management': 'SP Jain',
+  'Hamdan Bin Mohammed Smart University': 'HBMSU',
+  'Mohammed Bin Rashid University of Medicine and Health Sciences': 'MBRU',
+  'American University in the Emirates': 'AUE',
+  'Hult International Business School': 'Hult',
+  'Institute of Management Technology Dubai': 'IMT Dubai',
+  'IIM Ahmedabad Dubai Campus': 'IIM Ahmedabad',
+  'Strathclyde Business School Dubai': 'Strathclyde',
+};
+
+export function shortUniversity(name: string): string {
+  const known = SHORT_UNIVERSITY[name.trim()];
+  if (known) return known;
+  let s = name.trim().replace(/\s+(in\s+)?Dubai$/i, '').replace(/^The\s+/i, '');
+  const of = /^University of (.+)$/i.exec(s);
+  if (of) return of[1];
+  const tail = /^(.+?)\s+University$/i.exec(s);
+  if (tail && !/(an|ish|ese|ic)$/i.test(tail[1])) s = tail[1];
+  return s;
+}
+
+// The kind part of the summary; a bedroom count means a whole home with that many bedrooms.
+function kindSummary(f: Filters): string {
+  if (f.bedrooms != null) return `${f.bedrooms} bedroom home`;
+  if (f.kind) return LISTING_TYPE_LABEL[f.kind];
+  if (f.kindGroup === 'room') return KIND_GROUP_LABEL;
+  return 'Any kind';
+}
+
+export interface SearchSummary {
+  // Bold first line: the typed search, else "Near <university>", else "Anywhere in Dubai".
+  title: string;
+  // Second line: "Under AED 3,000 · Any kind · Anyone".
+  detail: string;
+}
+
+export function searchSummary(f: Filters, university: string | null): SearchSummary {
+  const q = f.query.trim();
+  const title = q ? q : university ? `Near ${shortUniversity(university)}` : 'Anywhere in Dubai';
+  const price = f.maxMonthly != null ? `Under AED ${group(f.maxMonthly)}` : 'Any price';
+  const who = f.gender ? WHO_LABEL[f.gender] : 'Anyone';
+  return { title, detail: [price, kindSummary(f), who].join(' · ') };
+}
+
+// Filters that are on, for the badge on the filter button. The search text shows on the bar itself and is
+// not counted; kind and bedrooms are one choice (a bedroom count is a whole home).
+export function activeFilterCount(f: Filters): number {
+  return [
+    f.maxMonthly != null, f.kind != null || f.kindGroup != null || f.bedrooms != null, f.gender != null,
+    f.billsIncluded, f.studentDeal, f.verified,
+  ].filter(Boolean).length;
+}
+
+const filtersOnText = (n: number) => (n === 0 ? 'no filters on' : n === 1 ? '1 filter on' : `${n} filters on`);
+
+// "Search and filters, 1 filter on. Near Middlesex. Under AED 3,000 · Any kind · Anyone"
+export function searchA11yLabel(f: Filters, university: string | null): string {
+  const s = searchSummary(f, university);
+  return `Search and filters, ${filtersOnText(activeFilterCount(f))}. ${s.title}. ${s.detail}`;
+}
+
+export const filterButtonA11yLabel = (f: Filters) => `Filters, ${filtersOnText(activeFilterCount(f))}`;
+
+// With a university, Recommended puts the shortest commute first (preferCommute), so it is shown as "Closest first".
+export function sortLabel(sort: SortChoice, university: string | null): string {
+  return sort === 'recommended' && university ? 'Closest first' : SORT_LABEL[sort];
+}
+
+export const showPlacesLabel = (n: number) => (n === 1 ? 'Show 1 place' : `Show ${n} places`);
+
+export const placesCountLabel = (n: number) => (n === 1 ? '1 place' : `${n} places`);
 
 // ----- The rent split panel on a whole-home listing page -----
 
