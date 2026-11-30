@@ -1,4 +1,5 @@
 import { chatBubbleText } from '@/utils/chatMessage';
+import { chatRuns, type RunPlace } from '@/components/messages/chatModel';
 import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { View, StyleSheet, FlatList, Modal, KeyboardAvoidingView, Platform } from 'react-native';
 import { Text, TextInput } from '@/components/Text';
@@ -69,6 +70,12 @@ export default function ChatScreen() {
   const listRef = useRef<FlatList>(null);
   const isGroup = conversation?.is_group ?? false;
   const memberById = useMemo(() => new Map(members.map((m) => [m.id, m])), [members]);
+  // Where each bubble sits in a run from one sender: the time shows once under a run, a group's name once above it.
+  const runByKey = useMemo(() => {
+    const runs = chatRuns(messages);
+    return new Map<string, RunPlace>(messages.map((m, i) => [m._key ?? m.id, runs[i]]));
+  }, [messages]);
+  const canSend = input.trim().length > 0;
 
   const openMembersModal = () => {
     setGroupNameDraft(conversation?.name ?? '');
@@ -251,7 +258,9 @@ export default function ChatScreen() {
           <AnimatedPressable
             style={styles.headerAuthorTap}
             onPress={() => { if (isGroup) openMembersModal(); }}
-            accessibilityLabel={isGroup ? 'View group info' : undefined}
+            disabled={!isGroup}
+            accessibilityRole={isGroup ? 'button' : 'header'}
+            accessibilityLabel={isGroup ? 'View group info' : otherUser?.display_name ?? undefined}
           >
             {isGroup ? (
               conversation?.icon_url ? (
@@ -266,13 +275,13 @@ export default function ChatScreen() {
             ) : (
               <InitialsAvatar name={otherUser?.display_name} style={styles.headerAvatar} />
             )}
-            <View>
-              <Text style={styles.headerName}>{isGroup ? groupDisplayName(conversation!, members) : otherUser?.display_name ?? '…'}</Text>
+            <View style={{ flexShrink: 1, minWidth: 0 }}>
+              <Text style={styles.headerName} numberOfLines={1}>{isGroup ? groupDisplayName(conversation!, members) : otherUser?.display_name ?? '…'}</Text>
               {isGroup && <Text style={styles.headerSub}>{members.length + 1} members</Text>}
             </View>
           </AnimatedPressable>
           <View style={{ flex: 1 }} />
-          <AnimatedPressable hitSlop={8} style={styles.overflow} onPress={openOptions} accessibilityLabel="More options">
+          <AnimatedPressable hitSlop={8} style={styles.overflow} onPress={openOptions} accessibilityRole="button" accessibilityLabel="More options">
             <Icon name="more-horizontal" size={20} color={colors.ink} />
           </AnimatedPressable>
         </View>
@@ -281,12 +290,16 @@ export default function ChatScreen() {
           ref={listRef}
           data={messages}
           keyExtractor={(item) => item._key ?? item.id}
-          contentContainerStyle={{ padding: spacing.lg }}
-          ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
+          contentContainerStyle={{ padding: spacing.lg, width: '100%', maxWidth: 720, alignSelf: 'center' }}
+          // A small gap inside a run from one sender, a bigger one between runs.
+          ItemSeparatorComponent={({ leadingItem }: { leadingItem?: ChatMessage }) => (
+            <View style={{ height: leadingItem && runByKey.get(leadingItem._key ?? leadingItem.id)?.end ? 14 : 4 }} />
+          )}
           renderItem={({ item }) => {
             const mine = item.sender_id === myId;
             const textStyle = mine ? styles.bubbleTextMe : styles.bubbleTextThem;
-            const senderName = isGroup && !mine ? memberById.get(item.sender_id)?.display_name : null;
+            const run = runByKey.get(item._key ?? item.id) ?? { start: true, end: true };
+            const senderName = isGroup && !mine && run.start ? memberById.get(item.sender_id)?.display_name : null;
             const isFresh = !!item._fresh;
             return (
               // ItemSeparatorComponent here, not `gap` on the FlatList's
@@ -299,8 +312,10 @@ export default function ChatScreen() {
                 {senderName && <Text style={styles.senderName}>{senderName}</Text>}
                 <View style={[styles.bubble, mine ? styles.bubbleMe : styles.bubbleThem, item._pending && { opacity: 0.6 }]}>
                   <Text style={textStyle}>{chatBubbleText(item)}</Text>
-                  <Text style={mine ? styles.bubbleTimeMe : styles.bubbleTimeThem}>{timeAgo(item.created_at)}</Text>
                 </View>
+                {run.end ? (
+                  <Text style={[styles.bubbleTime, mine && styles.bubbleTimeMine]}>{item._pending ? 'Sending…' : timeAgo(item.created_at)}</Text>
+                ) : null}
               </Animated.View>
             );
           }}
@@ -311,10 +326,10 @@ export default function ChatScreen() {
           <View style={styles.requestBar}>
             <Text style={styles.requestText}>{otherUser?.display_name ?? 'This person'} wants to message you.</Text>
             <View style={styles.requestActions}>
-              <AnimatedPressable style={styles.declineBtn} onPress={() => respondToRequest('declined')} accessibilityLabel="Decline conversation">
+              <AnimatedPressable style={styles.declineBtn} onPress={() => respondToRequest('declined')} accessibilityRole="button" accessibilityLabel="Decline conversation">
                 <Text style={styles.declineBtnText}>Decline</Text>
               </AnimatedPressable>
-              <AnimatedPressable style={styles.acceptBtn} onPress={() => respondToRequest('accepted')} accessibilityLabel="Accept conversation">
+              <AnimatedPressable style={styles.acceptBtn} onPress={() => respondToRequest('accepted')} accessibilityRole="button" accessibilityLabel="Accept conversation">
                 <Text style={styles.acceptBtnText}>Accept</Text>
               </AnimatedPressable>
             </View>
@@ -322,7 +337,7 @@ export default function ChatScreen() {
         ) : isDeclined ? (
           <View style={styles.requestBar}><Text style={styles.requestText}>This conversation was declined.</Text></View>
         ) : (
-          <View style={styles.inputRow}>
+          <View style={[styles.inputRow, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
             {isPending && isInitiator && <Text style={styles.pendingHint}>Waiting for {otherUser?.display_name ?? 'them'} to accept your request</Text>}
             <View style={styles.inputInner}>
               <TextInput
@@ -332,8 +347,16 @@ export default function ChatScreen() {
                 value={input}
                 onChangeText={setInput}
                 onSubmitEditing={send}
+                accessibilityLabel="Message"
               />
-              <AnimatedPressable style={styles.sendBtn} onPress={send} accessibilityLabel="Send message">
+              <AnimatedPressable
+                style={[styles.sendBtn, !canSend && styles.sendBtnDisabled]}
+                onPress={send}
+                disabled={!canSend}
+                accessibilityRole="button"
+                accessibilityLabel="Send message"
+                accessibilityState={{ disabled: !canSend }}
+              >
                 <Icon name="send" size={18} color="#FFFFFF" />
               </AnimatedPressable>
             </View>
@@ -433,27 +456,29 @@ function createStyles(colors: ColorTokens) {
   headerAuthorTap: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, flexShrink: 1 },
   headerAvatar: { width: 40, height: 40, borderRadius: 20 },
   groupAvatar: { backgroundColor: colors.coralSoft, alignItems: 'center', justifyContent: 'center' },
-  headerName: { fontFamily: 'SchibstedGrotesk_800ExtraBold', fontSize: 19, letterSpacing: -0.4, color: colors.ink },
+  headerName: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 17, color: colors.ink },
   headerSub: { fontSize: 13, color: colors.inkSoft, marginTop: 1 },
   senderName: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 12, color: colors.inkSoft, marginBottom: 3, marginLeft: 4 },
-  bubble: { maxWidth: '78%', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 20 },
-  bubbleThem: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, alignSelf: 'flex-start' },
-  bubbleMe: { backgroundColor: colors.coralFill, alignSelf: 'flex-end' },
+  // Radius 18 with a smaller corner at the bottom on the sender's side.
+  bubble: { maxWidth: '78%', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18 },
+  bubbleThem: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, alignSelf: 'flex-start', borderBottomLeftRadius: 6 },
+  bubbleMe: { backgroundColor: colors.coralFill, alignSelf: 'flex-end', borderBottomRightRadius: 6 },
   bubbleTextThem: { color: colors.ink, fontSize: 15, lineHeight: 21 },
   bubbleTextMe: { color: 'white', fontSize: 15, lineHeight: 21 },
-  bubbleTimeThem: { color: colors.inkSoft, fontSize: 11, marginTop: 3 },
-  bubbleTimeMe: { color: 'rgba(255,255,255,0.8)', fontSize: 11, marginTop: 3 },
+  bubbleTime: { color: colors.inkSoft, fontSize: 12, marginTop: 4, marginHorizontal: 4, alignSelf: 'flex-start' },
+  bubbleTimeMine: { alignSelf: 'flex-end' },
   bubbleShared: { padding: 8 },
   sharedPostRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 190 },
   sharedPostThumb: { width: 46, height: 46, borderRadius: radius.sm },
   sharedPostTag: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 9, textTransform: 'uppercase', letterSpacing: 0.8, opacity: 0.7 },
   sharedPostTitle: { fontSize: 12.5, fontWeight: '700', marginTop: 2, lineHeight: 16 },
-  inputRow: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderTopWidth: 1, borderColor: colors.line },
-  inputInner: { flexDirection: 'row', gap: 10, alignItems: 'center' },
+  inputRow: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, backgroundColor: colors.white, borderTopWidth: 1, borderColor: colors.line },
+  inputInner: { flexDirection: 'row', gap: 10, alignItems: 'center', width: '100%', maxWidth: 720, alignSelf: 'center' },
   pendingHint: { fontSize: 13, color: colors.inkSoft, marginBottom: 8, textAlign: 'center' },
-  input: { flex: 1, minHeight: 48, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.fieldLine, borderRadius: 24, paddingHorizontal: 16, paddingVertical: 12, fontSize: 16, color: colors.ink },
-  sendBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.coralFill, alignItems: 'center', justifyContent: 'center' },
-  requestBar: { padding: spacing.lg, borderTopWidth: 1, borderColor: colors.line, alignItems: 'center' },
+  input: { flex: 1, minWidth: 0, minHeight: 44, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.fieldLine, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, fontSize: 16, color: colors.ink },
+  sendBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.coralFill, alignItems: 'center', justifyContent: 'center' },
+  sendBtnDisabled: { opacity: 0.4 },
+  requestBar: { padding: spacing.lg, backgroundColor: colors.white, borderTopWidth: 1, borderColor: colors.line, alignItems: 'center' },
   requestText: { fontSize: 15, color: colors.inkSoft, marginBottom: 12, textAlign: 'center' },
   requestActions: { flexDirection: 'row', gap: 10 },
   declineBtn: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 22, borderRadius: 24, borderWidth: 1, borderColor: colors.fieldLine, backgroundColor: colors.white },
