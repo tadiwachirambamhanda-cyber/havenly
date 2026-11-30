@@ -21,6 +21,7 @@ import { shouldOfferSavedTip } from '@/lib/tips';
 import { claimTip, dismissTip, useTipOnOpen, useTipVisible } from '@/lib/tipsStore';
 import OneTimeTip from '@/components/OneTimeTip';
 import { useRequireAccount } from '@/lib/requireAccount';
+import { useFirstOpen } from '@/lib/firstOpenStore';
 import { openInMaps } from '@/lib/maps';
 import { defaultPeople, MAX_PEOPLE, MIN_PEOPLE } from '@/lib/rentSplit';
 import {
@@ -81,6 +82,9 @@ export default function ResidenceDetailScreen() {
   // The one-time "Saved" tip, claimed here only after a save went through.
   const [savedTipHere, setSavedTipHere] = useState(false);
   const savedTipVisible = useTipVisible('saved');
+  // The university the fact strip measures the commute to, as on Housing: the profile's when signed in,
+  // else the first-open answer kept on this phone.
+  const firstOpen = useFirstOpen();
   const { width: windowWidth } = useWindowDimensions();
   // The one-time split tip: the first time a whole home with the split panel is open on this phone.
   const splitOpen = loaded && !failed && !!residence && isWholeHome(residence) && !!splitPanel(residence, people ?? defaultPeople(residence.bedrooms));
@@ -241,7 +245,7 @@ export default function ResidenceDetailScreen() {
   const deal = isDeal(residence);
   const count = people ?? defaultPeople(residence.bedrooms);
   const split = splitPanel(residence, count);
-  const facts = listingFacts(residence, myUniversity);
+  const facts = listingFacts(residence, myId ? myUniversity : firstOpen.visitor.answers.university ?? null);
   const onPhoto = photos.length > 0;
   const photoTags = heroTags(residence);
 
