@@ -186,7 +186,7 @@ for (const [i, c] of campusCommunities.entries()) {
   const inDays = uniName === GUEST_PROFILE.university ? 3 : 5 + ((i * 3) % 24);
   const where = AREAS[(i + 1) % 6];
   events.push({
-    ...event(`event-${key}`, `${idea.title}, ${uniName}`, `${idea.description} (Sample event)`, `${where}, Dubai`, 'Community', inDays, 14, 0, 0),
+    ...event(`event-${key}`, idea.title, `${idea.description} (Sample event)`, `${where}, Dubai`, 'Community', inDays, 14, 0, 0),
     latitude: null, longitude: null, community_id: c.id, going_count: 5 + ((i * 4) % 30), hidden_at: null,
   });
 }
