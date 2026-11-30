@@ -1,4 +1,7 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
+import Animated, {
+  Easing, interpolateColor, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue,
+} from 'react-native-reanimated';
 import { View, StyleSheet, ScrollView } from 'react-native';
 import { Text } from '@/components/Text';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
@@ -9,10 +12,23 @@ import { PrimaryButton, TextButton } from '@/components/housing/parts';
 import { useTheme } from '@/lib/ThemeContext';
 import { formatMonth } from '@/lib/housing';
 import { spacing } from '@/theme/tokens';
+import { SENT_BADGE, SENT_RISE, SENT_STEPS, SENT_TEXT } from '@/theme/motion';
+import { sentSchedule, slotProgress, type Slot } from '@/components/motionPlan';
 import type { ColorTokens } from '@/theme/tokens';
 import type { RootStackParamList } from '@/navigation/RootNavigator';
 
 type Route = RouteProp<RootStackParamList, 'HousingEnquirySent'>;
+
+// The opening timeline (about 780ms): check circle, then title and summary, then the three steps.
+const TIMELINE = sentSchedule(SENT_BADGE, SENT_TEXT, SENT_STEPS, 3);
+
+// Fades a part in and lifts it the last few pixels while its slot on the timeline runs.
+function useRise(clock: SharedValue<number>, slot: Slot) {
+  return useAnimatedStyle(() => {
+    const p = slotProgress(slot, clock.value);
+    return { opacity: p, transform: [{ translateY: (1 - p) * SENT_RISE }] };
+  });
+}
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
 interface Step {
@@ -32,6 +48,35 @@ export default function HousingEnquirySentScreen() {
   const styles = useMemo(() => createStyles(colors), [colors]);
   const isViewing = kind === 'viewing';
 
+  // One clock runs the whole opening, like a timeline: each part reads its own slot from it. With Reduce
+  // Motion the clock starts at the end, so everything is simply there. The buttons below never wait.
+  const reduceMotion = useReducedMotion();
+  const clock = useSharedValue(reduceMotion ? TIMELINE.end : 0);
+  useEffect(() => {
+    if (reduceMotion) { clock.value = TIMELINE.end; return; }
+    clock.value = withTiming(TIMELINE.end, { duration: TIMELINE.end, easing: Easing.linear });
+  }, [clock, reduceMotion]);
+  const badgeStyle = useAnimatedStyle(() => {
+    const p = slotProgress(TIMELINE.badge, clock.value);
+    return { opacity: p, transform: [{ scale: 0.6 + 0.4 * p }] };
+  });
+  const titleStyle = useRise(clock, TIMELINE.title);
+  const summaryStyle = useRise(clock, TIMELINE.summary);
+  const step0 = useRise(clock, TIMELINE.steps[0]);
+  const step1 = useRise(clock, TIMELINE.steps[1]);
+  const step2 = useRise(clock, TIMELINE.steps[2]);
+  const stepStyles = [step0, step1, step2];
+  // Step 1's tick fills mint as the step appears: the circle goes from the empty tint to mint, the tick grows in.
+  const mintFrom = colors.tintBg;
+  const mintTo = colors.mintFill;
+  const tickFill = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(slotProgress(TIMELINE.steps[0], clock.value), [0, 1], [mintFrom, mintTo]),
+  }));
+  const tickGrow = useAnimatedStyle(() => {
+    const p = slotProgress(TIMELINE.steps[0], clock.value);
+    return { opacity: p, transform: [{ scale: 0.4 + 0.6 * p }] };
+  });
+
   const steps: Step[] = [
     { title: 'Sent to Havenly', detail: 'Just now', state: 'done' },
     {
@@ -47,7 +92,11 @@ export default function HousingEnquirySentScreen() {
 
   const dot = (step: Step, n: number) => {
     if (step.state === 'done') {
-      return <View style={[styles.dot, { backgroundColor: colors.mintFill }]}><Icon name="check" size={13} color={colors.mintOn} /></View>;
+      return (
+        <Animated.View style={[styles.dot, tickFill]}>
+          <Animated.View style={tickGrow}><Icon name="check" size={13} color={colors.mintOn} /></Animated.View>
+        </Animated.View>
+      );
     }
     const next = step.state === 'next';
     return (
@@ -60,20 +109,24 @@ export default function HousingEnquirySentScreen() {
   return (
     <View style={[styles.container, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 16 }]}>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.body}>
-        <View style={styles.badge} importantForAccessibility="no" accessibilityElementsHidden>
+        <Animated.View style={[styles.badge, badgeStyle]} importantForAccessibility="no" accessibilityElementsHidden>
           <Icon name="check" size={26} color={colors.mintText} />
-        </View>
-        <Text style={styles.title} accessibilityRole="header">{groupSize ? 'Group enquiry sent' : isViewing ? 'Viewing request sent' : 'Question sent'}</Text>
-        <Text style={styles.summary}>
-          {residenceName}
-          {isViewing ? ` · move-in ${formatMonth(moveIn)}` : ''}
-        </Text>
+        </Animated.View>
+        <Animated.View style={titleStyle}>
+          <Text style={styles.title} accessibilityRole="header">{groupSize ? 'Group enquiry sent' : isViewing ? 'Viewing request sent' : 'Question sent'}</Text>
+        </Animated.View>
+        <Animated.View style={summaryStyle}>
+          <Text style={styles.summary}>
+            {residenceName}
+            {isViewing ? ` · move-in ${formatMonth(moveIn)}` : ''}
+          </Text>
+        </Animated.View>
 
         <View style={styles.steps}>
           {steps.map((step, i) => (
-            <View
+            <Animated.View
               key={i}
-              style={styles.step}
+              style={[styles.step, stepStyles[i]]}
               accessible
               accessibilityLabel={`Step ${i + 1} of ${steps.length}${step.state === 'done' ? ', done' : ''}: ${step.title}${step.detail ? `. ${step.detail}` : ''}`}
             >
@@ -82,7 +135,7 @@ export default function HousingEnquirySentScreen() {
                 <Text style={styles.stepTitle}>{step.title}</Text>
                 {step.detail ? <Text style={styles.stepDetail}>{step.detail}</Text> : null}
               </View>
-            </View>
+            </Animated.View>
           ))}
         </View>
       </ScrollView>

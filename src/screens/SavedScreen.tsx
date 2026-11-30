@@ -7,6 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import Icon from '@/components/Icon';
 import AnimatedPressable from '@/components/AnimatedPressable';
+import { StaggerItem, useFirstLoadStagger } from '@/components/Stagger';
+import RollingAed from '@/components/RollingAed';
 import BackButton from '@/components/BackButton';
 import BurstHeart from '@/components/BurstHeart';
 import PhotoPlaceholder from '@/components/PhotoPlaceholder';
@@ -64,6 +66,8 @@ export default function SavedScreen() {
   const failed = current?.failed ?? false;
   const sort = effectiveSavedSort(sortChoice, myUniversity);
   const sorted = useMemo(() => sortSaved(rows, sort, myUniversity), [rows, sort, myUniversity]);
+  // Cards come in one after another on the first load only.
+  const enter = useFirstLoadStagger(loaded && !failed);
 
   const load = useCallback(async () => {
     if (!myId) { setData({ owner: myId, rows: [], drops: {}, failed: false }); return; }
@@ -192,6 +196,7 @@ export default function SavedScreen() {
 
   const renderItem = ({ item, index }: { item: Residence; index: number }) => {
     const big = index === 0;
+    const entering = enter(index);
     const { now, was } = priceInfo(item);
     const drop = drops[item.id];
     // A drop since saving strikes through the old price; otherwise a student deal strikes through the normal one.
@@ -212,10 +217,16 @@ export default function SavedScreen() {
     );
     const text = (
       <>
-        {dropText ? (
+        {drop ? (
           <View style={styles.dropLine}>
             <ArrowDownIcon size={14} color={colors.mintText} weight="bold" />
-            <Text style={styles.dropText}>{dropText}</Text>
+            {/* Rolls up from 0 while the card first comes in; otherwise it just shows. */}
+            <RollingAed
+              style={styles.dropText}
+              values={[drop.saving]}
+              from={entering ? [0] : undefined}
+              format={([n]) => `${formatAed(n)} cheaper since you saved it`}
+            />
           </View>
         ) : null}
         <View style={styles.priceLine}>
@@ -230,6 +241,7 @@ export default function SavedScreen() {
       </>
     );
     return (
+      <StaggerItem entering={entering}>
       <AnimatedPressable
         style={[styles.card, !big && styles.row]}
         scaleTo={0.99}
@@ -250,6 +262,7 @@ export default function SavedScreen() {
           <BurstHeart active size={20} color={colors.coral} activeColor={colors.coral} />
         </AnimatedPressable>
       </AnimatedPressable>
+      </StaggerItem>
     );
   };
 
