@@ -29,7 +29,9 @@ export const RN_TOAST_IN = { duration: 240, easing: RnEasing.out(RnEasing.cubic)
 export const STAGGER_STEP = 50;
 export const STAGGER_CAP = 6;
 export const STAGGER_RISE = 8;
-export const STAGGER_ITEM = { duration: 220, easing: Easing.out(Easing.cubic) } as const;
+// The ease-out cubic curve written as a bezier, because Reanimated's web layout animations only keep bezier
+// curves (Easing.out(Easing.cubic) turns linear there). Its y never passes 1, so nothing overshoots.
+export const STAGGER_ITEM = { duration: 220, easing: Easing.bezier(0.33, 1, 0.68, 1) } as const;
 
 // An AED amount rolling from its old value to its new one (ease-out, ends exactly on the target).
 export const ROLL = { duration: 300 } as const;

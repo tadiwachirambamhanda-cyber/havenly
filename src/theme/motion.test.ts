@@ -7,7 +7,7 @@ import { sentSchedule, staggerWindow } from '../components/motionPlan';
 // are enough to read the timing numbers.
 vi.mock('react-native-reanimated', () => {
   const f = (x: unknown) => x;
-  return { Easing: { out: f, inOut: f, cubic: f, quad: f } };
+  return { Easing: { out: f, inOut: f, cubic: f, quad: f, bezier: (...p: number[]) => ({ bezier: p }) } };
 });
 vi.mock('react-native', () => {
   const f = (x: unknown) => x;
@@ -44,6 +44,8 @@ describe('motion', () => {
     expect(m.STAGGER_CAP).toBe(6);
     expect(m.STAGGER_RISE).toBe(8);
     expect(m.STAGGER_ITEM.duration).toBe(220);
+    // Ease-out with no overshoot: both control points stay within 0 to 1.
+    expect(m.STAGGER_ITEM.easing).toEqual({ bezier: [0.33, 1, 0.68, 1] });
     expect(staggerWindow(m.STAGGER_STEP, m.STAGGER_CAP, m.STAGGER_ITEM.duration)).toBeLessThan(800);
     // Number roll: about 300ms.
     expect(m.ROLL.duration).toBe(300);
