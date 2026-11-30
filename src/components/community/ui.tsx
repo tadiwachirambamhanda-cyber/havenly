@@ -114,7 +114,9 @@ export function Pill({
 export function Avatar({ name, url, size = 40 }: { name: string | null | undefined; url?: string | null; size?: number }) {
   const style = { width: size, height: size, borderRadius: size / 2 };
   if (url) return <Image source={{ uri: url }} style={style} contentFit="cover" transition={200} accessibilityIgnoresInvertColors />;
-  return <InitialsAvatar name={name} style={style} />;
+  // "Hana (sample)" shows "H", not "H(": a note in brackets is not part of the name.
+  const clean = (name ?? '').replace(/\s*\([^)]*\)\s*/g, ' ').trim() || name;
+  return <InitialsAvatar name={clean} style={style} />;
 }
 
 // Loading posts in the shape of a PostCard (avatar, name and meta, three lines of text, the like and

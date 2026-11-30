@@ -99,7 +99,8 @@ export default function PostCard({ post, myId, onLike, onMenu, comments, showCom
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={s.name} numberOfLines={1}>{name}{post.author_id === myId ? ' (you)' : ''}</Text>
           <Text style={s.meta} numberOfLines={1}>{meta}</Text>
-          {showCommunity && uni ? <Text style={s.meta} numberOfLines={1}>{uni}</Text> : null}
+          {/* The university, unless it is the community's own name (already on the line above). */}
+          {showCommunity && uni && uni !== post.community?.name ? <Text style={s.meta} numberOfLines={1}>{uni}</Text> : null}
         </View>
         <AnimatedPressable
           onPress={() => onMenu(post)} style={s.more} hitSlop={6}

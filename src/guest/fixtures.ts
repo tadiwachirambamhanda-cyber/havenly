@@ -164,13 +164,14 @@ for (const [i, c] of campusCommunities.entries()) {
   const uniName = String(c.related_university);
   const key = String(c.id).replace(/^community-(uni-)?/, '');
   const people = [0, 1, 2].map((k) => {
-    const first = FIRST_NAMES[(i * 3 + k) % FIRST_NAMES.length];
+    // Steps that share no factor with the list length, so neighbouring universities get different people.
+    const first = FIRST_NAMES[(i * 7 + k * 6) % FIRST_NAMES.length];
     const p = profile(`sample-${key}-${k + 1}`, `sample_${key.replace(/-/g, '_')}_${k + 1}`, `${first} (sample)`, `Student at ${uniName}. Sample account.`, uniName, ['study']);
     profiles.push(p);
     return p;
   });
   [0, 1, 2].forEach((k) => {
-    const q = QUESTIONS[(i * 3 + k) % QUESTIONS.length];
+    const q = QUESTIONS[(i * 4 + k * 3) % QUESTIONS.length];
     const area = q.area ?? AREAS[(i * 2 + k) % 6];
     const ago = k === 0 ? 0.1 + (i % 5) * 0.1 : k === 1 ? 1 + (i % 3) : 3 + (i % 3);
     const replies = k < 2 ? 1 : 0;
