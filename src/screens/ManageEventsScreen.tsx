@@ -1,14 +1,15 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { View, StyleSheet, FlatList, ScrollView, Pressable } from 'react-native';
+import { View, StyleSheet, FlatList, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/Text';
-import Icon from '@/components/Icon';
 import ActionSheet from '@/components/ActionSheet';
-import { Notice, SecondaryButton, PrimaryButton, StateBlock } from '@/components/housing/parts';
+import { FormBar, FormHeader } from '@/components/FormParts';
+import { Notice, PrimaryButton, StateBlock, TextButton } from '@/components/housing/parts';
+import ChoiceSheet from '@/components/housing/ChoiceSheet';
 import { DateBlock } from '@/components/community/EventCard';
-import CommunityPicker from '@/components/community/CommunityPicker';
-import { BOLD, Card, CardSkeletons, Content, Field, GUTTER, Pill, ScreenTop } from '@/components/community/ui';
+import { ChoiceRows, LabelledField } from '@/components/community/FormField';
+import { BOLD, Card, CardSkeletons, Content, GUTTER, ScreenTop } from '@/components/community/ui';
 import { useAuth } from '@/lib/AuthContext';
 import { useTheme } from '@/lib/ThemeContext';
 import { useToast } from '@/lib/ToastContext';
@@ -19,6 +20,8 @@ import type { ColorTokens } from '@/theme/tokens';
 
 // For the team (F22): add, edit and delete events, optionally for one community. Times are Dubai time.
 const BLANK: EventInput = { title: '', location: '', description: '', date: '', time: '' };
+// The "Shown to" choice for every community (an event with no community_id).
+const EVERYONE = '__everyone__';
 
 export default function ManageEventsScreen() {
   const insets = useSafeAreaInsets();
@@ -95,31 +98,31 @@ export default function ManageEventsScreen() {
 
   if (editing) {
     return (
-      <ScrollView style={s.container} contentContainerStyle={{ paddingTop: insets.top + 10, paddingBottom: insets.bottom + 40 }} keyboardShouldPersistTaps="handled">
-        <Content>
-          <ScreenTop title={editing.id ? 'Edit event' : 'New event'} back={false} right={<Pill label="Cancel" onPress={() => setEditing(null)} height={44} />} />
-          <View style={s.form}>
-            <Field label="Name" value={editing.input.title} onChangeText={set('title')} placeholder="Move-in day meetup" maxLength={120} />
-            <Field label="Where" value={editing.input.location} onChangeText={set('location')} placeholder="Dubai Knowledge Park" maxLength={120} />
+      <KeyboardAvoidingView style={s.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <Content style={{ flex: 1 }}>
+          <FormHeader title={editing.id ? 'Edit event' : 'New event'} onCancel={() => setEditing(null)} />
+          <ScrollView contentContainerStyle={s.form} keyboardShouldPersistTaps="handled">
+            <LabelledField label="Name" value={editing.input.title} onChangeText={set('title')} placeholder="Move-in day meetup" maxLength={120} />
+            <LabelledField label="Where" value={editing.input.location} onChangeText={set('location')} placeholder="Dubai Knowledge Park" maxLength={120} />
             <View style={s.two}>
-              <View style={{ flex: 1 }}><Field label="Date (YYYY-MM-DD)" value={editing.input.date} onChangeText={set('date')} placeholder="2026-12-05" keyboardType="numbers-and-punctuation" autoCapitalize="none" maxLength={10} /></View>
-              <View style={{ flex: 1 }}><Field label="Time, Dubai (HH:MM)" value={editing.input.time} onChangeText={set('time')} placeholder="19:00" keyboardType="numbers-and-punctuation" autoCapitalize="none" maxLength={5} /></View>
+              <View style={{ flex: 1 }}><LabelledField label="Date (YYYY-MM-DD)" value={editing.input.date} onChangeText={set('date')} placeholder="2026-12-05" keyboardType="numbers-and-punctuation" autoCapitalize="none" maxLength={10} /></View>
+              <View style={{ flex: 1 }}><LabelledField label="Time, Dubai (HH:MM)" value={editing.input.time} onChangeText={set('time')} placeholder="19:00" keyboardType="numbers-and-punctuation" autoCapitalize="none" maxLength={5} /></View>
             </View>
-            <Field label="About it (optional)" value={editing.input.description} onChangeText={set('description')} multiline maxLength={1000} />
-            <View style={{ gap: 6 }}>
-              <Text style={s.label}>Shown to</Text>
-              <Pressable style={s.select} onPress={() => setPickerOpen(true)} accessibilityRole="button" accessibilityLabel={`Shown to ${communityName(editing.communityId)}. Change`}>
-                <Text style={s.selectText}>{communityName(editing.communityId)}</Text>
-                <Icon name="chevron-right" size={14} color={colors.inkSoft} />
-              </Pressable>
-            </View>
-            {error ? <Notice>{error}</Notice> : null}
-            <PrimaryButton label={editing.id ? 'Save event' : 'Add event'} onPress={save} loading={saving} height={54} />
-          </View>
+            <LabelledField label="About it (optional)" value={editing.input.description} onChangeText={set('description')} multiline maxLength={1000} />
+            <ChoiceRows rows={[{ key: 'shown', label: 'Shown to', value: communityName(editing.communityId), onPress: () => setPickerOpen(true) }]} />
+          </ScrollView>
+          <FormBar>
+            {error ? <Notice style={{ marginBottom: 10 }}>{error}</Notice> : null}
+            <PrimaryButton label={editing.id ? 'Save event' : 'Add event'} onPress={save} loading={saving} />
+          </FormBar>
         </Content>
-        <CommunityPicker visible={pickerOpen} onClose={() => setPickerOpen(false)} communities={communities} selectedId={editing.communityId}
-          onPick={(id) => setEditing((prev) => (prev ? { ...prev, communityId: id } : prev))} />
-      </ScrollView>
+        <ChoiceSheet
+          visible={pickerOpen} title="Shown to" selectedKey={editing.communityId ?? EVERYONE}
+          choices={[{ key: EVERYONE, label: 'Everyone (all communities)' }, ...communities.map((c) => ({ key: c.id, label: c.name }))]}
+          onChoose={(key) => setEditing((prev) => (prev ? { ...prev, communityId: key === EVERYONE ? null : key } : prev))}
+          onClose={() => setPickerOpen(false)}
+        />
+      </KeyboardAvoidingView>
     );
   }
 
@@ -135,24 +138,24 @@ export default function ManageEventsScreen() {
         keyExtractor={(e) => e.id}
         ListHeaderComponent={
           <Content style={{ paddingTop: insets.top + 10 }}>
-            <ScreenTop title="Manage events" right={<Pill label="Add" icon="plus" tone="berry" onPress={() => startEdit(null)} height={44} accessibilityLabel="Add an event" />} />
+            <ScreenTop title="Manage events" right={<TextButton label="Add event" icon="plus" onPress={() => startEdit(null)} accessibilityLabel="Add an event" />} />
           </Content>
         }
         ListEmptyComponent={empty ? <Content>{empty}</Content> : undefined}
         renderItem={({ item }) => (
           <Content>
-            <Card style={{ marginBottom: 12, gap: 12 }}>
+            <Card style={{ marginBottom: 12, gap: 6 }}>
               <View style={s.row}>
                 <DateBlock iso={item.event_date} />
-                <View style={{ flex: 1, minWidth: 0 }}>
+                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                   <Text style={s.title} numberOfLines={2}>{item.title}</Text>
                   <Text style={s.meta} numberOfLines={1}>{item.location}</Text>
-                  <Text style={s.meta} numberOfLines={1}>{communityName(item.community_id ?? null)} · {goingLine(item.going_count)}{isUpcoming(item.event_date) ? '' : ' · finished'}{item.hidden_at ? ' · hidden by reports' : ''}</Text>
+                  <Text style={s.meta} numberOfLines={2}>{communityName(item.community_id ?? null)} · {goingLine(item.going_count)}{isUpcoming(item.event_date) ? '' : ' · finished'}{item.hidden_at ? ' · hidden by reports' : ''}</Text>
                 </View>
               </View>
-              <View style={s.two}>
-                <SecondaryButton label="Edit" onPress={() => startEdit(item)} height={44} style={{ flex: 1 }} />
-                <SecondaryButton label="Delete" onPress={() => setToDelete(item)} height={44} style={{ flex: 1 }} />
+              <View style={s.actions}>
+                <TextButton label="Edit" onPress={() => startEdit(item)} accessibilityLabel={`Edit ${item.title}`} />
+                <TextButton label="Delete" color={colors.errorText} onPress={() => setToDelete(item)} accessibilityLabel={`Delete ${item.title}`} />
               </View>
             </Card>
           </Content>
@@ -171,12 +174,10 @@ export default function ManageEventsScreen() {
 function styles(colors: ColorTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.sand },
-    form: { paddingHorizontal: GUTTER, gap: 14 },
+    form: { paddingHorizontal: GUTTER, paddingTop: 12, paddingBottom: 24, gap: 16 },
     two: { flexDirection: 'row', gap: 10 },
-    label: { fontFamily: BOLD, fontSize: 14, color: colors.ink },
-    select: { minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: colors.fieldLine, backgroundColor: colors.white, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    selectText: { fontSize: 16, color: colors.ink },
     row: { flexDirection: 'row', gap: 14, alignItems: 'center' },
+    actions: { flexDirection: 'row', gap: 24 },
     title: { fontFamily: BOLD, fontSize: 16, color: colors.ink },
     meta: { fontSize: 13, color: colors.inkSoft },
   });
