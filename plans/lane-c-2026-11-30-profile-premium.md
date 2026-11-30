@@ -46,6 +46,19 @@ Profile loses a feature by accident (groups list, Join with a code, both alert s
 
 No new database tables, columns or functions; no new packages, icons or tokens. "1 new reply" counts unread enquiry updates (`enquiry_status` notifications), the same table the bell reads. Housemates stay in Community (F21).
 
+## Build notes
+
+- The calm row Community drew inline is now `ListRow` / `ListGroup` in `src/components/community/ListRow.tsx`; Community home uses it unchanged in look.
+- "Enquire with friends" opens in place (chevron turns, like Community's Events row) instead of a new screen, so the groups list and "Join with a code" stay reachable without another route.
+- The demo keeps its sample notifications read (opening Notifications would otherwise try a blocked write and flash the demo banner), so the demo row says "1 open" rather than "1 new reply"; its enquiry is "Residence in touch".
+- The row counts are head counts (no rows downloaded). A count that fails to load is left off the row rather than shown as 0.
+- Checks: `npm run typecheck` and `npm run lint` clean; `npm test` 23 files, 247 tests passed; `npx expo export --platform web --output-dir /tmp/havenly-lanec-export` exported.
+- Looked at in the demo on port 8084: 390 wide dark (card, rows, friends opened, Alerts page; a switch tap shows "Create an account to do this." and the switch stays as saved) and 1440 wide light (page width equals window width, no sideways scroll); Community home rows unchanged.
+
+## Codex review
+
+Round 1 (`main...HEAD`, brief in `.review/codex-brief.md`, codex-cli 0.166.0): `VERDICT: PASS`, no findings. Nothing to fix or dismiss.
+
 ## Ideas for later
 
 - Show the newest enquiry's residence and status on the row ("Knowledge Park replied").
