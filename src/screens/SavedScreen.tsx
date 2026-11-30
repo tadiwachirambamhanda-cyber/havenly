@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, StyleSheet, FlatList, RefreshControl } from 'react-native';
 import { Text } from '@/components/Text';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
@@ -22,7 +22,7 @@ import { CARD_RADIUS, FilterRow, FilterTab, StateBlock, TagLine } from '@/compon
 import { ArrowDownIcon } from '@/components/housing/arrowDownIcon';
 import { billsLine, isDeal, isWholeHome, orderByIds, placesCountLabel, priceInfo } from '@/components/housing/listingModel';
 import {
-  SAVED_SORT_LABEL, effectiveSavedSort, priceDrops, savedMetaLine, savedSortChoices, sortSaved, type PriceDrop, type PriceDropNote, type SavedSort,
+  SAVED_SORT_LABEL, effectiveSavedSort, priceDrops, reinsertAt, savedMetaLine, savedSortChoices, sortSaved, type PriceDrop, type PriceDropNote, type SavedSort,
 } from '@/components/housing/savedModel';
 import type { ColorTokens } from '@/theme/tokens';
 import type { Residence } from '@/types';
@@ -43,6 +43,9 @@ export default function SavedScreen() {
   const { showToast } = useToast();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const myId = session?.user.id;
+  // The account signed in right now, read by an Undo that runs after the remove.
+  const myIdRef = useRef(myId);
+  useEffect(() => { myIdRef.current = myId; }, [myId]);
   // The same university Housing measures commutes from: the profile's when signed in (and in the demo),
   // else the one picked on the first open.
   const firstOpen = useFirstOpen();
@@ -100,23 +103,35 @@ export default function SavedScreen() {
 
   const unsave = async (r: Residence) => {
     if (!myId) return;
+    const owner = myId;
     haptics.tap();
     const index = rows.findIndex((x) => x.id === r.id);
     const edit = (change: (list: Residence[]) => Residence[]) =>
-      setData((prev) => (prev && prev.owner === myId ? { ...prev, rows: change(prev.rows) } : prev));
+      setData((prev) => (prev && prev.owner === owner ? { ...prev, rows: change(prev.rows) } : prev));
     edit((list) => list.filter((x) => x.id !== r.id));
     try {
-      await setResidenceSaved(myId, r.id, false);
+      await setResidenceSaved(owner, r.id, false);
     } catch {
-      // Put back only this place, so another removal that already succeeded stays removed.
-      edit((list) => {
-        if (list.some((x) => x.id === r.id)) return list;
-        const next = [...list];
-        next.splice(Math.min(Math.max(index, 0), next.length), 0, r);
-        return next;
-      });
+      // Put back only this place, so another removal that already succeeded stays removed. No Undo here:
+      // nothing was removed (the demo, for one, blocks every write).
+      edit((list) => reinsertAt(list, r, index));
       showToast('Couldn’t remove it from your saved list. Try again.', 'error');
+      return;
     }
+    showToast('Removed from saved', 'success', {
+      label: 'Undo',
+      onPress: async () => {
+        // Undo belongs to the account that removed the place; after a sign-out or switch it does nothing.
+        if (myIdRef.current !== owner) return;
+        edit((list) => reinsertAt(list, r, index));
+        try {
+          await setResidenceSaved(owner, r.id, true);
+        } catch {
+          edit((list) => list.filter((x) => x.id !== r.id));
+          showToast('Couldn’t save it again. Try again.', 'error');
+        }
+      },
+    });
   };
 
   // Saved is a screen opened from Housing (no longer a tab), so it has its own way back.
