@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Havenly saved options</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&amp;family=Schibsted+Grotesk:wght@700;800&amp;display=swap">
+<style>
+body{margin:0}
+.col{background:#FBF7F2;border-radius:28px;padding:26px 22px;display:flex;flex-direction:column;gap:16px;font-family:'Hanken Grotesk',system-ui,sans-serif;color:#1C1418}
+.eyebrow{font-size:12px;font-weight:800;letter-spacing:.8px;color:#C8234F}
+.h2{margin:0;font-family:'Schibsted Grotesk',sans-serif;font-weight:800;font-size:24px}
+.lede{margin:0;font-size:13px;line-height:1.45;color:#6A5E62}
+.title{margin:4px 0 0;font-family:'Schibsted Grotesk',sans-serif;font-weight:800;font-size:31px;letter-spacing:-.8px}
+.tabs{display:flex;gap:18px;border-bottom:1px solid #EDE3DC;font:700 14px 'Hanken Grotesk'}
+.tabs span{padding-bottom:10px;color:#6A5E62}
+.tabs span.on{color:#1C1418;border-bottom:3px solid #C8234F}
+.card{background:#fff;border:1px solid #EDE3DC;border-radius:22px;overflow:hidden}
+.ph{background:linear-gradient(160deg,#D9C6B8,#B79C8A);position:relative}
+.heart{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:17px;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;color:#C8234F;font-size:15px}
+.body{padding:12px 14px;display:flex;flex-direction:column;gap:3px}
+.price{font:800 20px 'Schibsted Grotesk'}
+.per{font-size:13px;color:#6A5E62;font-weight:500;font-family:'Hanken Grotesk'}
+.nm{font:700 15px 'Hanken Grotesk'}
+.mt{font-size:13px;color:#6A5E62}
+.drop{display:flex;align-items:center;gap:6px;font:700 13px 'Hanken Grotesk';color:#0B6B4C}
+.note{margin:0;margin-top:auto;font-size:13px;line-height:1.45;color:#6A5E62}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:9px 6px;border-top:1px solid #EDE3DC;vertical-align:top}
+th{font:700 12px 'Hanken Grotesk';color:#6A5E62;width:30%}
+td b{font-weight:800}
+</style>
+</helmet>
+<div style="width:1320px;box-sizing:border-box;padding:40px;background:#F3ECE6;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;">
+
+  <!-- OPTION 1 -->
+  <section class="col">
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <span class="eyebrow">OPTION 1 · RECOMMENDED</span>
+      <h2 class="h2">Your shortlist</h2>
+      <p class="lede">Saved feels like a shortlist you're deciding between: sort by newest, cheapest or closest, and a green line on any place that got cheaper since you saved it.</p>
+    </div>
+    <div style="display:flex;align-items:baseline;justify-content:space-between">
+      <h3 class="title">Saved</h3><span style="font:600 14px 'Hanken Grotesk';color:#6A5E62">4 places</span>
+    </div>
+    <div class="tabs"><span class="on">Newest</span><span>Cheapest</span><span>Closest to campus</span></div>
+    <div class="card">
+      <div class="ph" style="height:150px"><span class="heart">♥</span></div>
+      <div class="body">
+        <div class="drop">↓ AED 300 cheaper since you saved it</div>
+        <div><span class="price">AED 2,600</span> <span class="per">a month</span> <span style="font-size:13px;color:#8E8085;text-decoration:line-through">2,900</span></div>
+        <div class="nm">Knowledge Park Residence</div>
+        <div class="mt">Shared room · 12 min bus to Middlesex</div>
+      </div>
+    </div>
+    <div class="card" style="display:flex">
+      <div class="ph" style="width:110px;flex:none;background:linear-gradient(160deg,#E2D3C6,#C5AD9C)"></div>
+      <div class="body">
+        <div><span class="price" style="font-size:18px">AED 3,400</span> <span class="per">a month</span></div>
+        <div class="nm">Al Barsha Studio</div>
+        <div class="mt">Studio · 20 min metro</div>
+      </div>
+    </div>
+    <p class="note">The first card is big, the rest are compact rows, so four places fit on one screen. The heart takes a place off with "Undo".</p>
+  </section>
+
+  <!-- OPTION 2 -->
+  <section class="col">
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <span class="eyebrow">OPTION 2</span>
+      <h2 class="h2">Side by side</h2>
+      <p class="lede">A compare view: your saved places in columns, with price, move-in total, commute, bills and who it's for lined up so the best one stands out.</p>
+    </div>
+    <div style="display:flex;align-items:baseline;justify-content:space-between">
+      <h3 class="title">Saved</h3><span style="font:700 14px 'Hanken Grotesk';color:#C8234F;text-decoration:underline">List view</span>
+    </div>
+    <div style="background:#fff;border:1px solid #EDE3DC;border-radius:22px;padding:12px">
+      <table>
+        <tr><th style="border-top:0"></th><td style="border-top:0"><div style="height:56px;border-radius:12px;background:linear-gradient(160deg,#D9C6B8,#B79C8A)"></div><b>Knowledge Park</b></td><td style="border-top:0"><div style="height:56px;border-radius:12px;background:linear-gradient(160deg,#E2D3C6,#C5AD9C)"></div><b>Al Barsha Studio</b></td></tr>
+        <tr><th>A month</th><td><b style="color:#0B6B4C">AED 2,600</b></td><td><b>AED 3,400</b></td></tr>
+        <tr><th>To move in</th><td>AED 4,100</td><td>AED 6,800</td></tr>
+        <tr><th>To campus</th><td><b style="color:#0B6B4C">12 min</b></td><td>20 min</td></tr>
+        <tr><th>Bills</th><td style="color:#0B6B4C;font-weight:700">Included</td><td>About AED 300 to 450</td></tr>
+        <tr><th>Who for</th><td>Women only</td><td>Anyone</td></tr>
+      </table>
+    </div>
+    <p class="note">Great for deciding, but two or three columns is the most a phone can show, and it repeats what the listing page already says.</p>
+  </section>
+
+  <!-- OPTION 3 -->
+  <section class="col">
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <span class="eyebrow">OPTION 3</span>
+      <h2 class="h2">Calmer today</h2>
+      <p class="lede">Today's cards, tidied: one size of card, thin lines, the price drop as a small mint tag. Closest to what you have.</p>
+    </div>
+    <div style="display:flex;align-items:baseline;justify-content:space-between">
+      <h3 class="title">Saved</h3><span style="font:600 14px 'Hanken Grotesk';color:#6A5E62">4 places</span>
+    </div>
+    <div class="card">
+      <div class="ph" style="height:130px"><span class="heart">♥</span></div>
+      <div class="body">
+        <div><span class="price">AED 2,600</span> <span class="per">a month</span> <span style="font:700 12px 'Hanken Grotesk';color:#0B6B4C">· Price dropped</span></div>
+        <div class="nm">Knowledge Park Residence</div>
+        <div class="mt">Shared room · Dubai Knowledge Park</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ph" style="height:130px;background:linear-gradient(160deg,#E2D3C6,#C5AD9C)"><span class="heart">♥</span></div>
+      <div class="body"><div><span class="price">AED 3,400</span> <span class="per">a month</span></div><div class="nm">Al Barsha Studio</div></div>
+    </div>
+    <p class="note">Quickest to build; still one long column of big photos.</p>
+  </section>
+</div>
+<div style="width:1320px;box-sizing:border-box;padding:0 40px 40px;background:#F3ECE6;font-family:'Hanken Grotesk',sans-serif;color:#1C1418">
+  <div style="background:#fff;border-radius:22px;padding:18px 22px;font-size:14px;line-height:1.5">
+    <b>In every option:</b> the price drop comes from the price-drop alerts Havenly already sends (old and new price), so nothing new is tracked; tapping a place opens its listing; loading shapes in the card layout; the empty state still says "Tap the heart on any place in Housing"; demo mode shows saved sample places, one of them cheaper.
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1320,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

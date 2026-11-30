@@ -343,6 +343,25 @@ describe('demo profile', () => {
     expect(priv.alert_price_drops).toBe(true);
   });
 
+  it('has 2 to 4 saved sample places, one of them cheaper since it was saved, read only', async () => {
+    const { priceDrops } = await import('../components/housing/savedModel');
+    const client = createDemoClient();
+    const saved = await client.from('saved_residences').select('residence_id, created_at').eq('user_id', GUEST_USER_ID).order('created_at', { ascending: false });
+    const ids = (saved.data as { residence_id: string }[]).map((r) => r.residence_id);
+    expect(ids.length).toBeGreaterThanOrEqual(2);
+    expect(ids.length).toBeLessThanOrEqual(4);
+    const res = await client.from('residences').select('*, room_types(*)').eq('is_active', true).in('id', ids);
+    expect(res.data).toHaveLength(ids.length);
+    for (const r of res.data as any[]) expect(r.is_sample).toBe(true);
+    const notes = await client.from('notifications').select('residence_id, old_price_aed, new_price_aed, created_at, is_read')
+      .eq('recipient_id', GUEST_USER_ID).eq('type', 'price_drop').in('residence_id', ids);
+    // Already read, so opening Notifications never tries to mark them (a blocked write).
+    for (const n of notes.data as any[]) expect(n.is_read).toBe(true);
+    const drops = priceDrops(res.data as any[], notes.data as any[]);
+    expect(Object.keys(drops)).toHaveLength(1);
+    expect(Object.values(drops)[0].saving).toBeGreaterThan(0);
+  });
+
   it('has one sample enquiry on a sample residence that the residence has answered', async () => {
     const client = createDemoClient();
     const { count } = await client.from('housing_enquiries').select('id', { count: 'exact', head: true })
