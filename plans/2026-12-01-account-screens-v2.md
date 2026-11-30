@@ -17,4 +17,10 @@ Date: 2026-12-01. Owner approved; no new design board. Reuse the approved v2 loo
 `npm run typecheck`, `npm run lint`, `npm test`, `npx expo export --platform web`. Hand check on port 8083 in the demo at 375 px light and dark and desktop.
 
 ## Codex review
-(filled in after the review)
+Round 1 (codex-cli 0.166.0, `origin/main...HEAD`): VERDICT: FINDINGS(1).
+1. MAJOR, `ChangePasswordScreen.tsx`: Done on the keyboard calls `save` in demo mode, and a thrown auth call is not caught. **Fixed**: `save` returns at once in demo mode; a thrown call shows the usual "We could not change your password..." message and the spinner stops. (Done-to-save existed before this change too.)
+
+Round 2: VERDICT: PASS.
+
+## Hand check (web, port 8083, demo)
+375 px light and dark, and desktop: Edit profile (each row opened and closed, university picker opened and closed, Cancel), Settings (Dark, Light, System), Change password (made-up value, Show / Hide, not submitted), Blocked accounts (empty state only: the demo has no blocked accounts), Terms and Privacy. No sideways scroll at 375 px.
