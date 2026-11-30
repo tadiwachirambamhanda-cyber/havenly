@@ -329,3 +329,47 @@ export function splitPanel(r: Residence, people: number): SplitPanel | null {
     note: `${billsPart}${depositPart}`,
   };
 }
+
+// ----- The listing page: facts strip, photo tags and the bottom bar note -----
+
+export interface ListingFact {
+  key: 'commute' | 'who' | 'bills';
+  // Bold first line: "12 min", "Female only", "Bills in".
+  value: string;
+  // Soft second line: "bus to Middlesex", "who it's for", "in the rent".
+  label: string;
+  // 'mint' for bills included, so it reads as the friendly part.
+  tone: 'ink' | 'mint';
+}
+
+const MODE_NOUN: Record<ResidenceCommute['mode'], string> = {
+  bus: 'bus', metro: 'metro', walk: 'walk', taxi: 'taxi', shuttle: 'shuttle',
+};
+
+// Up to three facts under the photo. A fact without data is left out, never shown empty.
+export function listingFacts(r: Residence, university: string | null): ListingFact[] {
+  const facts: ListingFact[] = [];
+  const c = pickCommute(r, university);
+  if (c) facts.push({ key: 'commute', value: `${c.minutes} min`, label: `${MODE_NOUN[c.mode]} to ${shortUniversity(c.university)}`, tone: 'ink' });
+  facts.push({ key: 'who', value: WHO_LABEL[r.gender_policy], label: 'who it’s for', tone: 'ink' });
+  if (r.bills_included === true) facts.push({ key: 'bills', value: 'Bills in', label: 'in the rent', tone: 'mint' });
+  else if (r.bills_included === false) {
+    const range = r.bills_min_aed != null && r.bills_max_aed != null ? `about ${formatAedRange(r.bills_min_aed, r.bills_max_aed)}` : 'not in the rent';
+    facts.push({ key: 'bills', value: 'Bills extra', label: range, tone: 'ink' });
+  }
+  return facts;
+}
+
+// The words on the photo, already uppercase: "VERIFIED", "STUDENT DEAL", "SAMPLE".
+export function heroTags(r: Residence): string[] {
+  const trust = r.is_sample ? 'SAMPLE' : r.is_verified ? 'VERIFIED' : null;
+  return [trust, isDeal(r) ? 'STUDENT DEAL' : null].filter((t): t is string => t != null);
+}
+
+// The short note under the price in the bottom bar: "per month · bills in".
+export function barPriceNote(r: Residence): string {
+  const per = isWholeHome(r) ? 'a month for the home' : 'per month';
+  if (r.bills_included === true) return `${per} · bills in`;
+  if (r.bills_included === false) return `${per} · bills extra`;
+  return per;
+}

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Havenly listing options</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&amp;family=Schibsted+Grotesk:wght@700;800&amp;display=swap">
+<style>
+body{margin:0}
+.col{background:#FBF7F2;border-radius:28px;padding:26px 22px;display:flex;flex-direction:column;gap:16px;font-family:'Hanken Grotesk',system-ui,sans-serif;color:#1C1418}
+.eyebrow{font-size:12px;font-weight:800;letter-spacing:.8px;color:#C8234F}
+.h2{margin:0;font-family:'Schibsted Grotesk',sans-serif;font-weight:800;font-size:24px}
+.lede{margin:0;font-size:13px;line-height:1.45;color:#6A5E62}
+.phone{border-radius:26px;overflow:hidden;background:#FBF7F2;border:1px solid #EDE3DC;display:flex;flex-direction:column}
+.photo{background:linear-gradient(160deg,#D9C6B8,#B79C8A);position:relative}
+.rb{position:absolute;top:12px;width:36px;height:36px;border-radius:18px;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;font-size:15px;color:#1C1418}
+.count{position:absolute;bottom:12px;right:12px;background:rgba(28,20,24,.7);color:#fff;font:700 12px 'Hanken Grotesk';padding:4px 8px;border-radius:6px}
+.name{font:800 24px 'Schibsted Grotesk';letter-spacing:-.5px;line-height:1.1}
+.loc{font-size:13px;color:#6A5E62}
+.tags{font:700 13px 'Hanken Grotesk';display:flex;gap:6px;flex-wrap:wrap}
+.lbl{font:700 12px 'Hanken Grotesk';letter-spacing:.6px;color:#6A5E62}
+.r{display:flex;justify-content:space-between;font-size:14px;padding:6px 0}
+.r span:first-child{color:#6A5E62}
+.r b{font-weight:700}
+.note{margin:0;margin-top:auto;font-size:13px;line-height:1.45;color:#6A5E62}
+.btn{height:50px;border-radius:14px;background:#C8234F;color:#fff;display:flex;align-items:center;justify-content:center;font:800 15px 'Hanken Grotesk'}
+.tb{font:700 14px 'Hanken Grotesk';color:#C8234F;text-decoration:underline}
+.fact{display:flex;flex-direction:column;gap:2px;flex:1;padding:10px 0}
+.fact b{font:800 15px 'Hanken Grotesk'}
+.fact span{font-size:12px;color:#6A5E62}
+</style>
+</helmet>
+<div style="width:1320px;box-sizing:border-box;padding:40px;background:#F3ECE6;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;">
+
+  <!-- OPTION 1 -->
+  <section class="col">
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <span class="eyebrow">OPTION 1 · RECOMMENDED</span>
+      <h2 class="h2">Price you can trust</h2>
+      <p class="lede">Bigger photo with the name on it, three key facts at a glance, then one clear money card. The bottom bar shows the price next to the button, so it's always in view.</p>
+    </div>
+    <div class="phone">
+      <div class="photo" style="height:250px">
+        <span class="rb" style="left:12px">‹</span><span class="rb" style="right:12px;color:#C8234F">♡</span>
+        <div style="position:absolute;inset:auto 0 0 0;height:120px;background:linear-gradient(to top,rgba(28,20,24,.78),rgba(28,20,24,0))"></div>
+        <div style="position:absolute;left:16px;right:70px;bottom:14px;color:#fff">
+          <div style="font:700 12px 'Hanken Grotesk';letter-spacing:.5px;opacity:.9">✓ VERIFIED · STUDENT DEAL</div>
+          <div style="font:800 24px 'Schibsted Grotesk';letter-spacing:-.5px;line-height:1.1;margin-top:4px">Knowledge Park Residence</div>
+          <div style="font:600 13px 'Hanken Grotesk';opacity:.85">Shared room · Dubai Knowledge Park</div>
+        </div>
+        <span class="count">1 / 8</span>
+      </div>
+      <div style="padding:14px 16px;display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;border-top:1px solid #EDE3DC;border-bottom:1px solid #EDE3DC">
+          <div class="fact"><b>12 min</b><span>bus to Middlesex</span></div>
+          <div class="fact" style="border-left:1px solid #EDE3DC;padding-left:12px"><b>Women only</b><span>who it's for</span></div>
+          <div class="fact" style="border-left:1px solid #EDE3DC;padding-left:12px"><b style="color:#0B6B4C">Bills in</b><span>DEWA, wifi</span></div>
+        </div>
+        <div style="background:#fff;border:1px solid #EDE3DC;border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:6px">
+          <div style="display:flex;align-items:baseline;gap:6px"><span style="font:800 26px 'Schibsted Grotesk'">AED 2,600</span><span style="font-size:13px;color:#6A5E62">per month</span><span style="font-size:13px;color:#8E8085;text-decoration:line-through">2,900</span></div>
+          <div class="lbl" style="margin-top:6px">TO MOVE IN</div>
+          <div class="r"><span>First month</span><b>AED 2,600</b></div>
+          <div class="r"><span>Deposit</span><b>AED 1,500</b></div>
+          <div class="r" style="border-top:1px solid #EDE3DC;padding-top:10px"><span style="color:#1C1418;font-weight:800">Total before you move in</span><b style="color:#C8234F;font-size:16px">AED 4,100</b></div>
+        </div>
+        <div style="font-size:13px;color:#6A5E62">Getting to campus, students talking about this area, rooms and the place follow below, with lighter headings.</div>
+      </div>
+      <div style="margin-top:auto;border-top:1px solid #EDE3DC;background:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px">
+        <div style="flex:1"><div style="font:800 17px 'Schibsted Grotesk'">AED 2,600</div><div style="font-size:12px;color:#6A5E62">per month · bills in</div></div>
+        <div class="btn" style="flex:1.3">Enquire or book</div>
+      </div>
+    </div>
+    <p class="note">The price never scrolls away. "Enquire with friends" sits as a text link just above the bar for whole homes.</p>
+  </section>
+
+  <!-- OPTION 2 -->
+  <section class="col">
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <span class="eyebrow">OPTION 2</span>
+      <h2 class="h2">Photo story</h2>
+      <p class="lede">A photo grid (one big, two small) like a magazine, then the page split into Overview, Cost, Area and Rooms, so it never feels long.</p>
+    </div>
+    <div class="phone">
+      <div style="display:grid;grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr;gap:3px;height:220px;position:relative">
+        <div class="photo" style="grid-row:span 2"></div>
+        <div class="photo" style="background:linear-gradient(160deg,#E2D3C6,#C5AD9C)"></div>
+        <div class="photo" style="background:linear-gradient(160deg,#CDB8A8,#A88E7C)"><span class="count">+5</span></div>
+        <span class="rb" style="left:12px">‹</span><span class="rb" style="right:12px;color:#C8234F">♡</span>
+      </div>
+      <div style="padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+        <div class="tags"><span>✓ Verified</span><span style="color:#8E8085">·</span><span style="color:#6B4000">Student deal</span></div>
+        <div class="name">Knowledge Park Residence</div>
+        <div class="loc">Shared room · Dubai Knowledge Park</div>
+        <div style="display:flex;gap:18px;border-bottom:1px solid #EDE3DC;font:700 14px 'Hanken Grotesk';margin-top:6px">
+          <span style="padding-bottom:10px;border-bottom:3px solid #C8234F">Overview</span><span style="color:#6A5E62">Cost</span><span style="color:#6A5E62">Area</span><span style="color:#6A5E62">Rooms</span>
+        </div>
+        <div style="font-size:14px;line-height:1.5">A quiet building with a study room, 12 minutes by bus from Middlesex. Women only, bills included.</div>
+        <div style="font-size:13px;color:#6A5E62">Wifi · Gym · Study room · Laundry · Security</div>
+      </div>
+      <div style="margin-top:auto;border-top:1px solid #EDE3DC;background:#fff;padding:12px 16px"><div class="btn">Enquire or book a viewing</div></div>
+    </div>
+    <p class="note">Feels the most "designed", but sections hidden behind tabs are easier to miss, and the money detail needs one more tap.</p>
+  </section>
+
+  <!-- OPTION 3 -->
+  <section class="col">
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <span class="eyebrow">OPTION 3</span>
+      <h2 class="h2">Calmer today</h2>
+      <p class="lede">The page you have, toned down: same order, lighter headings, thin lines instead of boxes, amenities in two neat columns.</p>
+    </div>
+    <div class="phone">
+      <div class="photo" style="height:200px"><span class="rb" style="left:12px">‹</span><span class="rb" style="right:12px;color:#C8234F">♡</span><span class="count">1 / 8</span></div>
+      <div style="padding:16px;display:flex;flex-direction:column;gap:10px">
+        <div class="tags"><span>✓ Verified</span><span style="color:#8E8085">·</span><span style="color:#6B4000">Student deal</span></div>
+        <div class="name">Knowledge Park Residence</div>
+        <div class="loc">Shared room · Dubai Knowledge Park</div>
+        <div style="display:flex;align-items:baseline;gap:6px;border-top:1px solid #EDE3DC;padding-top:12px"><span style="font:800 24px 'Schibsted Grotesk'">AED 2,600</span><span style="font-size:13px;color:#6A5E62">per month · bills included</span></div>
+        <div class="r"><span>Total before you move in</span><b>AED 4,100</b></div>
+        <div class="lbl" style="border-top:1px solid #EDE3DC;padding-top:12px">WHAT'S INCLUDED</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:13px"><span>◦ Wifi</span><span>◦ Gym</span><span>◦ Study room</span><span>◦ Laundry</span></div>
+      </div>
+      <div style="margin-top:auto;border-top:1px solid #EDE3DC;background:#fff;padding:12px 16px"><div class="btn">Enquire or book a viewing</div></div>
+    </div>
+    <p class="note">Smallest change and quickest to build; calmer, but the price and the button still compete for attention.</p>
+  </section>
+</div>
+<div style="width:1320px;box-sizing:border-box;padding:0 40px 40px;background:#F3ECE6;font-family:'Hanken Grotesk',sans-serif;color:#1C1418">
+  <div style="background:#fff;border-radius:22px;padding:18px 22px;font-size:14px;line-height:1.5">
+    <b>In every option:</b> nothing is removed (photos full screen, save, Verified explainer, the rent split for whole homes, renting guide, housemates, commute, area posts, rooms, the place, permit number, sample and full notices); a loading shape in the real layout; the bar shows "You have enquired" when you already did.
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1320,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
