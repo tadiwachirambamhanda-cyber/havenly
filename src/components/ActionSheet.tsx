@@ -34,13 +34,14 @@ export default function ActionSheet({ visible, onClose, title, message, actions,
   const styles = useMemo(() => createStyles(colors), [colors]);
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
+      {/* A tap on the dim area closes; it is not a control (Cancel and Android back / Escape are). */}
+      <Pressable style={styles.backdrop} onPress={onClose} accessible={false} focusable={false} importantForAccessibility="no">
         {/* Wrapping Animated.View (not the Pressable itself) carries the
             entering animation — the card remounts each time the Modal opens
             (RN unmounts a Modal's children while visible=false), so this
             replays on every open without any manual state tracking. */}
         <Animated.View entering={SlideInDown.duration(SHEET_IN.duration).easing(SHEET_IN.easing)}>
-          <Pressable style={styles.card} onPress={(e) => e.stopPropagation()}>
+          <Pressable style={styles.card} onPress={(e) => e.stopPropagation()} accessible={false} focusable={false}>
             {(title || message) && (
               <View style={styles.header}>
                 {title ? <Text style={styles.title}>{title}</Text> : null}
@@ -52,11 +53,12 @@ export default function ActionSheet({ visible, onClose, title, message, actions,
                 key={action.label}
                 style={styles.option}
                 onPress={() => { onClose(); action.onPress(); }}
+                accessibilityRole="button"
               >
                 <Text style={[styles.optionText, action.destructive && styles.optionTextDestructive]}>{action.label}</Text>
               </Pressable>
             ))}
-            <Pressable style={styles.cancel} onPress={onClose}>
+            <Pressable style={styles.cancel} onPress={onClose} accessibilityRole="button">
               <Text style={styles.cancelText}>{cancelLabel}</Text>
             </Pressable>
           </Pressable>

@@ -50,6 +50,8 @@ export default function SettingsScreen() {
               key={opt.key}
               style={[styles.segment, isSelected && styles.segmentActive]}
               onPress={() => { haptics.tap(); setMode(opt.key); }}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: isSelected }}
               accessibilityLabel={`${opt.label} appearance`}
             >
               <Icon name={opt.icon} size={14} color={isSelected ? colors.sand : colors.inkSoft} />

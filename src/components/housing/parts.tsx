@@ -301,7 +301,7 @@ export function SearchBarRow({
   // A subtle shadow in light; in dark a hairline edge does the same job.
   const surface: ViewStyle = {
     backgroundColor: colors.white, borderRadius: SEARCH_BAR_RADIUS, borderWidth: dark ? 1 : 0, borderColor: colors.line,
-    shadowColor: '#1C1418', shadowOpacity: dark ? 0 : 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: dark ? 0 : 2,
+    shadowColor: colors.ink, shadowOpacity: dark ? 0 : 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: dark ? 0 : 2,
   };
   return (
     <View style={[{ flexDirection: 'row', alignItems: 'stretch', gap: 10, marginHorizontal: 20 }, style]}>
@@ -326,11 +326,11 @@ export function SearchBarRow({
           <View
             importantForAccessibility="no" accessibilityElementsHidden
             style={{
-              position: 'absolute', top: 9, right: 9, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4,
+              position: 'absolute', top: 8, right: 8, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5,
               backgroundColor: colors.coralFill, alignItems: 'center', justifyContent: 'center',
             }}
           >
-            <Text style={{ fontFamily: 'HankenGrotesk_800ExtraBold', fontSize: 11, lineHeight: 14, color: '#FFFFFF' }}>{count}</Text>
+            <Text style={{ fontFamily: 'HankenGrotesk_800ExtraBold', fontSize: 12, lineHeight: 16, color: '#FFFFFF' }}>{count}</Text>
           </View>
         ) : null}
       </AnimatedPressable>

@@ -95,7 +95,7 @@ function HousemateBoard() {
         <TextInput
           style={styles.searchInput}
           placeholder="Search an area, for example Marina"
-          placeholderTextColor="#6B655A"
+          placeholderTextColor={colors.inkSoft}
           value={area}
           onChangeText={setArea}
           returnKeyType="search"

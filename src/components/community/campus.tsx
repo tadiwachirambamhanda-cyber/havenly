@@ -4,6 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '@/components/Text';
 import Skeleton from '@/components/Skeleton';
 import { useTheme } from '@/lib/ThemeContext';
+import { lightColors } from '@/theme/tokens';
 import { BOLD, GUTTER } from './ui';
 
 // The "campus card" look (design/handoff/CommunityPremium.dc.html, Option 1): a berry gradient from the
@@ -20,8 +21,10 @@ export function BerryGradient({ style, children }: { style?: StyleProp<ViewStyle
   );
 }
 
-// Warm, fixed colours for the initials circles: they always sit on the berry gradient, in both themes.
-const FACE_COLOURS = ['#F59E7B', '#0B6B4C', '#6B4000'];
+// Warm, fixed colours for the initials circles: they always sit on the berry gradient, in both themes, so they
+// take the light values (a peach that has no token, mint fill and sun text).
+const FACE_PEACH = '#F59E7B';
+const FACE_COLOURS = [FACE_PEACH, lightColors.mintFill, lightColors.dealText];
 
 function initial(name: string): string {
   return ([...name.trim()][0] ?? '').toUpperCase();
@@ -45,7 +48,7 @@ export function FaceStack({ names, more, size = 26 }: { names: string[]; more: b
   return (
     <View style={{ flexDirection: 'row' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {names.map((n, i) => circle(`${i}-${n}`, FACE_COLOURS[i % FACE_COLOURS.length], initial(n), i === 0))}
-      {more ? circle('more', '#1C1418', '+', false) : null}
+      {more ? circle('more', lightColors.ink, '+', false) : null}
     </View>
   );
 }

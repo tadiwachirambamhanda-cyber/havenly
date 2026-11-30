@@ -242,26 +242,28 @@ export default function SavedScreen() {
     );
     return (
       <StaggerItem entering={entering}>
+      {/* The heart sits over the card as a sibling, never a button inside the card's button (invalid on the web). */}
+      <View style={styles.cardWrap}>
       <AnimatedPressable
-        style={[styles.card, !big && styles.row]}
+        style={[styles.card, styles.cardFlush, !big && styles.row]}
         scaleTo={0.99}
         accessibilityRole="button"
         accessibilityLabel={label}
-        // On iOS and Android a labelled card hides the heart inside it from screen readers, so removing is
-        // also offered as an action on the card itself. (On the web the heart stays its own button.)
+        // Removing is also offered as an action on the card itself, so screen-reader users need not find the heart.
         accessibilityActions={[{ name: 'unsave', label: 'Remove from saved' }]}
         onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === 'unsave') unsave(item); }}
         onPress={() => navigation.navigate('ResidenceDetail', { residenceId: item.id })}
       >
         {big ? <View style={styles.bigPhoto}>{photo}</View> : <View style={styles.rowPhoto}>{photo}</View>}
         <View style={big ? styles.bigBody : styles.rowBody}>{text}</View>
+      </AnimatedPressable>
         <AnimatedPressable
           style={[styles.heart, big ? styles.heartBig : styles.heartRow]} scaleTo={0.92} onPress={() => unsave(item)}
           accessibilityRole="button" accessibilityLabel={`Remove ${item.name} from saved`}
         >
           <BurstHeart active size={20} color={colors.coral} activeColor={colors.coral} />
         </AnimatedPressable>
-      </AnimatedPressable>
+      </View>
       </StaggerItem>
     );
   };
@@ -293,6 +295,8 @@ function createStyles(colors: ColorTokens) {
     count: { fontFamily: 'HankenGrotesk_600SemiBold', fontSize: 14, color: colors.inkSoft },
     sortRow: { marginBottom: 16 },
     card: { backgroundColor: colors.white, borderRadius: CARD_RADIUS, borderWidth: 1, borderColor: colors.line, overflow: 'hidden', marginHorizontal: 20, marginBottom: 12 },
+    cardWrap: { marginHorizontal: 20, marginBottom: 12 },
+    cardFlush: { marginHorizontal: 0, marginBottom: 0 },
     row: { flexDirection: 'row' },
     bigPhoto: { height: BIG_PHOTO, backgroundColor: colors.photo },
     bigBody: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 14, gap: 3 },
@@ -300,8 +304,9 @@ function createStyles(colors: ColorTokens) {
     // Room on the right for the heart.
     rowBody: { flex: 1, minWidth: 0, paddingLeft: 12, paddingRight: 48, paddingVertical: 10, gap: 2 },
     heart: { position: 'absolute', width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-    heartBig: { top: 10, right: 10, backgroundColor: colors.white },
-    heartRow: { top: 4, right: 4 },
+    // One more than the design's 10 / 4: the heart now sits outside the card's 1 px border.
+    heartBig: { top: 11, right: 11, backgroundColor: colors.white },
+    heartRow: { top: 5, right: 5 },
     dropLine: { flexDirection: 'row', alignItems: 'center', gap: 5 },
     dropText: { flexShrink: 1, fontFamily: 'HankenGrotesk_700Bold', fontSize: 13, lineHeight: 18, color: colors.mintText },
     priceLine: { flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' },

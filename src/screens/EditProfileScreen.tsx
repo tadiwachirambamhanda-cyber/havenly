@@ -152,7 +152,7 @@ export default function EditProfileScreen() {
       <ScreenHeader
         title="Edit profile"
         right={(
-          <AnimatedPressable style={styles.saveTop} onPress={save} disabled={saving} accessibilityLabel="Save profile">
+          <AnimatedPressable style={styles.saveTop} onPress={save} disabled={saving} accessibilityRole="button" accessibilityState={{ disabled: saving, busy: saving }} accessibilityLabel="Save profile">
             {saving ? <ActivityIndicator color={colors.coral} /> : <Text style={styles.saveBtn}>Save</Text>}
           </AnimatedPressable>
         )}
@@ -160,7 +160,7 @@ export default function EditProfileScreen() {
 
       {error ? <Notice style={{ marginHorizontal: spacing.lg, marginBottom: 8 }}>{error}</Notice> : null}
 
-      <AnimatedPressable style={styles.avatarWrap} onPress={pickAvatar} accessibilityLabel="Change profile photo">
+      <AnimatedPressable style={styles.avatarWrap} onPress={pickAvatar} accessibilityRole="button" accessibilityLabel="Change profile photo">
         {avatarUri ? (
           <Image source={{ uri: avatarUri }} style={styles.avatar} transition={200} />
         ) : (
@@ -181,7 +181,7 @@ export default function EditProfileScreen() {
       <TextInput style={[styles.input, styles.bioInput]} value={bio} onChangeText={setBio} multiline placeholder="Tell people a bit about you" placeholderTextColor={colors.inkSoft} />
 
       <Text style={styles.label}>University</Text>
-      <AnimatedPressable style={styles.input} onPress={() => setUniversityPickerVisible(true)}>
+      <AnimatedPressable style={styles.input} onPress={() => setUniversityPickerVisible(true)} accessibilityRole="button" accessibilityLabel={`University, ${university || 'not set'}`} accessibilityHint="Opens the list of universities">
         <Text style={university ? styles.universityValue : styles.universityPlaceholder}>
           {university || 'Select your university'}
         </Text>

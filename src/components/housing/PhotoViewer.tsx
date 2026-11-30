@@ -18,6 +18,8 @@ import Icon, { type IconName } from '@/components/Icon';
 // responder system. Nothing here can trap the student: the close button sits above the photos,
 // Android's back button closes, and while zoomed in paging is paused (zoom back out to swipe).
 
+// The full-screen viewer is black in both themes, like every photo viewer, so photos read true.
+const VIEWER_BG = '#000000';
 const MAX_SCALE = 4;
 const DOUBLE_TAP_SCALE = 2.5;
 const DOUBLE_TAP_MS = 280;
@@ -317,7 +319,7 @@ function ZoomablePhoto({ uri, width, height, label, active, reduceMotion, onZoom
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#000000' },
+  root: { flex: 1, backgroundColor: VIEWER_BG },
   topBar: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   // Dark and outlined, so the buttons and the count stay readable over a bright photo too.
   round: {

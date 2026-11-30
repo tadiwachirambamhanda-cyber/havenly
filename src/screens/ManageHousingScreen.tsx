@@ -114,7 +114,7 @@ export default function ManageHousingScreen() {
             {(['all', ...ENQUIRY_STATUSES] as const).map((s) => {
               const selected = statusFilter === s;
               return (
-                <AnimatedPressable key={s} style={[styles.chip, selected && styles.chipSelected]} onPress={() => { haptics.tap(); setStatusFilter(s); }}>
+                <AnimatedPressable key={s} style={[styles.chip, selected && styles.chipSelected]} onPress={() => { haptics.tap(); setStatusFilter(s); }} accessibilityRole="radio" accessibilityState={{ checked: selected }}>
                   <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{s === 'all' ? 'All' : ADMIN_STATUS_LABEL[s]}</Text>
                 </AnimatedPressable>
               );
@@ -126,7 +126,7 @@ export default function ManageHousingScreen() {
       renderItem={({ item }) => {
         const t = tone(item.status);
         return (
-          <AnimatedPressable style={styles.row} onPress={() => navigation.navigate('AdminEnquiry', { enquiryId: item.id })}>
+          <AnimatedPressable style={styles.row} onPress={() => navigation.navigate('AdminEnquiry', { enquiryId: item.id })} accessibilityRole="button">
             <View style={{ flex: 1 }}>
               <Text style={styles.rowTitle} numberOfLines={1}>
                 {item.user?.display_name ?? 'Deleted account'} → {item.residence?.name ?? 'Listing'}
@@ -156,7 +156,7 @@ export default function ManageHousingScreen() {
       contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: 40, flexGrow: 1 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.coral} />}
       ListHeaderComponent={
-        <AnimatedPressable style={styles.addBtn} onPress={() => navigation.navigate('EditResidence', {})}>
+        <AnimatedPressable style={styles.addBtn} onPress={() => navigation.navigate('EditResidence', {})} accessibilityRole="button">
           <Icon name="plus" size={16} color="white" />
           <Text style={styles.addBtnText}>Add listing</Text>
         </AnimatedPressable>
@@ -165,7 +165,7 @@ export default function ManageHousingScreen() {
       renderItem={({ item }) => {
         const terms = termsByResidence.get(item.id);
         return (
-          <AnimatedPressable style={styles.row} onPress={() => navigation.navigate('EditResidence', { residenceId: item.id })}>
+          <AnimatedPressable style={styles.row} onPress={() => navigation.navigate('EditResidence', { residenceId: item.id })} accessibilityRole="button">
             {item.photo_urls[0] ? (
               <Image source={{ uri: item.photo_urls[0] }} style={styles.thumb} contentFit="cover" transition={200} />
             ) : (
@@ -197,9 +197,9 @@ export default function ManageHousingScreen() {
         </BackButton>
         <Text style={styles.title}>Manage housing</Text>
       </View>
-      <View style={styles.segment}>
+      <View style={styles.segment} accessibilityRole="tablist">
         {(['enquiries', 'residences'] as Tab[]).map((t) => (
-          <AnimatedPressable key={t} style={[styles.segmentItem, tab === t && styles.segmentItemActive]} onPress={() => { haptics.tap(); setTab(t); }}>
+          <AnimatedPressable key={t} style={[styles.segmentItem, tab === t && styles.segmentItemActive]} onPress={() => { haptics.tap(); setTab(t); }} accessibilityRole="tab" accessibilityState={{ selected: tab === t }}>
             <Text style={[styles.segmentText, tab === t && styles.segmentTextActive]}>
               {t === 'enquiries' ? `Enquiries${totals.newCount ? ` (${totals.newCount} new)` : ''}` : 'Listings'}
             </Text>

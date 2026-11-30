@@ -17,6 +17,9 @@ export const CONTENT_MAX = 720;
 export const GUTTER = 20;
 export const TITLE_FONT = 'SchibstedGrotesk_800ExtraBold';
 export const BOLD = 'HankenGrotesk_700Bold';
+// Berry text on a white button that sits on a berry block (Join on a community header): a shade deeper than
+// coralFill so it reads against the white in both themes.
+const BERRY_ON_WHITE = '#A01740';
 
 // Keeps a screen readable on a wide window: centred, at most 720 px, no sideways scroll.
 export function Content({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
@@ -79,7 +82,7 @@ export function Pill({
     berry: { bg: colors.coralFill, fg: '#FFFFFF' },
     sun: { bg: colors.dealText, fg: colors.dealBg },
     // A white button on a berry block (Join on a community header): same in both themes.
-    onBerry: { bg: '#FFFFFF', fg: '#A01740' },
+    onBerry: { bg: '#FFFFFF', fg: BERRY_ON_WHITE },
   };
   const l = look[tone];
   const textOnly = tone === 'plain';

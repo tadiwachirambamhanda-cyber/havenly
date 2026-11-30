@@ -20,16 +20,17 @@ export default function ReportModal({ visible, onClose, onSubmit }: Props) {
   const styles = useMemo(() => createStyles(colors), [colors]);
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
+      {/* A tap on the dim area closes; it is not a control (Cancel and Android back / Escape are). */}
+      <Pressable style={styles.backdrop} onPress={onClose} accessible={false} focusable={false} importantForAccessibility="no">
         <Animated.View entering={SlideInDown.duration(SHEET_IN.duration).easing(SHEET_IN.easing)}>
-          <Pressable style={styles.card} onPress={(e) => e.stopPropagation()}>
+          <Pressable style={styles.card} onPress={(e) => e.stopPropagation()} accessible={false} focusable={false}>
             <Text style={styles.title}>Why are you reporting this?</Text>
             {REASONS.map((reason) => (
-              <Pressable key={reason} style={styles.option} onPress={() => onSubmit(reason)}>
+              <Pressable key={reason} style={styles.option} onPress={() => onSubmit(reason)} accessibilityRole="button">
                 <Text style={styles.optionText}>{reason}</Text>
               </Pressable>
             ))}
-            <Pressable style={styles.cancel} onPress={onClose}>
+            <Pressable style={styles.cancel} onPress={onClose} accessibilityRole="button">
               <Text style={styles.cancelText}>Cancel</Text>
             </Pressable>
           </Pressable>

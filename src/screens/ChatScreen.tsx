@@ -389,10 +389,11 @@ export default function ChatScreen() {
         actions={[{ label: 'Block', destructive: true, onPress: confirmBlock }]}
       />
       <Modal visible={membersModalVisible} transparent animationType="fade" onRequestClose={() => setMembersModalVisible(false)}>
-        <AnimatedPressable style={styles.membersBackdrop} onPress={() => setMembersModalVisible(false)}>
-          <AnimatedPressable style={[styles.membersCard, { paddingBottom: insets.bottom + spacing.md }]} onPress={(e) => e.stopPropagation()}>
+        {/* A tap on the dim area closes; it is not a control (screen readers close with the escape gesture or by choosing a member). */}
+        <AnimatedPressable style={styles.membersBackdrop} onPress={() => setMembersModalVisible(false)} accessible={false} focusable={false} importantForAccessibility="no">
+          <AnimatedPressable style={[styles.membersCard, { paddingBottom: insets.bottom + spacing.md }]} onPress={(e) => e.stopPropagation()} accessible={false} focusable={false} onAccessibilityEscape={() => setMembersModalVisible(false)}>
             <View style={styles.membersHandle} />
-            <AnimatedPressable hitSlop={8} style={styles.groupIconEdit} onPress={pickGroupIcon} accessibilityLabel="Change group photo">
+            <AnimatedPressable hitSlop={8} style={styles.groupIconEdit} onPress={pickGroupIcon} accessibilityRole="button" accessibilityLabel="Change group photo">
               {conversation?.icon_url ? (
                 <Image source={{ uri: conversation.icon_url }} style={styles.groupIconEditImg} transition={200} />
               ) : (
@@ -424,6 +425,8 @@ export default function ChatScreen() {
                 <AnimatedPressable
                   style={styles.memberRow}
                   onPress={() => setMembersModalVisible(false)}
+                  accessibilityRole="button"
+                  accessibilityHint="Closes the members list"
                 >
                   {item.avatar_url ? (
                     <Image source={{ uri: item.avatar_url }} style={styles.memberAvatar} transition={200} />
@@ -470,8 +473,8 @@ function createStyles(colors: ColorTokens) {
   bubbleShared: { padding: 8 },
   sharedPostRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 190 },
   sharedPostThumb: { width: 46, height: 46, borderRadius: radius.sm },
-  sharedPostTag: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 9, textTransform: 'uppercase', letterSpacing: 0.8, opacity: 0.7 },
-  sharedPostTitle: { fontSize: 12.5, fontWeight: '700', marginTop: 2, lineHeight: 16 },
+  sharedPostTag: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 12, lineHeight: 16, textTransform: 'uppercase', letterSpacing: 0.6, opacity: 0.7 },
+  sharedPostTitle: { fontSize: 13, fontWeight: '700', marginTop: 2, lineHeight: 16 },
   inputRow: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, backgroundColor: colors.white, borderTopWidth: 1, borderColor: colors.line },
   inputInner: { flexDirection: 'row', gap: 10, alignItems: 'center', width: '100%', maxWidth: 720, alignSelf: 'center' },
   pendingHint: { fontSize: 13, color: colors.inkSoft, marginBottom: 8, textAlign: 'center' },

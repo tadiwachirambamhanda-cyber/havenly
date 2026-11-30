@@ -63,7 +63,7 @@ export default function BlockedUsersScreen() {
                 <Text style={styles.name}>{item.display_name}</Text>
                 <Text style={styles.handle}>@{item.username}</Text>
               </View>
-              <AnimatedPressable style={styles.unblockBtn} onPress={() => unblock(item.id)} accessibilityLabel={`Unblock ${item.display_name}`}>
+              <AnimatedPressable style={styles.unblockBtn} onPress={() => unblock(item.id)} accessibilityRole="button" accessibilityLabel={`Unblock ${item.display_name}`}>
                 <Text style={styles.unblockText}>Unblock</Text>
               </AnimatedPressable>
             </View>
