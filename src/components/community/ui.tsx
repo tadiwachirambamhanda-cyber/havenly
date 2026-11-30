@@ -148,22 +148,6 @@ export function PostSkeletons({ count = 3 }: { count?: number }) {
   );
 }
 
-// Loading "My communities" in the shape of its cards: a row of 168 px cards.
-export function CommunityCardSkeletons() {
-  const { colors } = useTheme();
-  return (
-    <View accessibilityLabel="Loading your communities" style={{ flexDirection: 'row', gap: 10, paddingHorizontal: GUTTER, overflow: 'hidden' }}>
-      {[0, 1, 2].map((i) => (
-        <View key={i} style={{ width: 168, minHeight: 132, borderRadius: 22, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, padding: 14, gap: 8 }}>
-          <Skeleton style={{ width: 40, height: 40, borderRadius: 13 }} />
-          <Skeleton style={{ height: 15, width: '80%' }} />
-          <Skeleton style={{ height: 12, width: '55%' }} />
-        </View>
-      ))}
-    </View>
-  );
-}
-
 export function CardSkeletons({ count = 3, height = 150 }: { count?: number; height?: number }) {
   return (
     <View accessibilityLabel="Loading" style={{ paddingHorizontal: GUTTER, gap: 12 }}>
