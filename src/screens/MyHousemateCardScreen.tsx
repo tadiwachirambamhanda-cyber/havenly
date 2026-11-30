@@ -25,6 +25,9 @@ import { spacing } from '@/theme/tokens';
 import type { ColorTokens } from '@/theme/tokens';
 import type { RootStackParamList } from '@/navigation/RootNavigator';
 
+// The switch's off track, the same warm grey as the other switches (AlertSettings, admin FormParts).
+const SWITCH_OFF = '#BDB6A8';
+
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 type Route = RouteProp<RootStackParamList, 'MyHousemateCard'>;
 
@@ -166,7 +169,7 @@ function MyHousemateCardForm() {
             <Switch
               value={active}
               onValueChange={(v) => { haptics.tap(); setActive(v); }}
-              trackColor={{ false: '#BDB6A8', true: colors.coralFill }}
+              trackColor={{ false: SWITCH_OFF, true: colors.coralFill }}
               thumbColor="#FFFFFF"
               {...({ activeThumbColor: '#FFFFFF' } as object)}
               accessibilityLabel="Show my card on the board"
@@ -174,7 +177,7 @@ function MyHousemateCardForm() {
           </View>
 
           <Text style={styles.label}>Area you want to live in</Text>
-          <TextInput style={styles.field} value={area} onChangeText={setArea} placeholder="For example Dubai Marina" placeholderTextColor="#6B655A" maxLength={AREA_MAX} accessibilityLabel="Area you want to live in" />
+          <TextInput style={styles.field} value={area} onChangeText={setArea} placeholder="For example Dubai Marina" placeholderTextColor={colors.inkSoft} maxLength={AREA_MAX} accessibilityLabel="Area you want to live in" />
 
           <Text style={styles.label}>About me (pick up to {MAX_TAGS})</Text>
           <View style={styles.chips}>
@@ -195,7 +198,7 @@ function MyHousemateCardForm() {
             onChangeText={setNote}
             multiline
             placeholder="Your course, your routine, what you are looking for"
-            placeholderTextColor="#6B655A"
+            placeholderTextColor={colors.inkSoft}
             maxLength={NOTE_MAX}
             accessibilityLabel="A short note"
           />

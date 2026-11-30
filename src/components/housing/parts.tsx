@@ -301,7 +301,7 @@ export function SearchBarRow({
   // A subtle shadow in light; in dark a hairline edge does the same job.
   const surface: ViewStyle = {
     backgroundColor: colors.white, borderRadius: SEARCH_BAR_RADIUS, borderWidth: dark ? 1 : 0, borderColor: colors.line,
-    shadowColor: '#1C1418', shadowOpacity: dark ? 0 : 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: dark ? 0 : 2,
+    shadowColor: colors.ink, shadowOpacity: dark ? 0 : 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: dark ? 0 : 2,
   };
   return (
     <View style={[{ flexDirection: 'row', alignItems: 'stretch', gap: 10, marginHorizontal: 20 }, style]}>

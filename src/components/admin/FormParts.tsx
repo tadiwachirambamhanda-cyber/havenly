@@ -73,7 +73,7 @@ export function Field({ label, invalid, multiline, style, ...rest }: FieldProps)
   return (
     <TextInput
       accessibilityLabel={label}
-      placeholderTextColor="#6B655A"
+      placeholderTextColor={colors.inkSoft}
       multiline={multiline}
       style={[styles.field, multiline && styles.fieldMulti, invalid && styles.fieldBad, style]}
       selectionColor={colors.coral}

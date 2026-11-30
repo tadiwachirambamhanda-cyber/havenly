@@ -24,7 +24,7 @@ import { preferenceSummary } from '@/lib/profilePrefs';
 import { KIND_LABEL } from '@/lib/firstOpen';
 import { useAccountKind } from '@/lib/firstOpenStore';
 import { alertsLine, enquiriesLine, groupsLine, savedLine } from '@/lib/communityProfile';
-import type { ColorTokens } from '@/theme/tokens';
+import { lightColors, type ColorTokens } from '@/theme/tokens';
 import type { EnquiryStatus, Profile } from '@/types';
 import type { RootStackParamList } from '@/navigation/RootNavigator';
 
@@ -298,7 +298,7 @@ function createStyles(colors: ColorTokens) {
     // A white ring around the photo or initials; the card is berry in both themes, so these colours are fixed.
     avatarRing: { width: 66, height: 66, borderRadius: 33, backgroundColor: 'rgba(255,255,255,0.9)', alignItems: 'center', justifyContent: 'center' },
     avatar: { width: 60, height: 60, borderRadius: 30 },
-    initials: { backgroundColor: '#FCE4EA', alignItems: 'center', justifyContent: 'center' },
+    initials: { backgroundColor: lightColors.coralSoft, alignItems: 'center', justifyContent: 'center' },
     initialsText: { fontFamily: TITLE_FONT, fontSize: 22, color: DEEP_BERRY },
     name: { fontFamily: TITLE_FONT, fontSize: 21, lineHeight: 25, letterSpacing: -0.4, color: '#FFFFFF' },
     uni: { fontFamily: 'HankenGrotesk_600SemiBold', fontSize: 13, lineHeight: 18, color: '#FFFFFF', opacity: 0.85, marginTop: 2 },
