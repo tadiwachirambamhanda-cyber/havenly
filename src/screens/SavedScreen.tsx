@@ -209,9 +209,9 @@ export default function SavedScreen() {
           {struck != null && now != null ? <Text style={styles.was}>{struck.toLocaleString('en-US')}</Text> : null}
         </View>
         <Text style={styles.name} numberOfLines={big ? 2 : 1}>{item.name}</Text>
-        <Text style={styles.meta} numberOfLines={big ? 2 : 1}>{meta}</Text>
+        <Text style={styles.meta} numberOfLines={2}>{meta}</Text>
         <TagLine items={[item.is_sample && 'sample', !item.is_sample && item.is_verified && 'verified', isDeal(item) && 'deal', item.bills_included === true && 'bills']} />
-        {item.bills_included !== true ? <Text style={styles.bills} numberOfLines={2}>{billsLine(item)}</Text> : null}
+        {item.bills_included !== true ? <Text style={styles.bills} numberOfLines={big ? 2 : 1}>{billsLine(item)}</Text> : null}
       </>
     );
     return (
