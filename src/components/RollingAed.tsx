@@ -34,9 +34,12 @@ export default function RollingAed({ values, format = defaultFormat, from, style
     const start = rollFrom(shownRef.current, target, reduced);
     const show = (v: number[]) => { shownRef.current = v; setShown(v); };
     if (!start) { show(target); return; }
-    const t0 = now();
+    // The clock starts on the first frame actually drawn, not when the effect runs: right after a screen opens
+    // the first frame can be a few hundred ms away, and the roll would otherwise be over before it is seen.
+    let t0 = -1;
     let frame = 0;
     const tick = () => {
+      if (t0 < 0) t0 = now();
       const t = (now() - t0) / ROLL.duration;
       show(rollValues(start, target, t));
       if (t < 1) frame = requestAnimationFrame(tick);
