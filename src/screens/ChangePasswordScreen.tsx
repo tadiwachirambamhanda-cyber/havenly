@@ -30,12 +30,20 @@ export default function ChangePasswordScreen() {
 
   const save = async () => {
     setError(null);
+    // Demo mode never changes a password (the button is off; this also covers Done on the keyboard).
+    if (isGuest) return;
     const problem = passwordProblem(password);
     if (problem) return setError(problem);
     if (password !== confirm) return setError('The two passwords do not match.');
     setSaving(true);
-    const { error: updateError } = await supabase.auth.updateUser({ password });
-    setSaving(false);
+    let updateError: { message?: string } | null = null;
+    try {
+      ({ error: updateError } = await supabase.auth.updateUser({ password }));
+    } catch (e) {
+      updateError = { message: e instanceof Error ? e.message : '' };
+    } finally {
+      setSaving(false);
+    }
     if (updateError) {
       const msg = updateError.message ?? '';
       if (/same|different/i.test(msg)) return setError('Choose a password you have not used for this account before.');
