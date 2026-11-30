@@ -45,3 +45,18 @@ New test file `src/components/housing/listingFacts.test.ts`.
 - Show the commute fact as a tap target that scrolls to "Getting to campus".
 
 ## Review findings
+
+Own checks (web dev server on 8082, 390 and 1440 wide, light and dark; signed-out visitor who answered Middlesex):
+- Fixed: the commute fact measured to the first listed university for signed-out visitors (Murdoch); it now uses the visitor's first-open university, as Housing does ("10 min / walk to Middlesex").
+- Fixed: the bar price rendered "AED 9 ,000" on the web (tabular figures in Schibsted); dropped tabular figures there.
+- Fixed: the whole-home bar note now says "a month for the home · bills extra" so the price cannot read as a one-off.
+- Checked: Verified tag on the photo opens the explainer; tapping the photo opens the viewer; split stepper and one-time tip unchanged; sample listings show the notice in the bar; no sideways scroll (scrollWidth = clientWidth at 390 and 1440).
+- Every listing in the live data and in the demo is a sample, so the price-and-button bar was viewed with a temporary, uncommitted local change that treated samples as real; it was reverted before the checks.
+- Console: only warnings that are already on main (nested buttons on Housing result cards; `importantForAccessibility` on web separators).
+
+### Codex review
+
+Round 1 (`codex exec --profile ci`, main...HEAD), `VERDICT: FINDINGS(1)`:
+1. MINOR, ResidenceDetailScreen hero text: a 3-line name plus a 2-line area can rise above the 150 px fade and lose contrast on a bright photo. Holds (worst case about 160 px). Fixed: the fade is 210 px with a mid stop, and the white text has a soft shadow.
+
+Round 2: `VERDICT: PASS`.
