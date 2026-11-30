@@ -356,11 +356,16 @@ export default function HousingScreen() {
     const kindTitle = home && item.bedrooms ? `Whole ${item.bedrooms} bedroom home` : LISTING_TYPE_LABEL[item.listing_type];
     return (
       <>
+        {/* The heart is a sibling laid over the card, not a button inside the card's button (invalid on the web,
+            where a tap could also open the listing). The card also offers Save / Remove as a screen-reader action. */}
+        <View style={styles.cardWrap}>
         <AnimatedPressable
-          style={styles.card}
+          style={[styles.card, styles.cardFlush]}
           scaleTo={0.99}
           accessibilityRole="button"
-          accessibilityLabel={`${item.name}, ${kindTitle} in ${item.area}${now != null ? `, ${formatAed(now)} per month` : ''}`}
+          accessibilityLabel={`${item.name}, ${kindTitle} in ${item.area}${now != null ? `, ${formatAed(now)} per month` : ''}${isSaved ? ', saved' : ''}`}
+          accessibilityActions={[{ name: 'toggleSave', label: isSaved ? 'Remove from saved' : 'Save' }]}
+          onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === 'toggleSave') toggleSaved(item); }}
           onPress={() => navigation.navigate('ResidenceDetail', { residenceId: item.id })}
         >
           <View style={styles.photoWrap}>
@@ -369,9 +374,6 @@ export default function HousingScreen() {
             ) : (
               <PhotoPlaceholder icon="home" style={StyleSheet.absoluteFill} />
             )}
-            <AnimatedPressable style={styles.saveBtn} scaleTo={0.92} onPress={() => toggleSaved(item)} accessibilityRole="button" accessibilityLabel={isSaved ? 'Remove from saved' : 'Save this place'}>
-              <BurstHeart active={isSaved} size={20} color={colors.coral} activeColor={colors.coral} />
-            </AnimatedPressable>
           </View>
           <View style={styles.cardBody}>
             <TagLine items={[item.is_sample && 'sample', !item.is_sample && item.is_verified && 'verified', isDeal(item) && 'deal', item.bills_included === true && 'bills']} />
@@ -395,6 +397,14 @@ export default function HousingScreen() {
             ) : null}
           </View>
         </AnimatedPressable>
+        <AnimatedPressable
+          style={styles.saveBtn} scaleTo={0.92} onPress={() => toggleSaved(item)}
+          accessibilityRole="button" accessibilityLabel={isSaved ? `Remove ${item.name} from saved` : `Save ${item.name}`}
+          accessibilityState={{ selected: isSaved }}
+        >
+          <BurstHeart active={isSaved} size={20} color={colors.coral} activeColor={colors.coral} />
+        </AnimatedPressable>
+        </View>
         {savedTipVisible && savedTipFor === item.id ? (
           <OneTimeTip id="saved" onDismiss={() => dismissTip('saved')} style={styles.savedTip} />
         ) : null}
@@ -498,9 +508,12 @@ function createStyles(colors: ColorTokens) {
     sortItemText: { fontSize: 15, color: colors.ink },
     savedTip: { marginHorizontal: 20, marginTop: -4, marginBottom: 16 },
     card: { backgroundColor: colors.white, borderRadius: CARD_RADIUS, borderWidth: 1, borderColor: colors.line, overflow: 'hidden', marginBottom: 16, marginHorizontal: 20 },
+    // The wrap carries the card's outer spacing so the heart can sit over the card as a sibling.
+    cardWrap: { marginBottom: 16, marginHorizontal: 20 },
+    cardFlush: { marginBottom: 0, marginHorizontal: 0 },
     photoWrap: { height: 178, backgroundColor: colors.photo },
     photoSkeleton: { height: 178, borderRadius: 0 },
-    saveBtn: { position: 'absolute', top: 10, right: 10, width: 44, height: 44, borderRadius: 22, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+    saveBtn: { position: 'absolute', top: 11, right: 11, width: 44, height: 44, borderRadius: 22, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
     cardBody: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16, gap: 6 },
     priceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
     priceLine: { flex: 1, flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 6 },
