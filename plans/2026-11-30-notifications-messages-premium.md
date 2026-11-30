@@ -24,3 +24,13 @@ Change only `src/screens/NotificationsScreen.tsx`, `src/screens/InboxScreen.tsx`
 
 - Demo: the sample alerts are already read, so opening the bell writes nothing (no blocked-write flash). Kept.
 - Never send real messages to the live database while checking.
+
+## Results
+
+- `npm run typecheck`, `npm run lint`: clean. `npm test`: 26 files, 281 tests pass (10 new in `src/components/messages/messages.test.ts`). Web export to `/tmp/havenly-notif-export`: done.
+- Hand check (web, port 8083, demo): Notifications at phone width in light and dark and at desktop width: "EARLIER" label, one white card with a divider, mint down-arrow for the price drop, berry house for the new place, bold key words, time in inkSoft; tapping the price drop opened the listing; no blocked-write message. First pass cut the new price off at two lines, so rows now allow three. Messages showed its empty state ("No conversations yet.") in light, dark and desktop; no sideways scroll. The demo has no conversations, so the Messages rows and Chat were not seen with data (adding sample chats would mean changing `src/guest/`, which this task does not own); they are covered by typecheck and the run model tests only.
+- The dev server log shows react-native-svg errors from `src/components/Brand.tsx` on Housing; they come from main, not this change.
+
+## Codex review
+
+Round 1 (`codex exec --profile ci --sandbox read-only`, target `origin/main...HEAD`): VERDICT: PASS. No findings.
