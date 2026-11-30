@@ -15,6 +15,7 @@ import { useTheme } from '@/lib/ThemeContext';
 import { ENQUIRY_STATUS_LABEL, formatAed } from '@/lib/housing';
 import { timeAgo } from '@/utils/timeAgo';
 import AnimatedPressable from '@/components/AnimatedPressable';
+import { StaggerItem, useFirstLoadStagger } from '@/components/Stagger';
 import BackButton from '@/components/BackButton';
 import { CARD_RADIUS, StateBlock } from '@/components/housing/parts';
 import { barPriceNote, priceInfo } from '@/components/housing/listingModel';
@@ -63,6 +64,8 @@ export default function MyEnquiriesScreen() {
   const enquiries = current?.rows ?? [];
   const places = current?.places ?? {};
   const failed = current?.failed ?? false;
+  // Cards come in one after another on the first load only.
+  const enter = useFirstLoadStagger(loaded && !failed);
 
   const load = useCallback(async () => {
     const ticket = ++latest.current;
@@ -195,7 +198,7 @@ export default function MyEnquiriesScreen() {
     );
   }
 
-  const renderItem = ({ item }: { item: HousingEnquiry }) => {
+  const renderItem = ({ item, index }: { item: HousingEnquiry; index: number }) => {
     const tone = statusTone(item.status);
     const photo = item.residence?.photo_urls?.[0];
     const name = item.residence?.name ?? 'Residence';
@@ -213,6 +216,7 @@ export default function MyEnquiriesScreen() {
       enquiryProgressA11y(progress),
     ].filter(Boolean).join('. ');
     return (
+      <StaggerItem entering={enter(index)}>
       <AnimatedPressable
         style={styles.card}
         scaleTo={0.99}
@@ -240,6 +244,7 @@ export default function MyEnquiriesScreen() {
         </View>
         <View style={styles.progress}>{progressView(progress)}</View>
       </AnimatedPressable>
+      </StaggerItem>
     );
   };
 

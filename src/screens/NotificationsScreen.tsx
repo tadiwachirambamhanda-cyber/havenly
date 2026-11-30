@@ -3,6 +3,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { View, StyleSheet, ScrollView, RefreshControl } from 'react-native';
 import { Text } from '@/components/Text';
 import AnimatedPressable from '@/components/AnimatedPressable';
+import { StaggerItem, useFirstLoadStagger } from '@/components/Stagger';
 import ScreenHeader from '@/components/ScreenHeader';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -53,6 +54,8 @@ export default function NotificationsScreen() {
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  // Rows come in one after another on the first load only.
+  const enter = useFirstLoadStagger(loaded && rows.length > 0);
 
   const load = useCallback(async () => {
     if (!myId) return;
@@ -104,15 +107,17 @@ export default function NotificationsScreen() {
   };
 
   const groups = groupNotifications(rows);
+  // Each row's place in the whole list (across the NEW and EARLIER cards), for the stagger.
+  const order = new Map(groups.flatMap((g) => g.data).map((r, i) => [r.id, i]));
 
   const renderRow = (item: Row, index: number) => {
     const parts = notificationParts(item);
     const time = timeAgo(item.created_at);
     const tone = toneColors(notificationTone(item.type), colors);
     return (
+      <StaggerItem key={item.id} entering={enter(order.get(item.id) ?? 0)} style={index > 0 && styles.divider}>
       <AnimatedPressable
-        key={item.id}
-        style={[styles.row, index > 0 && styles.divider]}
+        style={styles.row}
         onPress={() => openNotification(item)}
         dimTo={0.55}
         scaleTo={0.99}
@@ -132,6 +137,7 @@ export default function NotificationsScreen() {
         </View>
         {item.is_read ? null : <View style={styles.dot} />}
       </AnimatedPressable>
+      </StaggerItem>
     );
   };
 
