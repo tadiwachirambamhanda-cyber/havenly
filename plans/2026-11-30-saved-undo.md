@@ -15,3 +15,11 @@ typecheck, lint, test, web export, hand check on port 8083.
 
 ## Notes
 - After a reload, a place saved again by Undo is the newest save, so in "Newest" it moves to the top. Undo restores its position for this visit only.
+
+## Hand check (web, port 8083, demo mode)
+- Real code: removing a place in the demo fails (writes are blocked), the place stays, the error toast shows, and there is no Undo.
+- With a temporary local change (the remove made a no-op, not committed): "Removed from saved" shows with a 44 px "Undo" button; the toast is `aria-live="polite"`; taps on the toast's message and around the pill reach the screen behind; Undo puts the place back at its old position and hides the toast; a second tap does nothing. With the Undo save left real (blocked by the demo), the place goes away again and "Couldn’t save it again. Try again." shows.
+- Found and fixed during the check: the toast's message text was taking taps; it now has `pointerEvents="none"`.
+
+## Codex review
+Round 1 (codex-cli 0.166.0, `--profile ci --sandbox read-only`, diff `origin/main...HEAD`): `VERDICT: PASS`, no findings.
