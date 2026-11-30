@@ -47,3 +47,16 @@ No new database calls (member faces come from posts already loaded, the Housemat
 - The demo guest counts as a member of their university community (sample data only, nothing is written); leaving is refused like every demo write.
 - Events stays a toggle that shows upcoming events in the feed (no Events screen exists); its chevron turns down when open.
 - Plan check by a fresh reviewer is covered by the Codex review of this plan and branch, since no new agents are started for this lane.
+
+## Build notes
+
+- `expo-linear-gradient` was already installed, so the campus card and the community header use a real gradient (no package change).
+- The one-time "Ask about an area" tip already ran on the tips system (`useTipOnOpen('community')`), so it is reused unchanged.
+- The feed already loaded with `PostSkeletons`; the old row-of-cards skeleton is replaced by a campus card skeleton.
+- Small extras found while looking at it: initials avatars ignore a note in brackets ("Hana (sample)" shows "H", not "H("), a home post no longer repeats the university when it is the community's own name, and demo event titles no longer repeat the university.
+- `npx expo-doctor`: 19/20; the one failure is "4 packages out of date" in `package.json` (Chief Architect's file, same on main, not changed here).
+- Looked at in the demo on port 8084: home and a community page at 390 (light and dark) and 1440; page width equals window width (no sideways scroll).
+
+## Codex review
+
+Round 1 (`main...HEAD`, brief in `.review/codex-brief.md`): `VERDICT: PASS`, no findings. Nothing to fix or dismiss.
