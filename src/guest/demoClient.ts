@@ -172,12 +172,17 @@ class Query implements PromiseLike<any> {
   }
 }
 
+// Marks a demo channel, so closing it after the demo ends still goes to the demo client (see clientSwitch).
+export const DEMO_CHANNEL = Symbol('demoChannel');
+
 function channelStub(): any {
   const stub: any = {
+    [DEMO_CHANNEL]: true,
     on: () => stub,
     subscribe: () => stub,
     unsubscribe: () => Promise.resolve('ok'),
     send: () => Promise.resolve('ok'),
+    teardown: () => {},
   };
   return stub;
 }

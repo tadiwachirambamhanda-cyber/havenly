@@ -222,6 +222,24 @@ describe('the switch keeps guest mode away from the real client', () => {
     expect(() => switching.from('posts')).toThrow('real client used: from');
     expect(touched).toEqual(['from']);
   });
+
+  it('closes a live-updates channel opened in the demo with the demo client, even after the demo ended', async () => {
+    const { real, touched } = makeRealClient();
+    const switching: any = createSwitchingClient(real, createDemoClient(), isGuestMode);
+    enterGuestMode();
+    const channel = switching.channel('inbox').subscribe();
+    exitGuestMode();
+    await expect(switching.removeChannel(channel)).resolves.toBe('ok');
+    expect(touched).toEqual([]);
+  });
+
+  it('still closes a real channel with the real client outside the demo', () => {
+    const { real, touched } = makeRealClient();
+    const switching: any = createSwitchingClient(real, createDemoClient(), isGuestMode);
+    exitGuestMode();
+    expect(() => switching.removeChannel({ topic: 'realtime:inbox' })).toThrow('real client used: removeChannel');
+    expect(touched).toEqual(['removeChannel']);
+  });
 });
 
 describe('the guest folder stays self-contained', () => {
