@@ -155,8 +155,7 @@ export default function NotificationsScreen() {
               item={item}
               first={first}
               last={last}
-              staggerIndex={order.get(item.id) ?? 0}
-              enter={enter}
+              entering={enter(order.get(item.id) ?? 0)}
               onOpen={openNotification}
               styles={styles}
               colors={colors}
@@ -170,13 +169,11 @@ export default function NotificationsScreen() {
 
 type Styles = ReturnType<typeof createStyles>;
 
-const NotificationRow = memo(function NotificationRow({ item, first, last, staggerIndex, enter, onOpen, styles, colors }: {
+const NotificationRow = memo(function NotificationRow({ item, first, last, entering, onOpen, styles, colors }: {
   item: Row;
   first: boolean;
   last: boolean;
-  // The index and the stagger function, not a ready-made animation, so memo can skip rows that did not change.
-  staggerIndex: number;
-  enter: ReturnType<typeof useFirstLoadStagger>;
+  entering: ReturnType<ReturnType<typeof useFirstLoadStagger>>;
   onOpen: (n: Row) => void;
   styles: Styles;
   colors: ColorTokens;
@@ -186,7 +183,7 @@ const NotificationRow = memo(function NotificationRow({ item, first, last, stagg
   const tone = toneColors(notificationTone(item.type), colors);
   return (
     <RowCardItem first={first} last={last}>
-      <StaggerItem entering={enter(staggerIndex)} style={!first && styles.divider}>
+      <StaggerItem entering={entering} style={!first && styles.divider}>
       <AnimatedPressable
         style={styles.row}
         onPress={() => onOpen(item)}
