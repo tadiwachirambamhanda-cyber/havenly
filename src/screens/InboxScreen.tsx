@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, StyleSheet, ScrollView, RefreshControl } from 'react-native';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { View, StyleSheet, SectionList, RefreshControl } from 'react-native';
 import { Text, TextInput } from '@/components/Text';
 import AnimatedPressable from '@/components/AnimatedPressable';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
@@ -9,7 +9,8 @@ import InitialsAvatar from '@/components/InitialsAvatar';
 import Icon from '@/components/Icon';
 import ScreenHeader from '@/components/ScreenHeader';
 import { Content } from '@/components/community/ui';
-import { RowCard, RowCardLabel, RowCardSkeleton } from '@/components/messages/RowCard';
+import { RowCardItem, RowCardLabel, RowCardSkeleton } from '@/components/messages/RowCard';
+import { rowCardEdges } from '@/components/messages/rowCardEdges';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/AuthContext';
 import { useTheme } from '@/lib/ThemeContext';
@@ -140,15 +141,15 @@ export default function InboxScreen() {
     { title: 'Messages', data: messages },
   ];
 
-  const openChat = (row: Row) => {
+  const openChat = useCallback((row: Row) => {
     if (!row.is_group && !row.otherUser) return;
     navigation.navigate('Chat', { conversationId: row.id, otherUserId: row.otherUser?.id });
-  };
+  }, [navigation]);
 
   // Removed from just this device's list, not deleted for the other
   // participant(s). Optimistic, but rolled back with a toast if the write
   // actually fails rather than leaving the user unsure whether it worked.
-  const handleDelete = async (row: Row) => {
+  const handleDelete = useCallback(async (row: Row) => {
     if (!myId) return;
     haptics.tap();
     setRows((prev) => prev.filter((r) => r.id !== row.id));
@@ -158,52 +159,7 @@ export default function InboxScreen() {
       setRows((prev) => (prev.some((r) => r.id === row.id) ? prev : [...prev, row]));
       showToast("Couldn't delete that conversation. Try again.", 'error');
     }
-  };
-
-  const nameOf = (item: Row) => (item.is_group ? groupDisplayName(item, item.members) : item.otherUser?.display_name ?? 'Havenly user');
-  const previewOf = (item: Row) => (item.status === 'pending' && item.initiator_id === myId ? 'Request sent' : item.last_message ?? 'Say hi');
-
-  const renderRow = (item: Row, index: number) => {
-    const name = nameOf(item);
-    const preview = previewOf(item);
-    const time = item.last_message_at ? timeAgo(item.last_message_at) : null;
-    return (
-      <View key={item.id} style={index > 0 ? styles.divider : undefined}>
-        <SwipeToAction actionLabel="Delete" onAction={() => handleDelete(item)}>
-          <AnimatedPressable
-            style={styles.row}
-            onPress={() => openChat(item)}
-            dimTo={0.55}
-            scaleTo={0.99}
-            accessibilityRole="button"
-            accessibilityLabel={[name, preview, time, item.unread ? 'unread' : null].filter(Boolean).join(', ')}
-          >
-            {item.is_group ? (
-              item.icon_url ? (
-                <Image source={{ uri: item.icon_url }} style={styles.avatar} transition={200} />
-              ) : (
-                <View style={[styles.avatar, styles.groupAvatar]}>
-                  <Icon name="users" size={20} color={colors.coral} />
-                </View>
-              )
-            ) : item.otherUser?.avatar_url ? (
-              <Image source={{ uri: item.otherUser.avatar_url }} style={styles.avatar} transition={200} />
-            ) : (
-              <InitialsAvatar name={item.otherUser?.display_name} style={styles.avatar} />
-            )}
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={styles.name} numberOfLines={1}>{name}</Text>
-              <Text style={[styles.preview, item.unread && styles.previewUnread]} numberOfLines={1}>{preview}</Text>
-            </View>
-            <View style={styles.meta}>
-              {time ? <Text style={styles.time}>{time}</Text> : null}
-              {item.unread ? <View style={styles.unreadDot} /> : null}
-            </View>
-          </AnimatedPressable>
-        </SwipeToAction>
-      </View>
-    );
-  };
+  }, [myId, showToast]);
 
   return (
     <View style={styles.container}>
@@ -233,23 +189,94 @@ export default function InboxScreen() {
           text={trimmed ? `No conversations matching "${query.trim()}"` : 'No conversations yet.'}
         />
       ) : (
-      <ScrollView
+      <SectionList
+        // Only the rows near the screen are drawn. Each row is its own slice of the white card.
+        sections={sections.filter((section) => section.data.length)}
+        keyExtractor={(item) => item.id}
+        stickySectionHeadersEnabled={false}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.coral} />}
         keyboardShouldPersistTaps="handled"
-      >
-        {sections.filter((section) => section.data.length).map((section) => (
-          <View key={section.title}>
-            {sections.length > 1 ? <RowCardLabel>{section.title}</RowCardLabel> : <View style={{ height: 12 }} />}
-            <RowCard>{section.data.map(renderRow)}</RowCard>
-          </View>
-        ))}
-      </ScrollView>
+        initialNumToRender={12}
+        maxToRenderPerBatch={10}
+        windowSize={7}
+        renderSectionHeader={({ section }) => (sections.length > 1 ? <RowCardLabel>{section.title}</RowCardLabel> : <View style={{ height: 12 }} />)}
+        renderItem={({ item, index, section }) => {
+          const { first, last } = rowCardEdges(index, section.data.length);
+          return (
+            <ConversationRow
+              item={item}
+              first={first}
+              last={last}
+              myId={myId}
+              onOpen={openChat}
+              onDelete={handleDelete}
+              styles={styles}
+              colors={colors}
+            />
+          );
+        }}
+      />
       )}
       </Content>
     </View>
   );
 }
+
+type Styles = ReturnType<typeof createStyles>;
+
+const ConversationRow = memo(function ConversationRow({ item, first, last, myId, onOpen, onDelete, styles, colors }: {
+  item: Row;
+  first: boolean;
+  last: boolean;
+  myId: string | undefined;
+  onOpen: (row: Row) => void;
+  onDelete: (row: Row) => void;
+  styles: Styles;
+  colors: ColorTokens;
+}) {
+  const name = item.is_group ? groupDisplayName(item, item.members) : item.otherUser?.display_name ?? 'Havenly user';
+  const preview = item.status === 'pending' && item.initiator_id === myId ? 'Request sent' : item.last_message ?? 'Say hi';
+  const time = item.last_message_at ? timeAgo(item.last_message_at) : null;
+  return (
+    <RowCardItem first={first} last={last}>
+      <View style={first ? undefined : styles.divider}>
+        <SwipeToAction actionLabel="Delete" onAction={() => onDelete(item)}>
+          <AnimatedPressable
+            style={styles.row}
+            onPress={() => onOpen(item)}
+            dimTo={0.55}
+            scaleTo={0.99}
+            accessibilityRole="button"
+            accessibilityLabel={[name, preview, time, item.unread ? 'unread' : null].filter(Boolean).join(', ')}
+          >
+            {item.is_group ? (
+              item.icon_url ? (
+                <Image source={{ uri: item.icon_url }} style={styles.avatar} transition={200} />
+              ) : (
+                <View style={[styles.avatar, styles.groupAvatar]}>
+                  <Icon name="users" size={20} color={colors.coral} />
+                </View>
+              )
+            ) : item.otherUser?.avatar_url ? (
+              <Image source={{ uri: item.otherUser.avatar_url }} style={styles.avatar} transition={200} />
+            ) : (
+              <InitialsAvatar name={item.otherUser?.display_name} style={styles.avatar} />
+            )}
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={styles.name} numberOfLines={1}>{name}</Text>
+              <Text style={[styles.preview, item.unread && styles.previewUnread]} numberOfLines={1}>{preview}</Text>
+            </View>
+            <View style={styles.meta}>
+              {time ? <Text style={styles.time}>{time}</Text> : null}
+              {item.unread ? <View style={styles.unreadDot} /> : null}
+            </View>
+          </AnimatedPressable>
+        </SwipeToAction>
+      </View>
+    </RowCardItem>
+  );
+});
 
 function createStyles(colors: ColorTokens) {
   return StyleSheet.create({

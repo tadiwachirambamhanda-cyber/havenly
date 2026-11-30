@@ -1,6 +1,6 @@
 import { HOUSING_NOTIFICATION_TYPES } from '@/lib/notificationTypes';
-import React, { useCallback, useMemo, useState } from 'react';
-import { View, StyleSheet, ScrollView, RefreshControl } from 'react-native';
+import React, { memo, useCallback, useMemo, useState } from 'react';
+import { View, StyleSheet, ScrollView, SectionList, RefreshControl } from 'react-native';
 import { Text } from '@/components/Text';
 import AnimatedPressable from '@/components/AnimatedPressable';
 import { StaggerItem, useFirstLoadStagger } from '@/components/Stagger';
@@ -9,8 +9,9 @@ import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import Icon, { type IconName } from '@/components/Icon';
 import { ArrowDownIcon } from '@/components/housing/arrowDownIcon';
-import { Content } from '@/components/community/ui';
-import { RowCard, RowCardLabel, RowCardSkeleton } from '@/components/messages/RowCard';
+import { CONTENT_MAX, Content } from '@/components/community/ui';
+import { RowCardItem, RowCardLabel, RowCardSkeleton } from '@/components/messages/RowCard';
+import { rowCardEdges } from '@/components/messages/rowCardEdges';
 import { groupNotifications, notificationParts, notificationTone, partsText, type NotificationTone } from '@/components/messages/notificationModel';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/AuthContext';
@@ -95,7 +96,7 @@ export default function NotificationsScreen() {
     setRefreshing(false);
   }, [load]);
 
-  const openNotification = (n: Row) => {
+  const openNotification = useCallback((n: Row) => {
     if (n.type === 'enquiry_new' && n.enquiry_id) {
       navigation.navigate('AdminEnquiry', { enquiryId: n.enquiry_id });
     } else if (n.type === 'enquiry_status') {
@@ -104,21 +105,88 @@ export default function NotificationsScreen() {
       // A listing hidden since opens the page's own "no longer listed" message.
       navigation.navigate('ResidenceDetail', { residenceId: n.residence_id });
     }
-  };
+  }, [navigation]);
 
-  const groups = groupNotifications(rows);
+  const groups = useMemo(() => groupNotifications(rows), [rows]);
   // Each row's place in the whole list (across the NEW and EARLIER cards), for the stagger.
-  const order = new Map(groups.flatMap((g) => g.data).map((r, i) => [r.id, i]));
+  const order = useMemo(() => new Map(groups.flatMap((g) => g.data).map((r, i) => [r.id, i])), [groups]);
 
-  const renderRow = (item: Row, index: number) => {
-    const parts = notificationParts(item);
-    const time = timeAgo(item.created_at);
-    const tone = toneColors(notificationTone(item.type), colors);
+  const refreshControl = <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.coral} />;
+
+  // Loading, error and empty: a plain scroll view (pull-to-refresh still works), as before.
+  if (!loaded || rows.length === 0) {
     return (
-      <StaggerItem key={item.id} entering={enter(order.get(item.id) ?? 0)} style={index > 0 && styles.divider}>
+      <View style={styles.container}>
+        <ScreenHeader title="Notifications" />
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, flexGrow: 1 }} refreshControl={refreshControl}>
+          <Content style={{ flexGrow: 1 }}>
+            {!loaded ? (
+              <View accessibilityLabel="Loading notifications"><RowCardSkeleton count={6} /></View>
+            ) : failed ? (
+              <EmptyState icon="alert-circle" text="We could not load your notifications. Your connection may have dropped." action={{ label: 'Try again', onPress: () => { setLoaded(false); load(); } }} />
+            ) : (
+              <EmptyState icon="bell" text="No notifications yet. We will let you know here when an enquiry moves on, or when a place matching your alerts is listed or drops its price." />
+            )}
+          </Content>
+        </ScrollView>
+      </View>
+    );
+  }
+
+  // The rows: only the ones near the screen are drawn. Each row is its own slice of the white card.
+  return (
+    <View style={styles.container}>
+      <ScreenHeader title="Notifications" />
+      <SectionList
+        sections={groups}
+        keyExtractor={(item) => item.id}
+        stickySectionHeadersEnabled={false}
+        // The same 720 px column as <Content>, plus the 20 px gutters on each side.
+        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, flexGrow: 1, width: '100%', maxWidth: CONTENT_MAX + 40, alignSelf: 'center' }}
+        refreshControl={refreshControl}
+        initialNumToRender={12}
+        maxToRenderPerBatch={10}
+        windowSize={7}
+        renderSectionHeader={({ section }) => <RowCardLabel>{section.title}</RowCardLabel>}
+        renderItem={({ item, index, section }) => {
+          const { first, last } = rowCardEdges(index, section.data.length);
+          return (
+            <NotificationRow
+              item={item}
+              first={first}
+              last={last}
+              entering={enter(order.get(item.id) ?? 0)}
+              onOpen={openNotification}
+              styles={styles}
+              colors={colors}
+            />
+          );
+        }}
+      />
+    </View>
+  );
+}
+
+type Styles = ReturnType<typeof createStyles>;
+
+const NotificationRow = memo(function NotificationRow({ item, first, last, entering, onOpen, styles, colors }: {
+  item: Row;
+  first: boolean;
+  last: boolean;
+  entering: ReturnType<ReturnType<typeof useFirstLoadStagger>>;
+  onOpen: (n: Row) => void;
+  styles: Styles;
+  colors: ColorTokens;
+}) {
+  const parts = notificationParts(item);
+  const time = timeAgo(item.created_at);
+  const tone = toneColors(notificationTone(item.type), colors);
+  return (
+    <RowCardItem first={first} last={last}>
+      <StaggerItem entering={entering} style={!first && styles.divider}>
       <AnimatedPressable
         style={styles.row}
-        onPress={() => openNotification(item)}
+        onPress={() => onOpen(item)}
         dimTo={0.55}
         scaleTo={0.99}
         accessibilityRole="button"
@@ -138,34 +206,9 @@ export default function NotificationsScreen() {
         {item.is_read ? null : <View style={styles.dot} />}
       </AnimatedPressable>
       </StaggerItem>
-    );
-  };
-
-  return (
-    <View style={styles.container}>
-      <ScreenHeader title="Notifications" />
-      <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, flexGrow: 1 }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.coral} />}
-      >
-        <Content style={{ flexGrow: 1 }}>
-          {!loaded ? (
-            <View accessibilityLabel="Loading notifications"><RowCardSkeleton count={6} /></View>
-          ) : rows.length === 0 ? (failed ? (
-            <EmptyState icon="alert-circle" text="We could not load your notifications. Your connection may have dropped." action={{ label: 'Try again', onPress: () => { setLoaded(false); load(); } }} />
-          ) : (
-            <EmptyState icon="bell" text="No notifications yet. We will let you know here when an enquiry moves on, or when a place matching your alerts is listed or drops its price." />
-          )) : groups.map((group) => (
-            <View key={group.title}>
-              <RowCardLabel>{group.title}</RowCardLabel>
-              <RowCard>{group.data.map(renderRow)}</RowCard>
-            </View>
-          ))}
-        </Content>
-      </ScrollView>
-    </View>
+    </RowCardItem>
   );
-}
+});
 
 function createStyles(colors: ColorTokens) {
   return StyleSheet.create({
