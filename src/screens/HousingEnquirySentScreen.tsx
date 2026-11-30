@@ -35,7 +35,7 @@ export default function HousingEnquirySentScreen() {
   const steps: Step[] = [
     { title: 'Sent to Havenly', detail: 'Just now', state: 'done' },
     {
-      title: groupSize ? `We pass your group's details (${groupSize} people) to ${residenceName}` : 'We pass it to the residence',
+      title: groupSize ? `We pass your group’s details (${groupSize} people) to ${residenceName}` : 'We pass it to the residence',
       state: 'next',
     },
     {
