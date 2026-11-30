@@ -1,10 +1,14 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { View, StyleSheet, ScrollView, Switch } from 'react-native';
+import { View, StyleSheet, ScrollView, Switch, FlatList, KeyboardAvoidingView, Platform } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/Text';
-import { Notice, PrimaryButton, StateBlock } from '@/components/housing/parts';
-import { BOLD, Card, CardSkeletons, ChoiceChip, Content, Field, GUTTER, Pill, ScreenTop, SectionLabel } from '@/components/community/ui';
+import { FormBar, FormHeader } from '@/components/FormParts';
+import { Notice, PrimaryButton, StateBlock, TextButton } from '@/components/housing/parts';
+import ChoiceSheet from '@/components/housing/ChoiceSheet';
+import { BrandMark } from '@/components/community/BrandMark';
+import { ChoiceRows, LabelledField } from '@/components/community/FormField';
+import { BOLD, Card, CardSkeletons, Content, GUTTER, ScreenTop, SectionLabel } from '@/components/community/ui';
 import { useAuth } from '@/lib/AuthContext';
 import { useTheme } from '@/lib/ThemeContext';
 import { useToast } from '@/lib/ToastContext';
@@ -34,6 +38,7 @@ export default function ManagePerksScreen() {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [switching, setSwitching] = useState<string | null>(null);
+  const [brandSheet, setBrandSheet] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -102,110 +107,120 @@ export default function ManagePerksScreen() {
     }
   };
 
-  const top = (title: string, right?: React.ReactNode, back = true) => <View style={{ paddingTop: insets.top + 10 }}><ScreenTop title={title} right={right} back={back} /></View>;
+  const top = (title: string, right?: React.ReactNode) => <View style={{ paddingTop: insets.top + 10 }}><ScreenTop title={title} right={right} /></View>;
 
   if (!profile?.is_admin) {
     return <View style={s.container}><Content>{top('Manage perks')}<StateBlock icon="lock" title="For the Havenly team" body="Only the team can add perks." /></Content></View>;
   }
 
-  if (mode === 'brand') {
-    return (
-      <ScrollView style={s.container} contentContainerStyle={{ paddingBottom: insets.bottom + 40 }} keyboardShouldPersistTaps="handled">
-        <Content>
-          {top('New brand', <Pill label="Cancel" onPress={() => go('list')} height={44} />, false)}
-          <View style={s.form}>
-            <Field label="Brand name" value={brandName} onChangeText={setBrandName} maxLength={80} />
-            <Field label="Category" value={brandCategory} onChangeText={setBrandCategory} placeholder="Cafe, gym, books…" maxLength={40} />
-            <Field label="About the brand (optional)" value={brandAbout} onChangeText={setBrandAbout} multiline maxLength={300} />
-            {error ? <Notice>{error}</Notice> : null}
-            <PrimaryButton label="Add brand" onPress={saveBrand} loading={saving} height={54} />
-          </View>
-        </Content>
-      </ScrollView>
-    );
-  }
-
   const brandList = Array.isArray(brands) ? brands : [];
 
-  if (mode === 'perk') {
+  if (mode === 'brand' || mode === 'perk') {
+    const pickable = brandList.filter((b) => b.is_active && !isHiddenSampleBrand(b.name));
     return (
-      <ScrollView style={s.container} contentContainerStyle={{ paddingBottom: insets.bottom + 40 }} keyboardShouldPersistTaps="handled">
-        <Content>
-          {top('New perk', <Pill label="Cancel" onPress={() => go('list')} height={44} />, false)}
-          <View style={s.form}>
-            <Text style={s.label}>Brand</Text>
-            <View style={s.chips}>
-              {brandList.filter((b) => b.is_active && !isHiddenSampleBrand(b.name)).map((b) => (
-                <ChoiceChip key={b.id} label={b.name} on={perkBrand === b.id} onPress={() => setPerkBrand(b.id)} />
-              ))}
-              <Pill label="New brand" icon="plus" onPress={() => go('brand')} />
-            </View>
-            <Field label="Title" value={perk.title} onChangeText={(t) => setPerk((p) => ({ ...p, title: t }))} placeholder="Coffee at Knowledge Park" maxLength={120} />
-            <Field label="The deal" value={perk.discountLabel} onChangeText={(t) => setPerk((p) => ({ ...p, discountLabel: t }))} placeholder="15% off" maxLength={40} />
-            <Field label="Details (optional)" value={perk.description} onChangeText={(t) => setPerk((p) => ({ ...p, description: t }))} multiline maxLength={500} />
-            <Field label="Address (optional)" value={perk.address} onChangeText={(t) => setPerk((p) => ({ ...p, address: t }))} maxLength={160} />
-            <Field label="Ends on (YYYY-MM-DD, optional)" value={perk.endsOn} onChangeText={(t) => setPerk((p) => ({ ...p, endsOn: t }))} keyboardType="numbers-and-punctuation" autoCapitalize="none" maxLength={10} />
-            {error ? <Notice>{error}</Notice> : null}
-            <PrimaryButton label="Add perk" onPress={savePerk} loading={saving} height={54} />
-          </View>
+      <KeyboardAvoidingView style={s.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <Content style={{ flex: 1 }}>
+          <FormHeader title={mode === 'brand' ? 'New brand' : 'New perk'} onCancel={() => go('list')} />
+          {mode === 'brand' ? (
+            <ScrollView contentContainerStyle={s.form} keyboardShouldPersistTaps="handled">
+              <LabelledField label="Brand name" value={brandName} onChangeText={setBrandName} maxLength={80} />
+              <LabelledField label="Category" value={brandCategory} onChangeText={setBrandCategory} placeholder="Cafe, gym, books…" maxLength={40} />
+              <LabelledField label="About the brand (optional)" value={brandAbout} onChangeText={setBrandAbout} multiline maxLength={300} />
+            </ScrollView>
+          ) : (
+            <ScrollView contentContainerStyle={s.form} keyboardShouldPersistTaps="handled">
+              <View style={{ gap: 4 }}>
+                <ChoiceRows rows={[{ key: 'brand', label: 'Brand', value: pickable.find((b) => b.id === perkBrand)?.name ?? null, onPress: () => setBrandSheet(true) }]} />
+                <TextButton label="New brand" icon="plus" onPress={() => go('brand')} accessibilityLabel="Add a new brand" />
+              </View>
+              <LabelledField label="Title" value={perk.title} onChangeText={(t) => setPerk((p) => ({ ...p, title: t }))} placeholder="Coffee at Knowledge Park" maxLength={120} />
+              <LabelledField label="The deal" value={perk.discountLabel} onChangeText={(t) => setPerk((p) => ({ ...p, discountLabel: t }))} placeholder="15% off" maxLength={40} />
+              <LabelledField label="Details (optional)" value={perk.description} onChangeText={(t) => setPerk((p) => ({ ...p, description: t }))} multiline maxLength={500} />
+              <LabelledField label="Address (optional)" value={perk.address} onChangeText={(t) => setPerk((p) => ({ ...p, address: t }))} maxLength={160} />
+              <LabelledField label="Ends on (YYYY-MM-DD, optional)" value={perk.endsOn} onChangeText={(t) => setPerk((p) => ({ ...p, endsOn: t }))} keyboardType="numbers-and-punctuation" autoCapitalize="none" maxLength={10} />
+            </ScrollView>
+          )}
+          <FormBar>
+            {error ? <Notice style={{ marginBottom: 10 }}>{error}</Notice> : null}
+            {mode === 'brand'
+              ? <PrimaryButton label="Add brand" onPress={saveBrand} loading={saving} />
+              : <PrimaryButton label="Add perk" onPress={savePerk} loading={saving} />}
+          </FormBar>
         </Content>
-      </ScrollView>
+        <ChoiceSheet
+          visible={brandSheet} title="Brand" selectedKey={perkBrand}
+          choices={pickable.map((b) => ({ key: b.id, label: b.name }))}
+          onChoose={(key) => setPerkBrand(key)} onClose={() => setBrandSheet(false)}
+        />
+      </KeyboardAvoidingView>
     );
   }
 
   return (
-    <ScrollView style={s.container} contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}>
-      <Content>
-        {top('Manage perks')}
-        <View style={s.actions}>
-          <Pill label="Add a perk" icon="plus" tone="berry" onPress={() => go('perk')} height={44} />
-          <Pill label="Add a brand" icon="plus" onPress={() => go('brand')} height={44} />
-        </View>
-        {brands === null ? <CardSkeletons count={3} height={90} /> : brands === 'failed' ? (
-          <StateBlock icon="alert-circle" kind="error" title="We could not load perks" body="Check your connection and try again." primary={{ label: 'Try again', onPress: () => { setBrands(null); load(); } }} />
-        ) : (
-          <>
-            <SectionLabel>Perks</SectionLabel>
-            {perks.length === 0 ? <Text style={s.empty}>No perks yet. Add a brand, then its perk.</Text> : null}
-            {perks.map((p) => {
-              const sample = isHiddenSampleBrand(p.brand?.name);
-              return (
-                <Card key={p.id} style={{ marginBottom: 10 }}>
-                  <View style={s.row}>
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text style={s.title}>{p.discount_label} · {p.title}</Text>
-                      <Text style={s.meta}>{p.brand?.name ?? 'Unknown brand'}{p.ends_at ? ` · ends ${p.ends_at.slice(0, 10)}` : ''}</Text>
-                      {sample ? <Text style={s.sample}>Old sample: hidden from students until the owner decides</Text> : null}
-                    </View>
-                    <Switch
-                      value={p.is_active} disabled={switching === p.id} onValueChange={(v) => toggle(p, v)}
-                      accessibilityLabel={`${p.title} is ${p.is_active ? 'on' : 'off'}`}
-                      trackColor={{ true: colors.mintFill, false: colors.fieldLine }}
-                    />
+    <View style={s.container}>
+      <FlatList
+        data={brands === null || brands === 'failed' ? [] : perks}
+        keyExtractor={(p) => p.id}
+        ListHeaderComponent={
+          <Content>
+            {top('Manage perks')}
+            <View style={s.actions}>
+              <TextButton label="Add a perk" icon="plus" onPress={() => go('perk')} />
+              <TextButton label="Add a brand" icon="plus" onPress={() => go('brand')} />
+            </View>
+            {brands === null ? <CardSkeletons count={3} height={90} /> : brands === 'failed' ? (
+              <StateBlock icon="alert-circle" kind="error" title="We could not load perks" body="Check your connection and try again." primary={{ label: 'Try again', onPress: () => { setBrands(null); load(); } }} />
+            ) : (
+              <>
+                <SectionLabel>Perks</SectionLabel>
+                {perks.length === 0 ? <Text style={s.empty}>No perks yet. Add a brand, then its perk.</Text> : null}
+              </>
+            )}
+          </Content>
+        }
+        renderItem={({ item: p }) => {
+          const sample = isHiddenSampleBrand(p.brand?.name);
+          return (
+            <Content>
+              <Card style={{ marginBottom: 10 }}>
+                <View style={s.row}>
+                  <BrandMark name={p.brand?.name ?? '?'} logoUrl={p.brand?.logo_url} size={40} />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={s.title}>{p.discount_label} · {p.title}</Text>
+                    <Text style={s.meta}>{p.brand?.name ?? 'Unknown brand'}{p.ends_at ? ` · ends ${p.ends_at.slice(0, 10)}` : ''}{p.is_active ? '' : ' · off'}</Text>
+                    {sample ? <Text style={s.sample}>Old sample: hidden from students until the owner decides</Text> : null}
                   </View>
-                </Card>
-              );
-            })}
+                  <Switch
+                    value={p.is_active} disabled={switching === p.id} onValueChange={(v) => toggle(p, v)}
+                    accessibilityLabel={`${p.title} is ${p.is_active ? 'on' : 'off'}`}
+                    trackColor={{ true: colors.mintFill, false: colors.fieldLine }}
+                  />
+                </View>
+              </Card>
+            </Content>
+          );
+        }}
+        ListFooterComponent={Array.isArray(brands) ? (
+          <Content>
             <SectionLabel>Brands</SectionLabel>
             <Text style={s.brands}>{brandList.map((b) => `${b.name}${isHiddenSampleBrand(b.name) ? ' (hidden from students)' : ''}`).join(' · ') || 'No brands yet.'}</Text>
-          </>
-        )}
-      </Content>
-    </ScrollView>
+          </Content>
+        ) : undefined}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
+      />
+    </View>
   );
 }
 
 function styles(colors: ColorTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.sand },
-    form: { paddingHorizontal: GUTTER, gap: 14 },
-    label: { fontFamily: BOLD, fontSize: 14, color: colors.ink },
-    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-    actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: GUTTER },
+    form: { paddingHorizontal: GUTTER, paddingTop: 12, paddingBottom: 24, gap: 16 },
+    actions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 24, paddingHorizontal: GUTTER },
     row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     title: { fontFamily: BOLD, fontSize: 15, color: colors.ink },
     meta: { fontSize: 13, color: colors.inkSoft, marginTop: 2 },
-    sample: { fontSize: 12.5, color: colors.errorText, marginTop: 4 },
+    sample: { fontSize: 13, color: colors.errorText, marginTop: 4 },
     empty: { fontSize: 14, color: colors.inkSoft, paddingHorizontal: GUTTER },
     brands: { fontSize: 14, lineHeight: 21, color: colors.inkBody, paddingHorizontal: GUTTER },
   });
