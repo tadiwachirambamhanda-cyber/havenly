@@ -23,7 +23,7 @@ export default function LegalScreen() {
   return (
     <View style={styles.container}>
       <ScreenHeader title={doc.title} />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: insets.bottom + 48 }}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 48 }]}>
         <Text style={styles.updated}>Last updated {LEGAL_LAST_UPDATED}</Text>
         {LEGAL_IS_DRAFT && (
           <View style={styles.draftNote}>
@@ -53,18 +53,20 @@ export default function LegalScreen() {
 function createStyles(colors: ColorTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.sand },
+    // A readable measure on wide screens (about 680 px), centred.
+    content: { paddingHorizontal: spacing.lg, width: '100%', maxWidth: 680 + spacing.lg * 2, alignSelf: 'center' },
     updated: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 13, textTransform: 'uppercase', letterSpacing: 0.6, color: colors.inkSoft, marginTop: 4 },
     draftNote: {
       flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, padding: 14,
       backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: CARD_RADIUS_V2,
     },
-    draftText: { flex: 1, fontSize: 14, color: colors.inkSoft },
+    draftText: { flex: 1, fontSize: 15, lineHeight: 21, color: colors.inkSoft },
     intro: { fontSize: 16, lineHeight: 24, color: colors.ink, marginTop: 16 },
     section: { marginTop: 24 },
     heading: { fontFamily: 'SchibstedGrotesk_800ExtraBold', fontSize: 19, letterSpacing: -0.4, color: colors.ink, marginBottom: 8 },
-    paragraph: { fontSize: 15, lineHeight: 22, color: colors.inkBody, marginBottom: 8 },
+    paragraph: { fontSize: 16, lineHeight: 24, color: colors.inkBody, marginBottom: 8 },
     bulletRow: { flexDirection: 'row', gap: 10, marginBottom: 8, paddingRight: 4 },
-    bulletDot: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: colors.inkSoft, marginTop: 9 },
-    bulletText: { flex: 1, fontSize: 15, lineHeight: 22, color: colors.inkBody },
+    bulletDot: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: colors.inkSoft, marginTop: 10 },
+    bulletText: { flex: 1, fontSize: 16, lineHeight: 24, color: colors.inkBody },
   });
 }

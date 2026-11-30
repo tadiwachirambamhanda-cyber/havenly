@@ -1,9 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { View, StyleSheet, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
-import { Text, TextInput } from '@/components/Text';
+import { Text } from '@/components/Text';
 import { useNavigation } from '@react-navigation/native';
-import ScreenHeader from '@/components/ScreenHeader';
-import AnimatedPressable from '@/components/AnimatedPressable';
+import { FieldLabel, FormBar, FormHeader, PasswordField } from '@/components/FormParts';
 import { Notice, PrimaryButton } from '@/components/housing/parts';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/AuthContext';
@@ -14,6 +13,9 @@ import { PASSWORD_HINT, passwordProblem } from '@/lib/passwordRules';
 import { spacing } from '@/theme/tokens';
 import type { ColorTokens } from '@/theme/tokens';
 
+// The rule in words, under the field (the same line the sign-in sheet shows when creating an account).
+const RULE_LINE = 'At least 8 characters, with a capital letter, a small letter and a number.';
+
 export default function ChangePasswordScreen() {
   const navigation = useNavigation();
   const { isGuest } = useAuth();
@@ -23,18 +25,25 @@ export default function ChangePasswordScreen() {
 
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
-  const [show, setShow] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const save = async () => {
     setError(null);
+    // Demo mode never changes a password (the button is off; this also covers Done on the keyboard).
+    if (isGuest) return;
     const problem = passwordProblem(password);
     if (problem) return setError(problem);
     if (password !== confirm) return setError('The two passwords do not match.');
     setSaving(true);
-    const { error: updateError } = await supabase.auth.updateUser({ password });
-    setSaving(false);
+    let updateError: { message?: string } | null = null;
+    try {
+      ({ error: updateError } = await supabase.auth.updateUser({ password }));
+    } catch (e) {
+      updateError = { message: e instanceof Error ? e.message : '' };
+    } finally {
+      setSaving(false);
+    }
     if (updateError) {
       const msg = updateError.message ?? '';
       if (/same|different/i.test(msg)) return setError('Choose a password you have not used for this account before.');
@@ -47,60 +56,46 @@ export default function ChangePasswordScreen() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <View style={styles.container}>
-        <ScreenHeader title="Change password" />
-        <ScrollView contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingTop: 8, paddingBottom: 40, gap: 16 }} keyboardShouldPersistTaps="handled">
-          {isGuest ? <Notice kind="note">Demo mode shows this screen only. Make an account to change a password.</Notice> : null}
+    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <FormHeader title="Change password" onCancel={() => navigation.goBack()} />
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {isGuest ? <Notice kind="note">Demo mode shows this screen only. Make an account to change a password.</Notice> : null}
 
-          <View>
-            <View style={styles.labelRow}>
-              <Text style={styles.label}>New password</Text>
-              <AnimatedPressable onPress={() => setShow((v) => !v)} accessibilityRole="button" accessibilityLabel={show ? 'Hide passwords' : 'Show passwords'}>
-                <Text style={styles.show}>{show ? 'Hide' : 'Show'}</Text>
-              </AnimatedPressable>
-            </View>
-            <TextInput
-              style={styles.field}
-              placeholder={PASSWORD_HINT}
-              placeholderTextColor={colors.inkSoft}
-              secureTextEntry={!show}
-              autoCapitalize="none"
-              autoCorrect={false}
-              textContentType="newPassword"
-              autoComplete="new-password"
-              value={password}
-              onChangeText={setPassword}
-              accessibilityLabel="New password"
-              maxLength={72}
-            />
-          </View>
+        <View>
+          <FieldLabel>New password</FieldLabel>
+          <PasswordField
+            placeholder={PASSWORD_HINT}
+            textContentType="newPassword"
+            autoComplete="new-password"
+            value={password}
+            onChangeText={setPassword}
+            accessibilityLabel="New password"
+            maxLength={72}
+          />
+          <Text style={styles.rule}>{RULE_LINE}</Text>
+        </View>
 
-          <View>
-            <Text style={styles.label}>Repeat the new password</Text>
-            <TextInput
-              style={styles.field}
-              placeholder="Type it again"
-              placeholderTextColor={colors.inkSoft}
-              secureTextEntry={!show}
-              autoCapitalize="none"
-              autoCorrect={false}
-              textContentType="newPassword"
-              autoComplete="new-password"
-              value={confirm}
-              onChangeText={setConfirm}
-              onSubmitEditing={save}
-              returnKeyType="done"
-              accessibilityLabel="Repeat the new password"
-              maxLength={72}
-            />
-          </View>
+        <View>
+          <FieldLabel>Repeat the new password</FieldLabel>
+          <PasswordField
+            placeholder="Type it again"
+            textContentType="newPassword"
+            autoComplete="new-password"
+            value={confirm}
+            onChangeText={setConfirm}
+            onSubmitEditing={save}
+            returnKeyType="done"
+            accessibilityLabel="Repeat the new password"
+            toggleName="repeated password"
+            maxLength={72}
+          />
+        </View>
+      </ScrollView>
 
-          {error ? <Notice>{error}</Notice> : null}
-
-          <PrimaryButton label="Change password" onPress={save} loading={saving} disabled={isGuest || !password || !confirm} />
-        </ScrollView>
-      </View>
+      <FormBar>
+        {error ? <Notice style={{ marginBottom: 10 }}>{error}</Notice> : null}
+        <PrimaryButton label="Change password" onPress={save} loading={saving} disabled={isGuest || !password || !confirm} />
+      </FormBar>
     </KeyboardAvoidingView>
   );
 }
@@ -108,9 +103,7 @@ export default function ChangePasswordScreen() {
 function createStyles(colors: ColorTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.sand },
-    labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
-    label: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 13, textTransform: 'uppercase', letterSpacing: 0.6, color: colors.inkSoft, marginBottom: 6 },
-    show: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 14, color: colors.coral, minHeight: 32 },
-    field: { height: 54, borderRadius: 16, borderWidth: 1, borderColor: colors.fieldLine, backgroundColor: colors.white, paddingHorizontal: 14, fontSize: 16, color: colors.ink },
+    content: { paddingHorizontal: spacing.lg, paddingTop: 8, paddingBottom: 32, gap: 18, width: '100%', maxWidth: 680, alignSelf: 'center' },
+    rule: { fontSize: 13, lineHeight: 18, color: colors.inkMuted, marginTop: 6 },
   });
 }

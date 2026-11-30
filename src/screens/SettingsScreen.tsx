@@ -10,7 +10,6 @@ import { useAuth } from '@/lib/AuthContext';
 import { useTheme } from '@/lib/ThemeContext';
 import type { ThemeMode } from '@/lib/ThemeContext';
 import { haptics } from '@/lib/haptics';
-import { spacing } from '@/theme/tokens';
 import type { ColorTokens } from '@/theme/tokens';
 import type { RootStackParamList } from '@/navigation/RootNavigator';
 
@@ -30,9 +29,9 @@ export default function SettingsScreen() {
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   const row = (label: string, onPress: () => void, first: boolean) => (
-    <AnimatedPressable key={label} style={[styles.row, !first && styles.rowDivider]} onPress={onPress} accessibilityRole="button">
+    <AnimatedPressable key={label} style={[styles.row, !first && styles.rowDivider]} onPress={onPress} dimTo={0.55} scaleTo={1} accessibilityRole="button" accessibilityLabel={label}>
       <Text style={styles.rowText}>{label}</Text>
-      <Icon name="chevron-right" size={14} color={colors.inkSoft} />
+      <Icon name="chevron-right" size={16} color={colors.inkSoft} />
     </AnimatedPressable>
   );
 
@@ -40,22 +39,25 @@ export default function SettingsScreen() {
     <View style={styles.container}>
       <ScreenHeader title="Settings" />
 
-      <ScrollView contentContainerStyle={{ paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       <Text style={[styles.sectionLabel, { marginTop: 8 }]}>Appearance</Text>
-      <View style={styles.segmentRow}>
-        {MODE_OPTIONS.map((opt) => {
+      {/* A choice of one: radio rows with a check on the chosen one (no pill segment; design/handoff "Buttons"). */}
+      <View style={styles.card} accessibilityRole="radiogroup" accessibilityLabel="Appearance">
+        {MODE_OPTIONS.map((opt, i) => {
           const isSelected = mode === opt.key;
           return (
             <AnimatedPressable
               key={opt.key}
-              style={[styles.segment, isSelected && styles.segmentActive]}
+              style={[styles.row, i > 0 && styles.rowDivider]}
+              dimTo={0.55} scaleTo={1}
               onPress={() => { haptics.tap(); setMode(opt.key); }}
               accessibilityRole="radio"
               accessibilityState={{ checked: isSelected }}
               accessibilityLabel={`${opt.label} appearance`}
             >
-              <Icon name={opt.icon} size={14} color={isSelected ? colors.sand : colors.inkSoft} />
-              <Text style={[styles.segmentText, isSelected && styles.segmentTextActive]}>{opt.label}</Text>
+              <Icon name={opt.icon} size={18} color={isSelected ? colors.ink : colors.inkSoft} />
+              <Text style={[styles.rowText, !isSelected && styles.rowTextOff]}>{opt.label}</Text>
+              {isSelected ? <Icon name="check" size={18} color={colors.coral} /> : <View style={{ width: 18 }} />}
             </AnimatedPressable>
           );
         })}
@@ -110,18 +112,12 @@ function createStyles(colors: ColorTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.sand },
     ...rowCardStyles(colors),
-    segmentRow: {
-      flexDirection: 'row', gap: 6, marginHorizontal: spacing.lg, backgroundColor: colors.white,
-      borderWidth: 1, borderColor: colors.line, borderRadius: 100, padding: 4,
-    },
-    segment: {
-      flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-      minHeight: 40, borderRadius: 100,
-    },
-    segmentActive: { backgroundColor: colors.ink },
-    segmentText: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 14, color: colors.inkSoft },
-    segmentTextActive: { color: colors.sand },
+    // ListRow's look (Profile and Community): 54 px rows, Hanken 700 15 px labels.
+    row: { ...rowCardStyles(colors).row, minHeight: 54, gap: 12 },
+    rowText: { ...rowCardStyles(colors).rowText, fontFamily: 'HankenGrotesk_700Bold' },
+    rowTextOff: { fontFamily: 'HankenGrotesk_600SemiBold', color: colors.inkSoft },
     emailLabel: { fontSize: 14, color: colors.inkSoft },
+    content: { paddingBottom: 40, width: '100%', maxWidth: 680, alignSelf: 'center' },
     emailValue: { flex: 1, fontSize: 14, color: colors.ink, textAlign: 'right' },
   });
 }

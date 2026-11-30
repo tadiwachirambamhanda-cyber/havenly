@@ -1,9 +1,10 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, StyleSheet, ScrollView, type ScrollViewInstance, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { View, StyleSheet, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
 import { Text, TextInput } from '@/components/Text';
 import AnimatedPressable from '@/components/AnimatedPressable';
 import { useNavigation } from '@react-navigation/native';
-import ScreenHeader from '@/components/ScreenHeader';
+import { FieldLabel, FormBar, FormHeader, formFieldStyles } from '@/components/FormParts';
+import ChoiceSheet, { type Choice } from '@/components/housing/ChoiceSheet';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import InitialsAvatar from '@/components/InitialsAvatar';
@@ -14,15 +15,23 @@ import { useTheme } from '@/lib/ThemeContext';
 import { useToast } from '@/lib/ToastContext';
 import { haptics } from '@/lib/haptics';
 import { useConfirmDiscard } from '@/lib/useConfirmDiscard';
-import { radius, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 import type { ColorTokens } from '@/theme/tokens';
 import UniversityPickerModal from '@/components/UniversityPickerModal';
-import { Notice, PrimaryButton } from '@/components/housing/parts';
+import { Notice, PrimaryButton, TextButton } from '@/components/housing/parts';
 import { upcomingMonths, formatMonth } from '@/lib/housing';
 import { saveOwnRow } from '@/lib/ownRow';
 import { HOUSEMATE_PREF_OPTIONS, parseBudget, type HousematePref } from '@/lib/profilePrefs';
 import { KIND_OPTIONS, type KindChoice } from '@/lib/firstOpen';
 import { saveAccountKind, useAccountKind } from '@/lib/firstOpenStore';
+
+// A bio is a line or two on the profile and the housemate card.
+const BIO_MAX = 300;
+// The "Not set" choice in each sheet: the same as tapping a chosen chip again used to do.
+const NONE = '__none';
+const GENDER_OPTIONS = [{ key: 'female', label: 'Woman' }, { key: 'male', label: 'Man' }] as const;
+
+type Picker = 'moveIn' | 'kind' | 'gender' | 'housemates';
 
 export default function EditProfileScreen() {
   const navigation = useNavigation();
@@ -30,6 +39,7 @@ export default function EditProfileScreen() {
   const { colors } = useTheme();
   const { showToast } = useToast();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const field = useMemo(() => formFieldStyles(colors), [colors]);
 
   const [displayName, setDisplayName] = useState(profile?.display_name ?? '');
   const [username, setUsername] = useState(profile?.username ?? '');
@@ -50,9 +60,7 @@ export default function EditProfileScreen() {
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [universityPickerVisible, setUniversityPickerVisible] = useState(false);
-  const scrollRef = useRef<ScrollViewInstance>(null);
-  // The error is shown at the top of the form; bring it into view (Save can be tapped from the bottom).
-  useEffect(() => { if (error) scrollRef.current?.scrollTo({ y: 0, animated: true }); }, [error]);
+  const [picker, setPicker] = useState<Picker | null>(null);
 
   const allowLeave = useConfirmDiscard(!saved && (
     displayName !== (profile?.display_name ?? '')
@@ -146,153 +154,193 @@ export default function EditProfileScreen() {
     }
   };
 
+  // The choices behind each row of the "looking for" card: the same options the chips offered, plus "Not set".
+  const none = (label = 'Not set'): Choice => ({ key: NONE, label });
+  const pickers: Record<Picker, { title: string; choices: Choice[]; selected: string; choose: (key: string | null) => void }> = {
+    moveIn: {
+      title: 'Move in from',
+      choices: [...months.map((m) => ({ key: m, label: formatMonth(m) })), none()],
+      selected: moveIn ?? NONE,
+      choose: setMoveIn,
+    },
+    kind: {
+      title: 'Kind of place',
+      choices: [...KIND_OPTIONS.map((o) => ({ key: o.key, label: o.label })), none()],
+      selected: kind ?? NONE,
+      choose: (key) => setKindPick(key as KindChoice | null),
+    },
+    gender: {
+      title: 'My gender',
+      choices: [...GENDER_OPTIONS.map((o) => ({ key: o.key, label: o.label })), none('Prefer not to say')],
+      selected: gender ?? NONE,
+      choose: (key) => setGender(key as 'female' | 'male' | null),
+    },
+    housemates: {
+      title: 'I would live with',
+      choices: [...HOUSEMATE_PREF_OPTIONS.map((o) => ({ key: o.key, label: o.label })), none()],
+      selected: housemates ?? NONE,
+      choose: (key) => setHousemates(key as HousematePref | null),
+    },
+  };
+  const rows: { key: Picker; label: string; value: string | null }[] = [
+    { key: 'moveIn', label: 'Move in from', value: moveIn ? formatMonth(moveIn) : null },
+    { key: 'kind', label: 'Kind of place', value: KIND_OPTIONS.find((o) => o.key === kind)?.label ?? null },
+    { key: 'gender', label: 'My gender', value: GENDER_OPTIONS.find((o) => o.key === gender)?.label ?? null },
+    { key: 'housemates', label: 'I would live with', value: HOUSEMATE_PREF_OPTIONS.find((o) => o.key === housemates)?.label ?? null },
+  ];
+  const sheet = picker ? pickers[picker] : null;
+
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-    <ScrollView ref={scrollRef} style={styles.container} contentContainerStyle={{ paddingBottom: 60 }}>
-      <ScreenHeader
-        title="Edit profile"
-        right={(
-          <AnimatedPressable style={styles.saveTop} onPress={save} disabled={saving} accessibilityRole="button" accessibilityState={{ disabled: saving, busy: saving }} accessibilityLabel="Save profile">
-            {saving ? <ActivityIndicator color={colors.coral} /> : <Text style={styles.saveBtn}>Save</Text>}
+    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <FormHeader title="Edit profile" onCancel={() => navigation.goBack()} />
+
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <View style={styles.photo}>
+          <AnimatedPressable onPress={pickAvatar} accessibilityRole="button" accessibilityLabel="Change profile photo">
+            {avatarUri ? (
+              <Image source={{ uri: avatarUri }} style={styles.avatar} transition={200} accessible={false} />
+            ) : (
+              <InitialsAvatar name={displayName} style={styles.avatar} />
+            )}
+            <View style={styles.avatarEditBadge}>
+              <Icon name="camera" size={13} color="white" />
+            </View>
           </AnimatedPressable>
-        )}
-      />
-
-      {error ? <Notice style={{ marginHorizontal: spacing.lg, marginBottom: 8 }}>{error}</Notice> : null}
-
-      <AnimatedPressable style={styles.avatarWrap} onPress={pickAvatar} accessibilityRole="button" accessibilityLabel="Change profile photo">
-        {avatarUri ? (
-          <Image source={{ uri: avatarUri }} style={styles.avatar} transition={200} />
-        ) : (
-          <InitialsAvatar name={displayName} style={styles.avatar} />
-        )}
-        <View style={styles.avatarEditBadge}>
-          <Icon name="camera" size={11} color="white" />
+          <TextButton label="Change photo" onPress={pickAvatar} style={{ alignSelf: 'center' }} accessibilityLabel="Change profile photo" />
         </View>
-      </AnimatedPressable>
 
-      <Text style={styles.label}>Display name</Text>
-      <TextInput style={styles.input} value={displayName} onChangeText={setDisplayName} placeholder="Your name" placeholderTextColor={colors.inkSoft} />
+        <View style={styles.group}>
+          <FieldLabel>Display name</FieldLabel>
+          <TextInput style={[field.field, field.input]} value={displayName} onChangeText={setDisplayName} placeholder="Your name" placeholderTextColor={colors.inkSoft} accessibilityLabel="Display name" />
+        </View>
 
-      <Text style={styles.label}>Username</Text>
-      <TextInput style={styles.input} value={username} onChangeText={setUsername} autoCapitalize="none" placeholder="username" placeholderTextColor={colors.inkSoft} />
+        <View style={styles.group}>
+          <FieldLabel>Username</FieldLabel>
+          <TextInput style={[field.field, field.input]} value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} placeholder="username" placeholderTextColor={colors.inkSoft} accessibilityLabel="Username" />
+        </View>
 
-      <Text style={styles.label}>Bio</Text>
-      <TextInput style={[styles.input, styles.bioInput]} value={bio} onChangeText={setBio} multiline placeholder="Tell people a bit about you" placeholderTextColor={colors.inkSoft} />
+        <View style={styles.group}>
+          <FieldLabel right={<Text style={styles.count} accessibilityLabel={`${bio.length} of ${BIO_MAX} characters`}>{bio.length} / {BIO_MAX}</Text>}>Bio</FieldLabel>
+          <TextInput
+            style={[field.field, field.input, styles.bioInput]}
+            value={bio}
+            onChangeText={setBio}
+            multiline
+            maxLength={BIO_MAX}
+            placeholder="Tell people a bit about you"
+            placeholderTextColor={colors.inkSoft}
+            accessibilityLabel="Bio"
+          />
+        </View>
 
-      <Text style={styles.label}>University</Text>
-      <AnimatedPressable style={styles.input} onPress={() => setUniversityPickerVisible(true)} accessibilityRole="button" accessibilityLabel={`University, ${university || 'not set'}`} accessibilityHint="Opens the list of universities">
-        <Text style={university ? styles.universityValue : styles.universityPlaceholder}>
-          {university || 'Select your university'}
-        </Text>
-      </AnimatedPressable>
-      <UniversityPickerModal
-        visible={universityPickerVisible}
-        selected={university || null}
-        onClose={() => setUniversityPickerVisible(false)}
-        onSelect={(name) => setUniversity(name ?? '')}
-      />
+        <View style={styles.group}>
+          <FieldLabel>University</FieldLabel>
+          <AnimatedPressable
+            style={[field.field, styles.pickerField]}
+            onPress={() => setUniversityPickerVisible(true)}
+            dimTo={0.55} scaleTo={1}
+            accessibilityRole="button"
+            accessibilityLabel={`University, ${university || 'not set'}`}
+            accessibilityHint="Opens the list of universities"
+          >
+            <Text style={university ? styles.universityValue : styles.universityPlaceholder} numberOfLines={1}>
+              {university || 'Select your university'}
+            </Text>
+            <Icon name="chevron-right" size={14} color={colors.fieldLine} />
+          </AnimatedPressable>
+        </View>
+        <UniversityPickerModal
+          visible={universityPickerVisible}
+          selected={university || null}
+          onClose={() => setUniversityPickerVisible(false)}
+          onSelect={(name) => setUniversity(name ?? '')}
+        />
 
-      <Text style={styles.section}>What I’m looking for</Text>
-      <Text style={styles.sectionHint}>Optional. Saved here so your enquiries start filled in.</Text>
+        <Text style={styles.sectionLabel}>What I’m looking for</Text>
+        <Text style={styles.sectionHint}>Optional. Saved here so your enquiries start filled in.</Text>
 
-      <Text style={styles.label}>Monthly budget (AED)</Text>
-      <TextInput
-        style={styles.input}
-        value={budgetText}
-        onChangeText={setBudgetText}
-        keyboardType="number-pad"
-        placeholder="For example 3000"
-        placeholderTextColor={colors.inkSoft}
-        accessibilityLabel="Monthly budget in AED"
-        maxLength={9}
-      />
-
-      <Text style={styles.label}>Move in from</Text>
-      <View style={styles.chipGrid}>
-        {months.map((m) => {
-          const on = moveIn === m;
-          return (
-            <AnimatedPressable key={m} style={[styles.chip, on && styles.chipOn]} onPress={() => { haptics.tap(); setMoveIn(on ? null : m); }} accessibilityRole="button" accessibilityState={{ selected: on }}>
-              <Text style={[styles.chipText, on && styles.chipTextOn]}>{formatMonth(m)}</Text>
+        <View style={styles.card}>
+          <View style={styles.row}>
+            <Text style={styles.rowLabel}>Monthly budget (AED)</Text>
+            <TextInput
+              style={styles.rowInput}
+              value={budgetText}
+              onChangeText={setBudgetText}
+              keyboardType="number-pad"
+              placeholder="Add"
+              placeholderTextColor={colors.coral}
+              accessibilityLabel="Monthly budget in AED"
+              maxLength={9}
+            />
+          </View>
+          {rows.map((row) => (
+            <AnimatedPressable
+              key={row.key}
+              onPress={() => setPicker(row.key)}
+              dimTo={0.55} scaleTo={1}
+              accessibilityRole="button"
+              accessibilityLabel={`${row.label}, ${row.value ?? 'not set'}`}
+              accessibilityHint="Opens the choices"
+              style={[styles.row, styles.rowDivider]}
+            >
+              <Text style={styles.rowLabel}>{row.label}</Text>
+              <Text style={[styles.rowValue, row.value == null && styles.rowValueEmpty]} numberOfLines={1}>{row.value ?? 'Choose'}</Text>
+              <Icon name="chevron-right" size={14} color={colors.fieldLine} />
             </AnimatedPressable>
-          );
-        })}
-      </View>
+          ))}
+        </View>
+        <Text style={styles.sectionHint}>Kind of place is kept on this phone only. Housing starts with it.</Text>
+        <Text style={styles.sectionHint}>Your gender is used to match housemate preferences and, if you switch on new-place alerts, to include women-only or men-only places. It is shown on your housemate card, if you make one, and nowhere else.</Text>
+      </ScrollView>
 
-      <Text style={styles.label}>Kind of place</Text>
-      <View style={styles.chipGrid}>
-        {KIND_OPTIONS.map((o) => {
-          const on = kind === o.key;
-          return (
-            <AnimatedPressable key={o.key} style={[styles.chip, on && styles.chipOn]} onPress={() => { haptics.tap(); setKindPick(on ? null : o.key); }} accessibilityRole="button" accessibilityState={{ selected: on }}>
-              <Text style={[styles.chipText, on && styles.chipTextOn]}>{o.label}</Text>
-            </AnimatedPressable>
-          );
-        })}
-      </View>
-      <Text style={styles.sectionHint}>Kept on this phone only. Housing starts with it.</Text>
-
-      <Text style={styles.label}>My gender (optional)</Text>
-      <View style={styles.chipGrid}>
-        {([{ key: 'female', label: 'Woman' }, { key: 'male', label: 'Man' }] as const).map((o) => {
-          const on = gender === o.key;
-          return (
-            <AnimatedPressable key={o.key} style={[styles.chip, on && styles.chipOn]} onPress={() => { haptics.tap(); setGender(on ? null : o.key); }} accessibilityRole="button" accessibilityState={{ selected: on }}>
-              <Text style={[styles.chipText, on && styles.chipTextOn]}>{o.label}</Text>
-            </AnimatedPressable>
-          );
-        })}
-      </View>
-      <Text style={styles.sectionHint}>Used to match housemate preferences and, if you switch on new-place alerts, to include women-only or men-only places. It is shown on your housemate card, if you make one, and nowhere else.</Text>
-
-      <Text style={styles.label}>I would live with</Text>
-      <View style={styles.chipGrid}>
-        {HOUSEMATE_PREF_OPTIONS.map((o) => {
-          const on = housemates === o.key;
-          return (
-            <AnimatedPressable key={o.key} style={[styles.chip, on && styles.chipOn]} onPress={() => { haptics.tap(); setHousemates(on ? null : o.key); }} accessibilityRole="button" accessibilityState={{ selected: on }}>
-              <Text style={[styles.chipText, on && styles.chipTextOn]}>{o.label}</Text>
-            </AnimatedPressable>
-          );
-        })}
-      </View>
-
-      <View style={{ paddingHorizontal: spacing.lg, marginTop: 28 }}>
+      <FormBar>
+        {error ? <Notice style={{ marginBottom: 10 }}>{error}</Notice> : null}
         <PrimaryButton label="Save" onPress={save} loading={saving} />
-      </View>
-    </ScrollView>
+      </FormBar>
+
+      <ChoiceSheet
+        visible={sheet != null}
+        title={sheet?.title ?? ''}
+        choices={sheet?.choices ?? []}
+        selectedKey={sheet?.selected ?? null}
+        onChoose={(key) => { haptics.tap(); sheet?.choose(key === NONE ? null : key); }}
+        onClose={() => setPicker(null)}
+      />
     </KeyboardAvoidingView>
   );
 }
 
 function createStyles(colors: ColorTokens) {
   return StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.sand },
-  saveTop: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
-  saveBtn: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 16, color: colors.coral },
-  avatarWrap: { alignSelf: 'flex-start', marginTop: 8, marginLeft: spacing.lg, marginBottom: 20 },
-  avatar: { width: 76, height: 76, borderRadius: 38, borderWidth: 4, borderColor: colors.sand },
-  avatarEditBadge: {
-    position: 'absolute', bottom: 0, right: 0, width: 24, height: 24, borderRadius: 12,
-    backgroundColor: 'rgba(0,0,0,0.55)', borderWidth: 2, borderColor: colors.sand, alignItems: 'center', justifyContent: 'center',
-  },
-  label: {
-    fontFamily: 'HankenGrotesk_700Bold', fontSize: 13, textTransform: 'uppercase', letterSpacing: 0.6, color: colors.inkSoft, paddingHorizontal: spacing.lg, marginTop: 16, marginBottom: 6,
-  },
-  input: {
-    marginHorizontal: spacing.lg, minHeight: 54, justifyContent: 'center', backgroundColor: colors.white, borderWidth: 1, borderColor: colors.fieldLine,
-    borderRadius: 16, paddingHorizontal: 14, paddingVertical: 14, fontSize: 16, color: colors.ink,
-  },
-  bioInput: { minHeight: 96, textAlignVertical: 'top' },
-  universityValue: { fontSize: 16, color: colors.ink },
-  universityPlaceholder: { fontSize: 16, color: colors.inkSoft },
-  section: { fontFamily: 'SchibstedGrotesk_800ExtraBold', fontSize: 19, letterSpacing: -0.4, color: colors.ink, paddingHorizontal: spacing.lg, marginTop: 28 },
-  sectionHint: { fontSize: 13, color: colors.inkSoft, paddingHorizontal: spacing.lg, marginTop: 4 },
-  chipGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: spacing.lg },
-  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.fieldLine, backgroundColor: colors.white },
-  chipOn: { backgroundColor: colors.coralFill, borderColor: colors.coralFill },
-  chipText: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 14, color: colors.ink },
-  chipTextOn: { color: '#FFFFFF' },
+    container: { flex: 1, backgroundColor: colors.sand },
+    content: { paddingHorizontal: spacing.lg, paddingBottom: 32, width: '100%', maxWidth: 680, alignSelf: 'center' },
+    photo: { alignItems: 'center', gap: 2, marginTop: 8, marginBottom: 8 },
+    avatar: { width: 88, height: 88, borderRadius: 44 },
+    avatarEditBadge: {
+      position: 'absolute', bottom: 0, right: 0, width: 28, height: 28, borderRadius: 14,
+      backgroundColor: 'rgba(0,0,0,0.55)', borderWidth: 2, borderColor: colors.sand, alignItems: 'center', justifyContent: 'center',
+    },
+    group: { marginTop: 16 },
+    count: { fontSize: 13, color: colors.inkSoft },
+    bioInput: { minHeight: 96, paddingTop: 14, paddingBottom: 14, textAlignVertical: 'top' },
+    pickerField: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14 },
+    universityValue: { flex: 1, fontSize: 16, color: colors.ink },
+    universityPlaceholder: { flex: 1, fontSize: 16, color: colors.inkSoft },
+    sectionLabel: {
+      fontFamily: 'HankenGrotesk_700Bold', fontSize: 13, textTransform: 'uppercase', letterSpacing: 0.6, color: colors.inkSoft, marginTop: 28,
+    },
+    sectionHint: { fontSize: 13, lineHeight: 18, color: colors.inkSoft, marginTop: 6 },
+    card: {
+      marginTop: 12, marginBottom: 4, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line,
+      borderRadius: 20, paddingHorizontal: 14,
+    },
+    row: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 },
+    rowDivider: { borderTopWidth: 1, borderTopColor: colors.line },
+    rowLabel: { flex: 1, fontSize: 14, color: colors.inkSoft },
+    rowValue: { flexShrink: 1, maxWidth: '60%', fontFamily: 'HankenGrotesk_700Bold', fontSize: 14, color: colors.ink, textAlign: 'right' },
+    rowValueEmpty: { color: colors.coral },
+    rowInput: {
+      width: 96, minHeight: 44, fontFamily: 'HankenGrotesk_700Bold', fontSize: 14, color: colors.ink, textAlign: 'right', outlineStyle: 'none',
+    } as never,
   });
 }
