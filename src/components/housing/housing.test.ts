@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Residence } from '../../types';
 import {
   EMPTY_FILTERS, billsLine, eachPersonLine, filterAndSort, moreFiltersCount, morePillLabel, moveInRows, monthlyAedOf, pickCommute, preferCommute, priceInfo,
-  pricePillLabel, splitPanel, whoPillLabel,
+  pricePillLabel, splitEachText, splitPanel, whoPillLabel,
 } from './listingModel';
 import { clearPendingReturn, setPendingReturn, takePendingReturn } from './pendingReturn';
 
@@ -140,13 +140,21 @@ describe('rent split panel (F16)', () => {
 
   it('the handoff numbers: 3 people, then 2', () => {
     expect(splitPanel(home(), 3)).toEqual({
-      people: 3, peopleLabel: '3 people', each: 'About AED 3,150 to 3,233 each a month',
+      people: 3, peopleLabel: '3 people', each: 'About AED 3,150 to 3,233 each a month', eachMin: 3150, eachMax: 3233, isRange: true,
       note: 'Each pays rent plus their share of bills. Deposit AED 1,500 each.',
     });
     const two = splitPanel(home(), 2)!;
     expect(two.each).toBe('About AED 4,725 to 4,850 each a month');
     expect(two.note).toContain('Deposit AED 2,250 each.');
     expect(splitPanel(home(), 1)!.peopleLabel).toBe('1 person');
+  });
+
+  it('the rolling amount formats exactly like the panel line at its final value', () => {
+    const two = splitPanel(home(), 2)!;
+    expect(splitEachText(two.eachMin, two.eachMax, two.isRange)).toBe(two.each);
+    const inc = splitPanel(home({ bills_included: true }), 3)!;
+    expect(inc).toMatchObject({ eachMin: 3000, eachMax: 3000, isRange: false });
+    expect(splitEachText(inc.eachMin, inc.eachMax, inc.isRange)).toBe(inc.each);
   });
 
   it('bills included, unknown bills, no deposit, uneven deposit', () => {

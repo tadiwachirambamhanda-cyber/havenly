@@ -20,6 +20,7 @@ import { haptics } from '@/lib/haptics';
 import { shouldOfferSavedTip } from '@/lib/tips';
 import { claimTip, dismissTip, useTipOnOpen, useTipVisible } from '@/lib/tipsStore';
 import OneTimeTip from '@/components/OneTimeTip';
+import RollingAed from '@/components/RollingAed';
 import { useRequireAccount } from '@/lib/requireAccount';
 import { useFirstOpen } from '@/lib/firstOpenStore';
 import { openInMaps } from '@/lib/maps';
@@ -40,7 +41,7 @@ import {
   CARD_RADIUS, Notice, SecondaryButton, PrimaryButton, StateBlock, TagLine, TextButton,
 } from '@/components/housing/parts';
 import {
-  barPriceNote, billsLine, commuteText, heroTags, housematesLine, isDeal, isWholeHome, listingFacts, moveInRows, priceInfo, splitPanel,
+  barPriceNote, billsLine, commuteText, heroTags, housematesLine, isDeal, isWholeHome, listingFacts, moveInRows, priceInfo, splitEachText, splitPanel,
 } from '@/components/housing/listingModel';
 import type { ColorTokens } from '@/theme/tokens';
 import type { EnquiryStatus, Residence } from '@/types';
@@ -477,7 +478,12 @@ export default function ResidenceDetailScreen() {
                     {stepper(1)}
                   </View>
                 </View>
-                <Text style={styles.splitEach}>{split.each}</Text>
+                {/* Rolls from the old amount to the new one when the number of people changes. */}
+                <RollingAed
+                  style={styles.splitEach}
+                  values={[split.eachMin, split.eachMax]}
+                  format={([min, max]) => splitEachText(min, max, split.isRange)}
+                />
                 <Text style={styles.splitNote}>{split.note}</Text>
               </View>
             ) : null}

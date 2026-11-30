@@ -303,8 +303,17 @@ export interface SplitPanel {
   peopleLabel: string;
   // "About AED 3,150 to 3,233 each a month"
   each: string;
+  // The amounts behind `each`, so the panel can roll from the old split to the new one.
+  eachMin: number;
+  eachMax: number;
+  isRange: boolean;
   // "Each pays rent plus their share of bills. Deposit AED 1,500 each."
   note: string;
+}
+
+// "About AED 3,150 to 3,233 each a month", or "AED 3,000 each a month" when bills are known.
+export function splitEachText(min: number, max: number, isRange: boolean): string {
+  return `${isRange ? 'About ' : ''}${formatAedRange(min, max)} each a month`;
 }
 
 export function splitPanel(r: Residence, people: number): SplitPanel | null {
@@ -313,7 +322,6 @@ export function splitPanel(r: Residence, people: number): SplitPanel | null {
   if (rent == null) return null;
   const s = splitRent({ rentAed: rent, depositAed: r.deposit_aed, feesAed: r.move_in_fee_aed, bills: billsInputOf(r), people });
   if (!s) return null;
-  const range = formatAedRange(s.monthlyEachMin, s.monthlyEachMax);
   const billsPart = s.bills.kind === 'included'
     ? 'Bills are included in the rent.'
     : s.bills.kind === 'range'
@@ -325,7 +333,10 @@ export function splitPanel(r: Residence, people: number): SplitPanel | null {
   return {
     people,
     peopleLabel: people === 1 ? '1 person' : `${people} people`,
-    each: `${s.isRange ? 'About ' : ''}${range} each a month`,
+    each: splitEachText(s.monthlyEachMin, s.monthlyEachMax, s.isRange),
+    eachMin: s.monthlyEachMin,
+    eachMax: s.monthlyEachMax,
+    isRange: s.isRange,
     note: `${billsPart}${depositPart}`,
   };
 }
