@@ -66,7 +66,7 @@ function styles(colors: ColorTokens) {
   return StyleSheet.create({
     row: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1, borderTopColor: colors.line, paddingVertical: 6 },
     badge: { width: 28, height: 28, borderRadius: 9, backgroundColor: colors.coralSoft, alignItems: 'center', justifyContent: 'center' },
-    badgeText: { fontFamily: BOLD, fontSize: 11, color: colors.coral },
+    badgeText: { fontFamily: BOLD, fontSize: 12, lineHeight: 16, color: colors.coral },
     label: { flex: 1, fontFamily: BOLD, fontSize: 15, color: colors.ink },
     quiet: { fontFamily: 'HankenGrotesk_600SemiBold' },
     danger: { color: colors.errorText },

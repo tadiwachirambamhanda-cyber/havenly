@@ -126,7 +126,7 @@ function createStyles(colors: ColorTokens) {
   },
   pillItem: { flex: 1, height: 52, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   tabContent: { alignItems: 'center', gap: 2 },
-  tabLabel: { fontSize: 10, fontWeight: '700', letterSpacing: 0.1 },
+  tabLabel: { fontSize: 12, lineHeight: 15, fontWeight: '700', letterSpacing: 0 },
   // A berry dot ringed in the pill's own colour, so it reads on both the light and dark pill.
   unreadDot: {
     position: 'absolute', top: 6, right: '24%', width: 9, height: 9, borderRadius: 4.5,

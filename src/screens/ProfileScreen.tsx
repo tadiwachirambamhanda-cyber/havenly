@@ -303,7 +303,7 @@ function createStyles(colors: ColorTokens) {
     name: { fontFamily: TITLE_FONT, fontSize: 21, lineHeight: 25, letterSpacing: -0.4, color: '#FFFFFF' },
     uni: { fontFamily: 'HankenGrotesk_600SemiBold', fontSize: 13, lineHeight: 18, color: '#FFFFFF', opacity: 0.85, marginTop: 2 },
     lookingFor: { borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.25)', paddingTop: 12, minHeight: 44, gap: 3 },
-    lookingLabel: { fontFamily: BOLD, fontSize: 11, letterSpacing: 0.6, color: '#FFFFFF', opacity: 0.8 },
+    lookingLabel: { fontFamily: BOLD, fontSize: 12, lineHeight: 16, letterSpacing: 0.6, color: '#FFFFFF', opacity: 0.8 },
     lookingText: { fontFamily: BOLD, fontSize: 14, lineHeight: 20, color: '#FFFFFF' },
     bio: { fontSize: 14, lineHeight: 20, color: colors.inkBody, paddingHorizontal: GUTTER, marginTop: 16 },
     groupsBody: { borderTopWidth: 1, borderTopColor: colors.line, paddingVertical: 12, paddingLeft: 32, gap: 10 },
