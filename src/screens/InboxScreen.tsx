@@ -1,14 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, StyleSheet, SectionList, RefreshControl } from 'react-native';
+import { View, StyleSheet, ScrollView, RefreshControl } from 'react-native';
 import { Text, TextInput } from '@/components/Text';
 import AnimatedPressable from '@/components/AnimatedPressable';
-import Animated from 'react-native-reanimated';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Image } from 'expo-image';
 import InitialsAvatar from '@/components/InitialsAvatar';
 import Icon from '@/components/Icon';
-import ScreenHeader, { CARD_RADIUS_V2 } from '@/components/ScreenHeader';
+import ScreenHeader from '@/components/ScreenHeader';
+import { Content } from '@/components/community/ui';
+import { RowCard, RowCardLabel, RowCardSkeleton } from '@/components/messages/RowCard';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/AuthContext';
 import { useTheme } from '@/lib/ThemeContext';
@@ -16,7 +17,6 @@ import { useToast } from '@/lib/ToastContext';
 import { spacing } from '@/theme/tokens';
 import type { ColorTokens } from '@/theme/tokens';
 import EmptyState from '@/components/EmptyState';
-import PersonRowSkeleton from '@/components/PersonRowSkeleton';
 import SwipeToAction from '@/components/SwipeToAction';
 import { hideConversation } from '@/lib/conversations';
 import { haptics } from '@/lib/haptics';
@@ -160,9 +160,55 @@ export default function InboxScreen() {
     }
   };
 
+  const nameOf = (item: Row) => (item.is_group ? groupDisplayName(item, item.members) : item.otherUser?.display_name ?? 'Havenly user');
+  const previewOf = (item: Row) => (item.status === 'pending' && item.initiator_id === myId ? 'Request sent' : item.last_message ?? 'Say hi');
+
+  const renderRow = (item: Row, index: number) => {
+    const name = nameOf(item);
+    const preview = previewOf(item);
+    const time = item.last_message_at ? timeAgo(item.last_message_at) : null;
+    return (
+      <View key={item.id} style={index > 0 ? styles.divider : undefined}>
+        <SwipeToAction actionLabel="Delete" onAction={() => handleDelete(item)}>
+          <AnimatedPressable
+            style={styles.row}
+            onPress={() => openChat(item)}
+            dimTo={0.55}
+            scaleTo={0.99}
+            accessibilityRole="button"
+            accessibilityLabel={[name, preview, time, item.unread ? 'unread' : null].filter(Boolean).join(', ')}
+          >
+            {item.is_group ? (
+              item.icon_url ? (
+                <Image source={{ uri: item.icon_url }} style={styles.avatar} transition={200} />
+              ) : (
+                <View style={[styles.avatar, styles.groupAvatar]}>
+                  <Icon name="users" size={20} color={colors.coral} />
+                </View>
+              )
+            ) : item.otherUser?.avatar_url ? (
+              <Image source={{ uri: item.otherUser.avatar_url }} style={styles.avatar} transition={200} />
+            ) : (
+              <InitialsAvatar name={item.otherUser?.display_name} style={styles.avatar} />
+            )}
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={styles.name} numberOfLines={1}>{name}</Text>
+              <Text style={[styles.preview, item.unread && styles.previewUnread]} numberOfLines={1}>{preview}</Text>
+            </View>
+            <View style={styles.meta}>
+              {time ? <Text style={styles.time}>{time}</Text> : null}
+              {item.unread ? <View style={styles.unreadDot} /> : null}
+            </View>
+          </AnimatedPressable>
+        </SwipeToAction>
+      </View>
+    );
+  };
+
   return (
     <View style={styles.container}>
       <ScreenHeader title="Messages" />
+      <Content style={{ flex: 1 }}>
       <View style={styles.searchBar}>
         <Icon name="search" size={18} color={colors.inkSoft} />
         <TextInput
@@ -171,62 +217,36 @@ export default function InboxScreen() {
           placeholderTextColor={colors.inkSoft}
           value={query}
           onChangeText={setQuery}
+          accessibilityLabel="Search messages"
         />
         {trimmed.length > 0 && (
-          <AnimatedPressable style={styles.clearBtn} onPress={() => setQuery('')} accessibilityLabel="Clear search">
+          <AnimatedPressable style={styles.clearBtn} onPress={() => setQuery('')} accessibilityRole="button" accessibilityLabel="Clear search">
             <Icon name="x" size={14} color={colors.inkSoft} />
           </AnimatedPressable>
         )}
       </View>
       {!loaded ? (
-        <PersonRowSkeleton count={7} />
+        <View style={{ paddingHorizontal: 20 }} accessibilityLabel="Loading messages"><RowCardSkeleton count={6} avatar={48} minHeight={72} /></View>
       ) : requests.length === 0 && messages.length === 0 ? (
         <EmptyState
           icon={trimmed ? 'search' : 'mail'}
           text={trimmed ? `No conversations matching "${query.trim()}"` : 'No conversations yet.'}
         />
       ) : (
-      <SectionList
-        sections={sections}
-        keyExtractor={(item) => item.id}
+      <ScrollView
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.coral} />}
-        renderSectionHeader={({ section }) => (
-          sections.length > 1 ? <Text style={styles.sectionLabel}>{section.title}</Text> : null
-        )}
-        renderItem={({ item, index }) => (
-          <Animated.View>
-          <SwipeToAction actionLabel="Delete" onAction={() => handleDelete(item)}>
-          <AnimatedPressable style={styles.row} onPress={() => openChat(item)}>
-            <View>
-              {item.is_group ? (
-                item.icon_url ? (
-                  <Image source={{ uri: item.icon_url }} style={styles.avatar} transition={200} />
-                ) : (
-                  <View style={[styles.avatar, styles.groupAvatar]}>
-                    <Icon name="users" size={20} color={colors.coral} />
-                  </View>
-                )
-              ) : item.otherUser?.avatar_url ? (
-                <Image source={{ uri: item.otherUser.avatar_url }} style={styles.avatar} transition={200} />
-              ) : (
-                <InitialsAvatar name={item.otherUser?.display_name} style={styles.avatar} />
-              )}
-              {item.unread && <View style={styles.unreadDot} />}
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.name}>{item.is_group ? groupDisplayName(item, item.members) : item.otherUser?.display_name ?? 'Havenly user'}</Text>
-              <Text style={[styles.preview, item.unread && styles.previewUnread]} numberOfLines={1}>
-                {item.status === 'pending' && item.initiator_id === myId ? 'Request sent' : item.last_message ?? 'Say hi'}
-              </Text>
-            </View>
-            {item.last_message_at && <Text style={styles.time}>{timeAgo(item.last_message_at)}</Text>}
-          </AnimatedPressable>
-          </SwipeToAction>
-          </Animated.View>
-        )}
-      />
+        keyboardShouldPersistTaps="handled"
+      >
+        {sections.filter((section) => section.data.length).map((section) => (
+          <View key={section.title}>
+            {sections.length > 1 ? <RowCardLabel>{section.title}</RowCardLabel> : <View style={{ height: 12 }} />}
+            <RowCard>{section.data.map(renderRow)}</RowCard>
+          </View>
+        ))}
+      </ScrollView>
       )}
+      </Content>
     </View>
   );
 }
@@ -238,22 +258,21 @@ function createStyles(colors: ColorTokens) {
   searchBar: {
     flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: spacing.lg, marginBottom: 6,
     paddingHorizontal: 16, minHeight: 52, backgroundColor: colors.white, borderWidth: 1,
-    borderColor: colors.fieldLine, borderRadius: 26,
+    borderColor: colors.fieldLine, borderRadius: 14,
   },
-  searchInput: { flex: 1, fontSize: 16, color: colors.ink, paddingVertical: 12 },
+  searchInput: { flex: 1, minWidth: 0, fontSize: 16, color: colors.ink, paddingVertical: 12 },
   clearBtn: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  sectionLabel: {
-    fontFamily: 'HankenGrotesk_700Bold', fontSize: 13, textTransform: 'uppercase', letterSpacing: 0.6, color: colors.inkSoft, paddingTop: 18, paddingBottom: 10,
-  },
+  divider: { borderTopWidth: 1, borderTopColor: colors.line },
   row: {
-    flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 8,
-    backgroundColor: colors.white, borderRadius: CARD_RADIUS_V2, borderWidth: 1, borderColor: colors.line,
+    flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, paddingHorizontal: 16, paddingVertical: 12,
+    backgroundColor: colors.white,
   },
   avatar: { width: 48, height: 48, borderRadius: 24 },
-  unreadDot: { position: 'absolute', top: -2, right: -2, width: 12, height: 12, borderRadius: 6, backgroundColor: colors.coralFill, borderWidth: 2, borderColor: colors.white },
   name: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 15, color: colors.ink },
   preview: { fontSize: 14, color: colors.inkSoft, marginTop: 2 },
-  previewUnread: { color: colors.ink, fontFamily: 'HankenGrotesk_600SemiBold' },
+  previewUnread: { color: colors.ink, fontFamily: 'HankenGrotesk_700Bold' },
+  meta: { alignItems: 'flex-end', gap: 6, minWidth: 44 },
   time: { fontSize: 12, color: colors.inkSoft },
+  unreadDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.coralFill },
   });
 }

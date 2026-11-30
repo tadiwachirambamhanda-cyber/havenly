@@ -1,24 +1,23 @@
 import { HOUSING_NOTIFICATION_TYPES } from '@/lib/notificationTypes';
-import { alertMessage } from '@/lib/alerts';
 import React, { useCallback, useMemo, useState } from 'react';
-import { View, StyleSheet, FlatList, RefreshControl } from 'react-native';
+import { View, StyleSheet, ScrollView, RefreshControl } from 'react-native';
 import { Text } from '@/components/Text';
 import AnimatedPressable from '@/components/AnimatedPressable';
-import ScreenHeader, { CARD_RADIUS_V2 } from '@/components/ScreenHeader';
-import Animated from 'react-native-reanimated';
+import ScreenHeader from '@/components/ScreenHeader';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Image } from 'expo-image';
-import InitialsAvatar from '@/components/InitialsAvatar';
 import Icon, { type IconName } from '@/components/Icon';
+import { ArrowDownIcon } from '@/components/housing/arrowDownIcon';
+import { Content } from '@/components/community/ui';
+import { RowCard, RowCardLabel, RowCardSkeleton } from '@/components/messages/RowCard';
+import { groupNotifications, notificationParts, notificationTone, partsText, type NotificationTone } from '@/components/messages/notificationModel';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/AuthContext';
 import { useTheme } from '@/lib/ThemeContext';
 import type { ColorTokens } from '@/theme/tokens';
 import EmptyState from '@/components/EmptyState';
-import PersonRowSkeleton from '@/components/PersonRowSkeleton';
 import { timeAgo } from '@/utils/timeAgo';
-import type { EnquiryStatus, Notification } from '@/types';
+import type { Notification } from '@/types';
 import type { RootStackParamList } from '@/navigation/RootNavigator';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
@@ -38,29 +37,9 @@ const ICON_BY_TYPE: Record<Notification['type'], IconName> = {
   price_drop: 'tag',
 };
 
-// From Havenly itself, not a person: shown with the Havenly mark.
-const isFromHavenly = (n: Notification) => n.type === 'enquiry_status' || n.type === 'new_place' || n.type === 'price_drop';
-
-const STATUS_MESSAGE: Partial<Record<EnquiryStatus, string>> = {
-  contacted: 'is getting in touch with you',
-  viewing_booked: 'booked your viewing',
-  signed: 'confirmed your room. Time to plan the move.',
-};
-
-function messageFor(n: Row): string {
-  if (n.type === 'new_place' || n.type === 'price_drop') return alertMessage({ ...n, type: n.type });
-  const name = n.actor?.display_name ?? 'Someone';
-  if (n.type === 'follow') return `${name} started following you`;
-  if (n.type === 'like') return `${name} liked your post`;
-  if (n.type === 'comment') return `${name} commented on your post`;
-  const residence = n.enquiry?.residence?.name ?? 'a residence';
-  if (n.type === 'enquiry_new') {
-    return `${name} sent a ${n.enquiry?.kind === 'viewing' ? 'viewing request' : 'question'} for ${residence}`;
-  }
-  if (n.type === 'enquiry_status') {
-    return `${residence} ${(n.enquiry_status && STATUS_MESSAGE[n.enquiry_status]) ?? 'updated your enquiry'}`;
-  }
-  return `${name} pinged you${n.place_title ? ` from ${n.place_title}` : ''}`;
+function toneColors(tone: NotificationTone, colors: ColorTokens): { bg: string; fg: string } {
+  if (tone === 'priceDrop' || tone === 'community') return { bg: colors.mintBg, fg: colors.mintText };
+  return { bg: colors.coralSoft, fg: colors.coral };
 }
 
 export default function NotificationsScreen() {
@@ -97,7 +76,7 @@ export default function NotificationsScreen() {
     setLoaded(true);
 
     // Snapshot each row's real is_read state into local state above before
-    // this, so unread rows still render highlighted for this viewing —
+    // this, so unread rows still show under "NEW" for this viewing —
     // marking them read here only affects the badge and the *next* visit.
     const unreadIds = notifs.filter((n) => !n.is_read).map((n) => n.id);
     if (unreadIds.length) {
@@ -124,49 +103,60 @@ export default function NotificationsScreen() {
     }
   };
 
+  const groups = groupNotifications(rows);
+
+  const renderRow = (item: Row, index: number) => {
+    const parts = notificationParts(item);
+    const time = timeAgo(item.created_at);
+    const tone = toneColors(notificationTone(item.type), colors);
+    return (
+      <AnimatedPressable
+        key={item.id}
+        style={[styles.row, index > 0 && styles.divider]}
+        onPress={() => openNotification(item)}
+        dimTo={0.55}
+        scaleTo={0.99}
+        accessibilityRole="button"
+        accessibilityLabel={`${partsText(parts)}, ${time}${item.is_read ? '' : ', new'}`}
+      >
+        <View style={[styles.iconCircle, { backgroundColor: tone.bg }]}>
+          {item.type === 'price_drop'
+            ? <ArrowDownIcon size={18} color={tone.fg} weight="bold" />
+            : <Icon name={ICON_BY_TYPE[item.type]} size={18} color={tone.fg} />}
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={styles.message} numberOfLines={3}>
+            {parts.map((p, i) => (p.bold ? <Text key={i} style={styles.bold}>{p.text}</Text> : p.text))}
+          </Text>
+          <Text style={styles.time}>{time}</Text>
+        </View>
+        {item.is_read ? null : <View style={styles.dot} />}
+      </AnimatedPressable>
+    );
+  };
+
   return (
     <View style={styles.container}>
       <ScreenHeader title="Notifications" />
-
-      <FlatList
-        data={rows}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, gap: 8, flexGrow: 1 }}
+      <ScrollView
+        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, flexGrow: 1 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.coral} />}
-        ListEmptyComponent={!loaded ? <PersonRowSkeleton count={8} /> : failed ? (
-          <EmptyState icon="alert-circle" text="We could not load your notifications. Your connection may have dropped." action={{ label: 'Try again', onPress: () => { setLoaded(false); load(); } }} />
-        ) : (
-          <EmptyState icon="bell" text="No notifications yet. We will let you know here when an enquiry moves on, or when a place matching your alerts is listed or drops its price." />
-        )}
-        renderItem={({ item, index }) => (
-          <Animated.View>
-          <AnimatedPressable
-            style={[styles.row, !item.is_read && styles.rowUnread]}
-            onPress={() => openNotification(item)}
-          >
-            <View style={styles.iconChip}>
-              <Icon name={ICON_BY_TYPE[item.type]} size={15} color={colors.coral} />
+      >
+        <Content style={{ flexGrow: 1 }}>
+          {!loaded ? (
+            <View accessibilityLabel="Loading notifications"><RowCardSkeleton count={6} /></View>
+          ) : rows.length === 0 ? (failed ? (
+            <EmptyState icon="alert-circle" text="We could not load your notifications. Your connection may have dropped." action={{ label: 'Try again', onPress: () => { setLoaded(false); load(); } }} />
+          ) : (
+            <EmptyState icon="bell" text="No notifications yet. We will let you know here when an enquiry moves on, or when a place matching your alerts is listed or drops its price." />
+          )) : groups.map((group) => (
+            <View key={group.title}>
+              <RowCardLabel>{group.title}</RowCardLabel>
+              <RowCard>{group.data.map(renderRow)}</RowCard>
             </View>
-            {isFromHavenly(item) ? (
-              <View style={[styles.avatar, styles.brandAvatar]}>
-                <Text style={styles.brandMark}>h</Text>
-              </View>
-            ) : item.actor?.avatar_url ? (
-              <Image source={{ uri: item.actor.avatar_url }} style={styles.avatar} transition={200} />
-            ) : (
-              <InitialsAvatar name={item.actor?.display_name} style={styles.avatar} />
-            )}
-            <View style={{ flex: 1 }}>
-              <Text style={styles.message}>{messageFor(item)}</Text>
-              <Text style={styles.time}>{timeAgo(item.created_at)}</Text>
-            </View>
-            {item.post?.image_url && (
-              <Image source={{ uri: item.post.image_url }} style={styles.postThumb} contentFit="cover" transition={200} />
-            )}
-          </AnimatedPressable>
-          </Animated.View>
-        )}
-      />
+          ))}
+        </Content>
+      </ScrollView>
     </View>
   );
 }
@@ -174,20 +164,12 @@ export default function NotificationsScreen() {
 function createStyles(colors: ColorTokens) {
   return StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.sand },
-  row: {
-    flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 14, paddingVertical: 12,
-    backgroundColor: colors.white, borderRadius: CARD_RADIUS_V2, borderWidth: 1, borderColor: colors.line,
-  },
-  rowUnread: { backgroundColor: colors.coralSoft, borderColor: colors.coralSoft },
-  iconChip: {
-    width: 32, height: 32, borderRadius: 16, backgroundColor: colors.sand, borderWidth: 1, borderColor: colors.line,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  avatar: { width: 44, height: 44, borderRadius: 22 },
-  message: { fontSize: 15, color: colors.ink, lineHeight: 21 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 16, paddingVertical: 12 },
+  divider: { borderTopWidth: 1, borderTopColor: colors.line },
+  iconCircle: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  message: { fontSize: 15, lineHeight: 21, color: colors.ink },
+  bold: { fontFamily: 'HankenGrotesk_700Bold' },
   time: { fontSize: 13, color: colors.inkSoft, marginTop: 2 },
-  postThumb: { width: 44, height: 44, borderRadius: 12 },
-  brandAvatar: { backgroundColor: colors.coralFill, alignItems: 'center', justifyContent: 'center' },
-  brandMark: { fontFamily: 'SchibstedGrotesk_700Bold_Italic', fontSize: 20, color: 'white', marginTop: -2 },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.coralFill },
   });
 }
