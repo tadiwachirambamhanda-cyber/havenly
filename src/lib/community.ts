@@ -257,3 +257,49 @@ export function friendlyError(e: unknown, fallback: string): string {
   if (/violates|policy|permission|row-level|JWT|PGRST|syntax|column|relation/i.test(msg)) return fallback;
   return msg;
 }
+
+// ===== Community home (campus card, 2026-11-30) =====
+
+// The faces on a campus card or a community header: the latest people who posted there (we already have
+// them, so no extra database call). Distinct people, newest first, at most `max`.
+export function memberFaces(
+  posts: readonly { community_id: string | null; author_id: string; author?: { display_name: string | null } | null }[],
+  communityId: string,
+  max = 3,
+): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const p of posts) {
+    if (p.community_id !== communityId || seen.has(p.author_id)) continue;
+    const name = p.author?.display_name?.trim();
+    if (!name) continue;
+    seen.add(p.author_id);
+    out.push(name);
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+// "120 students · 8 new posts this week". A half that is unknown or 0 is left out; null when both are.
+export function campusStatsLine(memberCount: number | null | undefined, newPosts: number | null | undefined): string | null {
+  const parts: string[] = [];
+  if (memberCount && memberCount > 0) parts.push(memberCount === 1 ? '1 student' : `${memberCount.toLocaleString('en-US')} students`);
+  if (newPosts && newPosts > 0) parts.push(newPosts === 1 ? '1 new post this week' : `${newPosts} new posts this week`);
+  return parts.length ? parts.join(' · ') : null;
+}
+
+// The soft count on the Events row: "2 this week", else "3 coming up", else nothing.
+export function eventsCountLine(eventDates: readonly string[], now: number = Date.now()): string | null {
+  const week = now + 7 * 24 * 60 * 60 * 1000;
+  const upcoming = eventDates.map((d) => new Date(d).getTime()).filter((t) => t >= now);
+  const soon = upcoming.filter((t) => t <= week).length;
+  if (soon) return `${soon} this week`;
+  if (upcoming.length) return `${upcoming.length} coming up`;
+  return null;
+}
+
+// The soft count on the Perks row: "5 deals".
+export function perksCountLine(n: number): string | null {
+  if (n <= 0) return null;
+  return n === 1 ? '1 deal' : `${n} deals`;
+}
