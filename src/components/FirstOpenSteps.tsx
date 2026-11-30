@@ -19,6 +19,8 @@ interface Props {
   onFinish: (answers: FirstOpenAnswers) => void;
   // Back on the first step (only when the steps were opened to change answers).
   onExit?: () => void;
+  // What the back control says on the first step: "Close" when changing answers, "Back" to the welcome.
+  exitLabel?: string;
   // One line under the buttons: where the answers are kept.
   note: string;
   busy?: boolean;
@@ -32,8 +34,9 @@ const STEPS = [
   { key: 'kind', title: 'What kind of place?', sub: 'We start your search with it. One tap shows everything.' },
 ] as const;
 
-// The four first-open questions, one per step, each with Skip, a progress line and a back control.
-export default function FirstOpenSteps({ initial, onFinish, onExit, note, busy, error }: Props) {
+// The four first-open questions, one per step, each with Skip, a progress line and a back control
+// (design/handoff/WelcomePremium.dc.html, Option 1: big answer cards, Skip and Next in a bottom bar).
+export default function FirstOpenSteps({ initial, onFinish, onExit, exitLabel = 'Close', note, busy, error }: Props) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const insets = useSafeAreaInsets();
@@ -94,7 +97,7 @@ export default function FirstOpenSteps({ initial, onFinish, onExit, note, busy, 
         accessibilityLabel={label}
       >
         <Text style={[styles.optionText, on && styles.optionTextOn]}>{label}</Text>
-        {on ? <Icon name="check" size={18} color={colors.coral} /> : null}
+        {on ? <Icon name="check" size={18} color={colors.sand} /> : null}
       </AnimatedPressable>
     );
   };
@@ -142,14 +145,20 @@ export default function FirstOpenSteps({ initial, onFinish, onExit, note, busy, 
       <View style={styles.inner}>
         <View style={styles.top}>
           {showBack ? (
-            <AnimatedPressable style={styles.back} onPress={back} accessibilityRole="button" accessibilityLabel={step === 0 ? 'Close' : 'Back'} hitSlop={8}>
+            <AnimatedPressable style={styles.back} onPress={back} accessibilityRole="button" accessibilityLabel={step === 0 ? exitLabel : 'Back'} hitSlop={8}>
               <Icon name="arrow-left" size={18} color={colors.ink} />
             </AnimatedPressable>
-          ) : <View style={styles.backSpacer} />}
-          <Text style={styles.stepText} accessibilityLabel={`Step ${step + 1} of ${STEP_COUNT}`}>Step {step + 1} of {STEP_COUNT}</Text>
-        </View>
-        <View style={styles.bars} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          {STEPS.map((s, i) => <View key={s.key} style={[styles.bar, i <= step && styles.barOn]} />)}
+          ) : null}
+          {/* The progress line: reached steps in berry, the rest in the line colour. Screen readers hear "Step N of 4". */}
+          <View
+            style={styles.bars}
+            accessible
+            accessibilityRole="progressbar"
+            accessibilityLabel={`Step ${step + 1} of ${STEP_COUNT}`}
+            accessibilityValue={{ min: 1, max: STEP_COUNT, now: step + 1, text: `Step ${step + 1} of ${STEP_COUNT}` }}
+          >
+            {STEPS.map((s, i) => <View key={s.key} style={[styles.bar, i <= step && styles.barOn]} />)}
+          </View>
         </View>
 
         <Text style={styles.title} accessibilityRole="header">{info.title}</Text>
@@ -159,11 +168,17 @@ export default function FirstOpenSteps({ initial, onFinish, onExit, note, busy, 
 
         <View style={[styles.foot, { paddingBottom: insets.bottom + 12 }]}>
           {error ? <View style={{ marginBottom: 10 }}>{error}</View> : null}
-          <PrimaryButton label={step === STEP_COUNT - 1 ? 'Show my places' : 'Continue'} onPress={confirm} disabled={pick == null || busy} loading={busy} />
-          <View style={styles.footRow}>
+          <View style={styles.bar2}>
             <TextButton label="Skip" onPress={skip} disabled={busy} accessibilityLabel={`Skip this question, step ${step + 1} of ${STEP_COUNT}`} />
-            <Text style={styles.note}>{note}</Text>
+            <PrimaryButton
+              label={step === STEP_COUNT - 1 ? 'Show my places' : 'Next'}
+              onPress={confirm}
+              disabled={pick == null || busy}
+              loading={busy}
+              style={styles.next}
+            />
           </View>
+          <Text style={styles.note}>{note}</Text>
         </View>
       </View>
     </View>
@@ -174,31 +189,31 @@ function createStyles(colors: ColorTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.sand, alignItems: 'center' },
     inner: { flex: 1, width: '100%', maxWidth: 560, paddingHorizontal: 20 },
-    top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
+    top: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 44 },
     back: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
-    backSpacer: { width: 44, height: 44 },
-    stepText: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 13, color: colors.inkSoft, letterSpacing: 0.3 },
-    bars: { flexDirection: 'row', gap: 6, marginTop: 14 },
+    bars: { flex: 1, flexDirection: 'row', gap: 6, minHeight: 44, alignItems: 'center' },
     bar: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.line },
     barOn: { backgroundColor: colors.coralFill },
-    title: { fontFamily: 'SchibstedGrotesk_800ExtraBold', fontSize: 31, lineHeight: 35, letterSpacing: -0.8, color: colors.ink, marginTop: 28 },
-    sub: { fontSize: 16, lineHeight: 23, color: colors.inkSoft, marginTop: 8 },
+    title: { fontFamily: 'SchibstedGrotesk_800ExtraBold', fontSize: 24, lineHeight: 29, letterSpacing: -0.5, color: colors.ink, marginTop: 22 },
+    sub: { fontSize: 15, lineHeight: 21, color: colors.inkSoft, marginTop: 6 },
     search: {
       flexDirection: 'row', alignItems: 'center', gap: 10, height: 52, paddingHorizontal: 16, marginBottom: 12,
       borderRadius: FIELD_RADIUS, borderWidth: 1.5, borderColor: colors.fieldLine, backgroundColor: colors.white,
     },
     searchInput: { flex: 1, fontFamily: 'HankenGrotesk_500Medium', fontSize: 15, color: colors.ink, height: 50, outlineStyle: 'none' } as never,
     list: { gap: 10, paddingBottom: 12 },
+    // Answer cards: white with a hairline; the chosen one is filled ink with light text and a check.
     option: {
       minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingHorizontal: 16, paddingVertical: 12,
-      borderRadius: MAIN_RADIUS, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.white,
+      borderRadius: MAIN_RADIUS, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white,
     },
-    optionOn: { borderColor: colors.coralFill },
-    optionText: { flex: 1, fontFamily: 'HankenGrotesk_600SemiBold', fontSize: 16, color: colors.ink },
-    optionTextOn: { fontFamily: 'HankenGrotesk_700Bold' },
+    optionOn: { backgroundColor: colors.ink, borderColor: colors.ink },
+    optionText: { flex: 1, fontFamily: 'HankenGrotesk_700Bold', fontSize: 15, color: colors.ink },
+    optionTextOn: { color: colors.sand },
     none: { fontSize: 15, lineHeight: 21, color: colors.inkSoft, paddingVertical: 8 },
-    foot: { paddingTop: 12 },
-    footRow: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 4 },
-    note: { flex: 1, fontSize: 13, lineHeight: 18, color: colors.inkSoft, textAlign: 'right' },
+    foot: { paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.line, marginHorizontal: -20, paddingHorizontal: 20 },
+    bar2: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 },
+    next: { minWidth: 132 },
+    note: { fontSize: 13, lineHeight: 18, color: colors.inkSoft, marginTop: 6 },
   });
 }
