@@ -64,6 +64,6 @@ describe('barPriceNote', () => {
     expect(barPriceNote(make({ bills_included: true }))).toBe('per month · bills in');
     expect(barPriceNote(make({ bills_included: false }))).toBe('per month · bills extra');
     expect(barPriceNote(make())).toBe('per month');
-    expect(barPriceNote(make({ listing_type: 'home', bedrooms: 3, bills_included: true }))).toBe('a month, whole home · bills in');
+    expect(barPriceNote(make({ listing_type: 'home', bedrooms: 3, bills_included: true }))).toBe('a month for the home · bills in');
   });
 });

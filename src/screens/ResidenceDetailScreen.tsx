@@ -749,7 +749,7 @@ function createStyles(colors: ColorTokens) {
     enquiryStatusText: { flex: 1, fontSize: 14, fontFamily: 'HankenGrotesk_600SemiBold', color: colors.ink },
     barRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     barPrice: { flex: 1, minWidth: 0 },
-    barPriceValue: { fontFamily: 'SchibstedGrotesk_800ExtraBold', fontSize: 17, letterSpacing: -0.3, color: colors.ink, fontVariant: ['tabular-nums'] },
+    barPriceValue: { fontFamily: 'SchibstedGrotesk_800ExtraBold', fontSize: 17, letterSpacing: -0.3, color: colors.ink },
     barPriceNote: { fontSize: 12, lineHeight: 16, color: colors.inkSoft },
     barButton: { paddingHorizontal: 12 },
     ctaNote: { fontSize: 12, color: colors.inkMuted, textAlign: 'center', marginTop: 4 },

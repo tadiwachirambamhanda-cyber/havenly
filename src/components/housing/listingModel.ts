@@ -368,7 +368,7 @@ export function heroTags(r: Residence): string[] {
 
 // The short note under the price in the bottom bar: "per month · bills in".
 export function barPriceNote(r: Residence): string {
-  const per = isWholeHome(r) ? 'a month, whole home' : 'per month';
+  const per = isWholeHome(r) ? 'a month for the home' : 'per month';
   if (r.bills_included === true) return `${per} · bills in`;
   if (r.bills_included === false) return `${per} · bills extra`;
   return per;
