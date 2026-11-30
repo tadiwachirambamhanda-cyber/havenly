@@ -325,7 +325,14 @@ export function createFixtures(): FixtureTables {
     follows: [],
     post_likes: [],
     saved_posts: [],
-    saved_residences: [],
+    // Four saved sample places, newest save first, so Saved shows its shortlist. The Academic City room has the
+    // read price-drop alert below (1,700 to 1,500), so its card shows "AED 200 cheaper since you saved it".
+    saved_residences: [
+      { user_id: GUEST_USER_ID, residence_id: 'residence-2', created_at: daysAgo(3) },
+      { user_id: GUEST_USER_ID, residence_id: 'residence-1', created_at: daysAgo(4) },
+      { user_id: GUEST_USER_ID, residence_id: 'residence-4', created_at: daysAgo(5) },
+      { user_id: GUEST_USER_ID, residence_id: 'residence-5', created_at: daysAgo(6) },
+    ],
     conversations: empty(),
     conversation_reads: empty(),
     conversation_hidden_for: empty(),
