@@ -29,5 +29,33 @@ Reanimated 4.7 (already installed). No new dependency. Branch `feature/motion-mo
 6. `listingModel.splitPanel` gains the raw min/max so the panel can roll them.
 7. Checks, web hand check on port 8083 (normal and with reduced motion forced temporarily), Codex review, PR.
 
+## What changed during the build
+- Web: Reanimated maps `Easing.out(Easing.cubic)` to linear on web, so the stagger uses the same curve written
+  as `Easing.bezier(0.33, 1, 0.68, 1)` (never passes 1, no overshoot).
+- Web: an entering animation with a custom start (`withInitialValues`, the 8px rise) is pinned with
+  `position: absolute` by Reanimated's web cleanup about a second after it ends; the Notifications rows vanished
+  inside their clipped card. The web now gets the same stagger as a plain fade (built-in `FadeIn`); iOS and
+  Android keep the 8px rise.
+- The number roll's clock starts on its first drawn frame, not when the effect runs (right after a screen push
+  the first frame can be ~300ms later and the roll was over before it was seen).
+
+## Hand check (web, port 8083, demo)
+- Saved: cards stagger 0/50/100/150ms, 220ms each, ease-out bezier; "AED 200 cheaper" rolls 0 to 200 in ~300ms.
+  Coming back from a listing (which reloads the list, like pull-to-refresh) and changing the sort start no
+  animation.
+- My enquiries (1 card in the demo) and Notifications (2 rows, 0 and 50ms) fade in once; rows stay in place.
+- Listing (Sample Home, JLT): 2 to 3 people rolls "About AED 4,725 to 4,850" down to "3,150 to 3,233" in ~350ms,
+  only downward, ends exactly on the target; the screen-reader copy holds the final value from the first frame;
+  the panel keeps `aria-live="polite"`.
+- Enquiry sent (reached through a temporary, uncommitted shortcut, since reverted): badge 0-240ms, title, summary,
+  steps at 360/460/560ms, all done by ~800ms; buttons fully visible from the first frame.
+- Reduce Motion forced on (temporary, reverted): no animation starts on Saved, the split jumps, the Sent page is
+  fully there from the first frame, the Saved amount shows its final value.
+- Not checked on a device: iOS and Android (rise, roll and the label-only screen-reader path).
+
 ## Codex review
-(filled in after the review)
+Round 1 (codex-cli 0.166.0): VERDICT FINDINGS(1).
+1. MINOR, `HousingEnquirySentScreen.tsx` steps: steps are in the accessibility tree while still at opacity 0, so
+   a screen reader can reach a step before it is visible. **Dismissed**: the steps are real, final content and
+   are only faded for under 800ms; hiding them from screen readers until they appear would delay content behind
+   the animation, which the brief rules out. Screen-reader users lose nothing by reaching them early.
