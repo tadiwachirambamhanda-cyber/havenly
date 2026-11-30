@@ -154,7 +154,7 @@ function PostDetail({ postId }: { postId: string }) {
         <Content style={s.composerRow}>
           <TextInput
             value={draft} onChangeText={setDraft} placeholder="Write a comment" placeholderTextColor={colors.inkSoft}
-            multiline maxLength={COMMENT_MAX} style={s.input} accessibilityLabel="Write a comment" editable={!sending}
+            multiline numberOfLines={Platform.OS === 'web' ? 1 : undefined} maxLength={COMMENT_MAX} style={s.input} accessibilityLabel="Write a comment" editable={!sending}
           />
           <AnimatedPressable
             onPress={send} disabled={!canSend} accessibilityRole="button" accessibilityLabel="Send comment"

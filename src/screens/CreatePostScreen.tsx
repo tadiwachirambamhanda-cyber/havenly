@@ -217,13 +217,16 @@ export default function CreatePostScreen() {
                   accessibilityRole="button" accessibilityLabel={tagLabel ? `Tag an area or a listing, optional. Tagged ${tagLabel}` : 'Tag an area or a listing, optional. None'}
                   accessibilityHint="Opens the choices"
                 >
-                  <Text style={s.rowLabel}>Tag an area or a listing · optional</Text>
-                  {tagLabel ? (
-                    <View style={s.tagValue}>
-                      <Icon name="map-pin" size={14} color={colors.mintText} />
-                      <Text style={[s.rowValue, { color: colors.mintText }]} numberOfLines={1}>{tagLabel}</Text>
-                    </View>
-                  ) : <Text style={[s.rowValue, s.rowEmpty]}>Choose</Text>}
+                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                    <Text style={s.rowLabel}>Tag an area or a listing · optional</Text>
+                    {tagLabel ? (
+                      <View style={s.tagValue}>
+                        <Icon name="map-pin" size={14} color={colors.mintText} />
+                        <Text style={s.tagText} numberOfLines={2}>{tagLabel}</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                  {tagLabel ? null : <Text style={[s.rowValue, s.rowEmpty, { flex: 0 }]}>Choose</Text>}
                   <Icon name="chevron-right" size={14} color={colors.fieldLine} />
                 </AnimatedPressable>
               </View>
@@ -262,9 +265,10 @@ function styles(colors: ColorTokens) {
     card: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: 20, paddingHorizontal: 14 },
     row: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
     rowLabel: { flexShrink: 1, fontSize: 14, color: colors.inkSoft },
-    rowValue: { flexShrink: 1, fontFamily: BOLD, fontSize: 14, color: colors.ink, textAlign: 'right' },
+    rowValue: { flex: 1, fontFamily: BOLD, fontSize: 14, color: colors.ink, textAlign: 'right' },
     rowEmpty: { color: colors.coral },
-    tagValue: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4, minWidth: 0 },
+    tagValue: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+    tagText: { flexShrink: 1, fontFamily: BOLD, fontSize: 15, color: colors.mintText },
     input: { minHeight: 150, fontSize: 16, lineHeight: 23, color: colors.ink, textAlignVertical: 'top', borderRadius: 16, borderWidth: 1, borderColor: colors.fieldLine, backgroundColor: colors.white, padding: 14 },
     count: { fontSize: 12, color: colors.inkSoft, textAlign: 'right' },
     labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
