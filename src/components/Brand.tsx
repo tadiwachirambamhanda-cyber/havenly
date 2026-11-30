@@ -1,4 +1,5 @@
 import React from 'react';
+import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Text } from '@/components/Text';
 import { useTheme } from '@/lib/ThemeContext';
@@ -10,17 +11,20 @@ import { useTheme } from '@/lib/ThemeContext';
 // follows (248:348 of the 440-unit design grid). Defaults to the primary colour.
 export function RoofH({ size = 48, color }: { size?: number; color?: string }) {
   const { colors } = useTheme();
+  // The hiding props sit on a View: on the web, Svg would pass them to the DOM as unknown attributes.
   return (
-    <Svg width={(size * 248) / 348} height={size} viewBox="100 52 248 348" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Path
-        d="M140 92V360M140 246L224 166L308 246V360"
-        fill="none"
-        stroke={color ?? colors.coral}
-        strokeWidth={62}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </Svg>
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden>
+      <Svg width={(size * 248) / 348} height={size} viewBox="100 52 248 348">
+        <Path
+          d="M140 92V360M140 246L224 166L308 246V360"
+          fill="none"
+          stroke={color ?? colors.coral}
+          strokeWidth={62}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </Svg>
+    </View>
   );
 }
 
