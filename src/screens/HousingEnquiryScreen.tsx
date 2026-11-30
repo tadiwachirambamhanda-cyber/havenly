@@ -2,6 +2,8 @@ import { usableMoveIn } from '@/lib/profilePrefs';
 import { groupErrorMessage } from '@/lib/groupEnquiry';
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, StyleSheet, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+import { Image } from 'expo-image';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, TextInput } from '@/components/Text';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -12,7 +14,11 @@ import { haptics } from '@/lib/haptics';
 import { useConfirmDiscard } from '@/lib/useConfirmDiscard';
 import { formatAed, formatMonth, PERIOD_LABEL, upcomingMonths } from '@/lib/housing';
 import AnimatedPressable from '@/components/AnimatedPressable';
+import Icon from '@/components/Icon';
+import PhotoPlaceholder from '@/components/PhotoPlaceholder';
 import { FilterRow, FilterTab, Notice, PrimaryButton } from '@/components/housing/parts';
+import ChoiceSheet, { type Choice } from '@/components/housing/ChoiceSheet';
+import { barPriceNote, priceInfo } from '@/components/housing/listingModel';
 import { spacing } from '@/theme/tokens';
 import type { ColorTokens } from '@/theme/tokens';
 import type { EnquiryKind, Residence } from '@/types';
@@ -23,6 +29,9 @@ type Route = RouteProp<RootStackParamList, 'HousingEnquiry'>;
 const DURATIONS = [3, 6, 10, 12];
 const VIEWING_TIMES = ['Weekday mornings', 'Weekday evenings', 'Weekends', 'Any time'];
 const PHONE_RE = /^\+?[\d\s()-]{8,20}$/;
+const ANY_ROOM = 'any';
+
+type Picker = 'room' | 'moveIn' | 'duration' | 'viewing';
 
 export default function HousingEnquiryScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -31,6 +40,7 @@ export default function HousingEnquiryScreen() {
   const { session, profile } = useAuth();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const insets = useSafeAreaInsets();
   const myId = session?.user.id;
   const months = useMemo(() => upcomingMonths(9), []);
 
@@ -54,6 +64,7 @@ export default function HousingEnquiryScreen() {
   const [error, setError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [groupSize, setGroupSize] = useState<number | null>(null);
+  const [picker, setPicker] = useState<Picker | null>(null);
 
   useEffect(() => {
     supabase.from('residences').select('*, room_types(*)').eq('id', residenceId).maybeSingle()
@@ -127,27 +138,84 @@ export default function HousingEnquiryScreen() {
     navigation.replace('HousingEnquirySent', { residenceName: residence?.name ?? 'the residence', kind, moveIn, groupSize: groupId ? groupSize ?? undefined : undefined });
   };
 
-  const chip = (key: string, label: string, selected: boolean, onPress: () => void) => (
-    <FilterTab key={key} label={label} selected={selected} check onPress={() => { haptics.tap(); onPress(); }} />
-  );
+  // The choices behind each row of the card: the same options the form has always offered.
+  const pickers: Record<Picker, { title: string; choices: Choice[]; selected: string | null; choose: (key: string) => void }> = {
+    room: {
+      title: 'Room',
+      choices: [
+        { key: ANY_ROOM, label: 'Not sure yet' },
+        ...availableRooms.map((r) => ({ key: r.id, label: `${r.name} · ${formatAed(r.price_aed)}/${PERIOD_LABEL[r.billing_period]}` })),
+      ],
+      selected: roomTypeId ?? ANY_ROOM,
+      choose: (key) => setRoomTypeId(key === ANY_ROOM ? null : key),
+    },
+    moveIn: {
+      title: 'Moving in',
+      choices: months.map((m) => ({ key: m, label: formatMonth(m) })),
+      selected: moveIn,
+      choose: setMoveIn,
+    },
+    duration: {
+      title: 'Staying for',
+      choices: DURATIONS.map((d) => ({ key: String(d), label: `${d} months` })),
+      selected: String(duration),
+      choose: (key) => setDuration(Number(key)),
+    },
+    viewing: {
+      title: 'Free for a viewing',
+      choices: VIEWING_TIMES.map((t) => ({ key: t, label: t })),
+      selected: viewingTime,
+      choose: setViewingTime,
+    },
+  };
+
+  const chosenRoom = availableRooms.find((r) => r.id === roomTypeId);
+  const rows: { key: Picker; label: string; value: string | null }[] = [
+    ...(availableRooms.length > 0 ? [{ key: 'room' as const, label: 'Room', value: chosenRoom?.name ?? 'Not sure yet' }] : []),
+    { key: 'moveIn', label: 'Moving in', value: formatMonth(moveIn) },
+    { key: 'duration', label: 'Staying for', value: `${duration} months` },
+    ...(kind === 'viewing' ? [{ key: 'viewing' as const, label: 'Free for a viewing', value: viewingTime }] : []),
+  ];
+
+  const photo = residence?.photo_urls?.[0];
+  const price = residence ? priceInfo(residence).now : null;
+  const priceLine = residence ? (price != null ? `${formatAed(price)} ${barPriceNote(residence)}` : 'Price on request') : null;
+  const sheet = picker ? pickers[picker] : null;
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
-        <View style={styles.header}>
-          <AnimatedPressable onPress={() => navigation.goBack()} dimTo={0.55} accessibilityRole="button" accessibilityLabel="Cancel"><Text style={styles.headerBtn}>Cancel</Text></AnimatedPressable>
-          <Text style={styles.headerTitle} numberOfLines={1}>{residence?.name ?? 'Enquiry'}</Text>
-          <View style={{ width: 50 }} />
+    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+        <AnimatedPressable onPress={() => navigation.goBack()} dimTo={0.55} style={styles.headerSide} accessibilityRole="button" accessibilityLabel="Cancel">
+          <Text style={styles.headerBtn}>Cancel</Text>
+        </AnimatedPressable>
+        <Text style={styles.headerTitle} numberOfLines={1} accessibilityRole="header">{kind === 'viewing' ? 'Book a viewing' : 'Ask a question'}</Text>
+        <View style={styles.headerSide} />
+      </View>
+
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+        <View style={styles.place} accessible accessibilityLabel={residence ? `${residence.name}. ${priceLine}` : 'Loading the place'}>
+          {photo ? (
+            <Image source={{ uri: photo }} style={styles.thumb} contentFit="cover" accessible={false} />
+          ) : (
+            <PhotoPlaceholder icon="home" style={styles.thumb} />
+          )}
+          <View style={{ flex: 1 }}>
+            <Text style={styles.placeName} numberOfLines={2}>{residence?.name ?? (loadError ? 'This place' : 'Loading…')}</Text>
+            {priceLine ? <Text style={styles.placePrice} numberOfLines={2}>{priceLine}</Text> : null}
+          </View>
         </View>
+
+        {loadError ? <Notice style={styles.noticeGap}>We could not load this place. You can still send your enquiry, or go back and try again.</Notice> : null}
+
         {groupId ? (
-          <View style={{ marginHorizontal: 16, marginBottom: 8 }}>
+          <View style={styles.noticeGap}>
             <Notice kind="note">
               {groupSize ? `Sending for your group of ${groupSize}.` : 'Sending for your group.'} The team will see every member’s name, university and phone number, and everyone in the group will follow this enquiry and can see what you write here, including your phone number.
             </Notice>
           </View>
         ) : null}
 
-        <FilterRow scroll={false} style={{ marginTop: spacing.sm }}>
+        <FilterRow scroll={false} style={{ marginTop: 14 }}>
           {(['viewing', 'question'] as EnquiryKind[]).map((k) => (
             <FilterTab
               key={k}
@@ -158,39 +226,23 @@ export default function HousingEnquiryScreen() {
           ))}
         </FilterRow>
 
-        {availableRooms.length > 0 && (
-          <>
-            <Text style={styles.sectionLabel}>Room</Text>
-            <View style={styles.chipGrid}>
-              {chip('any', 'Not sure yet', roomTypeId === null, () => setRoomTypeId(null))}
-              {availableRooms.map((r) => chip(
-                r.id,
-                `${r.name} · ${formatAed(r.price_aed)}/${PERIOD_LABEL[r.billing_period]}`,
-                roomTypeId === r.id,
-                () => setRoomTypeId(r.id),
-              ))}
-            </View>
-          </>
-        )}
-
-        <Text style={styles.sectionLabel}>Moving in</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-          {months.map((m) => chip(m, formatMonth(m), moveIn === m, () => setMoveIn(m)))}
-        </ScrollView>
-
-        <Text style={styles.sectionLabel}>Staying for</Text>
-        <View style={styles.chipGrid}>
-          {DURATIONS.map((d) => chip(String(d), `${d} months`, duration === d, () => setDuration(d)))}
+        <View style={styles.card}>
+          {rows.map((row, i) => (
+            <AnimatedPressable
+              key={row.key}
+              onPress={() => setPicker(row.key)}
+              dimTo={0.55} scaleTo={1}
+              accessibilityRole="button"
+              accessibilityLabel={`${row.label}, ${row.value ?? 'not chosen yet'}`}
+              accessibilityHint="Opens the choices"
+              style={[styles.row, i > 0 && styles.rowDivider]}
+            >
+              <Text style={styles.rowLabel}>{row.label}</Text>
+              <Text style={[styles.rowValue, row.value == null && styles.rowValueEmpty]} numberOfLines={1}>{row.value ?? 'Choose'}</Text>
+              <Icon name="chevron-right" size={14} color={colors.fieldLine} />
+            </AnimatedPressable>
+          ))}
         </View>
-
-        {kind === 'viewing' && (
-          <>
-            <Text style={styles.sectionLabel}>Free for a viewing</Text>
-            <View style={styles.chipGrid}>
-              {VIEWING_TIMES.map((t) => chip(t, t, viewingTime === t, () => setViewingTime(t)))}
-            </View>
-          </>
-        )}
 
         <Text style={styles.sectionLabel}>Phone or WhatsApp</Text>
         <TextInput
@@ -202,6 +254,7 @@ export default function HousingEnquiryScreen() {
           keyboardType="phone-pad"
           autoComplete="tel"
           maxLength={20}
+          accessibilityLabel="Phone or WhatsApp"
         />
 
         <Text style={styles.sectionLabel}>Budget per year (optional)</Text>
@@ -213,6 +266,7 @@ export default function HousingEnquiryScreen() {
           onChangeText={setBudget}
           keyboardType="number-pad"
           maxLength={9}
+          accessibilityLabel="Budget per year, optional"
         />
 
         <Text style={styles.sectionLabel}>{kind === 'question' ? 'Your question' : 'Anything else (optional)'}</Text>
@@ -224,22 +278,32 @@ export default function HousingEnquiryScreen() {
           onChangeText={setMessage}
           multiline
           maxLength={600}
+          accessibilityLabel={kind === 'question' ? 'Your question' : 'Anything else, optional'}
         />
 
         <Text style={styles.consent}>
           We’ll share your name, phone number and these details with {residence?.provider_name ?? 'the residence'} so they can contact you. Havenly is free for students.
         </Text>
+      </ScrollView>
 
-        {loadError ? <Notice style={styles.noticeGap}>We could not load this place. You can still send your enquiry, or go back and try again.</Notice> : null}
-        {error ? <Notice style={styles.noticeGap}>{error}</Notice> : null}
-
+      <View style={[styles.bar, { paddingBottom: insets.bottom + 12 }]}>
+        {error ? <Notice style={{ marginBottom: 10 }}>{error}</Notice> : null}
         <PrimaryButton
-          label={kind === 'viewing' ? 'Request viewing' : 'Send question'}
+          label={kind === 'viewing' ? 'Send viewing request' : 'Send question'}
           onPress={send}
           loading={sending}
-          style={{ marginHorizontal: spacing.lg, marginTop: spacing.lg }}
         />
-      </ScrollView>
+        <Text style={styles.barNote}>Havenly passes your name, phone and these details to the residence.</Text>
+      </View>
+
+      <ChoiceSheet
+        visible={sheet != null}
+        title={sheet?.title ?? ''}
+        choices={sheet?.choices ?? []}
+        selectedKey={sheet?.selected ?? null}
+        onChoose={(key) => { haptics.tap(); sheet?.choose(key); }}
+        onClose={() => setPicker(null)}
+      />
     </KeyboardAvoidingView>
   );
 }
@@ -248,16 +312,29 @@ function createStyles(colors: ColorTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.sand },
     header: {
-      flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12,
-      paddingHorizontal: spacing.lg, paddingTop: 60, paddingBottom: spacing.md,
+      flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8,
+      paddingHorizontal: spacing.lg, paddingBottom: 6,
     },
-    headerTitle: { flex: 1, textAlign: 'center', fontFamily: 'SchibstedGrotesk_600SemiBold', fontSize: 17, color: colors.ink },
-    headerBtn: { width: 60, fontSize: 15, fontWeight: '600', color: colors.ink, minHeight: 44, lineHeight: 44 },
+    headerSide: { width: 64, minHeight: 44, justifyContent: 'center' },
+    headerBtn: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 15, color: colors.coral },
+    headerTitle: { flex: 1, textAlign: 'center', fontFamily: 'HankenGrotesk_700Bold', fontSize: 16, color: colors.ink },
+    place: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: spacing.lg, paddingTop: 8 },
+    thumb: { width: 56, height: 56, borderRadius: 14 },
+    placeName: { fontFamily: 'SchibstedGrotesk_800ExtraBold', fontSize: 16, lineHeight: 21, letterSpacing: -0.2, color: colors.ink },
+    placePrice: { fontSize: 13, lineHeight: 18, color: colors.inkSoft, marginTop: 2 },
+    card: {
+      marginHorizontal: spacing.lg, marginTop: 16, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line,
+      borderRadius: 20, paddingHorizontal: 14,
+    },
+    row: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
+    rowDivider: { borderTopWidth: 1, borderTopColor: colors.line },
+    rowLabel: { flex: 1, fontSize: 14, color: colors.inkSoft },
+    rowValue: { flexShrink: 1, maxWidth: '60%', fontFamily: 'HankenGrotesk_700Bold', fontSize: 14, color: colors.ink, textAlign: 'right' },
+    rowValueEmpty: { color: colors.coral },
     sectionLabel: {
-      fontFamily: 'HankenGrotesk_700Bold', fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.8, color: colors.inkSoft, paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: 10,
+      fontFamily: 'HankenGrotesk_700Bold', fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.6, color: colors.inkSoft,
+      paddingHorizontal: spacing.lg, paddingTop: 20, paddingBottom: 8,
     },
-    chipGrid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 20, paddingHorizontal: spacing.lg },
-    chipRow: { gap: 20, paddingHorizontal: spacing.lg },
     fieldInput: {
       marginHorizontal: spacing.lg, backgroundColor: colors.white, borderWidth: 1,
       borderColor: colors.fieldLine, borderRadius: 16, paddingHorizontal: 14, height: 52, fontSize: 16, color: colors.ink,
@@ -266,7 +343,9 @@ function createStyles(colors: ColorTokens) {
       marginHorizontal: spacing.lg, minHeight: 90, backgroundColor: colors.white, borderWidth: 1,
       borderColor: colors.fieldLine, borderRadius: 16, padding: 14, fontSize: 16, color: colors.ink, textAlignVertical: 'top',
     },
-    consent: { fontSize: 13, color: colors.inkMuted, lineHeight: 17, paddingHorizontal: spacing.lg, marginTop: spacing.lg },
+    consent: { fontSize: 13, color: colors.inkMuted, lineHeight: 18, paddingHorizontal: spacing.lg, marginTop: spacing.lg },
     noticeGap: { marginHorizontal: spacing.lg, marginTop: 14 },
+    bar: { backgroundColor: colors.white, borderTopWidth: 1, borderTopColor: colors.line, paddingHorizontal: 16, paddingTop: 12 },
+    barNote: { fontSize: 12, lineHeight: 16, color: colors.inkSoft, textAlign: 'center', marginTop: 8 },
   });
 }
