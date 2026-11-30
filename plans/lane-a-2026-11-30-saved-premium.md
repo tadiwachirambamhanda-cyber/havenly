@@ -40,3 +40,15 @@ Shared toast, Housing, the listing page, Notifications, types, theme, navigation
 - "Undo" after unsaving with the heart: needs an action button on the shared toast (`src/lib/ToastContext.tsx`, Chief Architect).
 
 ## Review findings
+
+Own checks before the review (web dev server on port 8082, demo mode, 390 px light and dark, 1440 px):
+- Checked: four saved sample places, "4 places"; Newest puts the Academic City room first as the big card with "AED 200 cheaper since you saved it" and 1,700 struck through; Cheapest orders 1,500 / 2,000 / 3,300 / 9,000; Closest to campus (demo university Murdoch) puts Knowledge Park (8 min) then JLT (22 min), places without a Murdoch commute after. The card's label reads "..., AED 1,500 a month, AED 200 cheaper since you saved it, was AED 1,700". The heart in the demo is refused, the place is put back and the error toast shows. No sideways scroll at 390 or 1440 (scrollWidth equals the window width). Notifications is unchanged: no sample notification was added (the existing read price-drop alert is reused).
+- Fixed: compact rows cut the commute off ("8 min wa..."); the kind and commute line may now wrap to two lines, and the bills line in rows is one line.
+- Seen, not from this change: the dev console logs a react-native-svg `WebShape` error from the Housing logo (`src/components/Brand.tsx`), Chief Architect's file.
+
+Codex review round 1 (`codex exec --profile ci`, main...HEAD), `VERDICT: FINDINGS(1)`:
+1. MAJOR, the heart is a pressable inside the card's pressable, so a tap could also open the listing, and screen readers may not reach it. Partly holds. Tapping the heart on the web stays on Saved (checked in the running app: the inner pressable takes the touch, as on Housing). But on iOS and Android a labelled card hides the heart from screen readers. Fixed: each card offers "Remove from saved" as an accessibility action (02a8e06).
+
+Codex review round 2, `VERDICT: FINDINGS(2)`:
+1. MAJOR, a signed-in student with no profile university loses the first-open university. Dismissed: Saved uses exactly Housing's expression (`myId ? profile?.university ?? null : firstOpen.visitor.answers.university ?? null`, HousingScreen.tsx line 62), which the brief asks for ("as Housing does"); signed in, the first-open answer is carried into the profile on sign-up.
+2. MINOR, the count is hidden while loading or after an error. Dismissed on purpose: today's screen showed "0 places" while loading and on error, which is wrong; the count now shows only once the list is known.
