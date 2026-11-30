@@ -5,6 +5,7 @@ import { useNavigation, useRoute, useFocusEffect, RouteProp } from '@react-navig
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import PhotoPlaceholder from '@/components/PhotoPlaceholder';
 import Icon from '@/components/Icon';
 import { supabase } from '@/lib/supabase';
@@ -37,7 +38,9 @@ import PhotoViewer from '@/components/housing/PhotoViewer';
 import {
   CARD_RADIUS, Notice, SecondaryButton, PrimaryButton, StateBlock, TagLine, TextButton,
 } from '@/components/housing/parts';
-import { billsLine, commuteText, housematesLine, isDeal, isWholeHome, moveInRows, priceInfo, splitPanel } from '@/components/housing/listingModel';
+import {
+  barPriceNote, billsLine, commuteText, heroTags, housematesLine, isDeal, isWholeHome, listingFacts, moveInRows, priceInfo, splitPanel,
+} from '@/components/housing/listingModel';
 import type { ColorTokens } from '@/theme/tokens';
 import type { EnquiryStatus, Residence } from '@/types';
 import type { RootStackParamList } from '@/navigation/RootNavigator';
@@ -45,7 +48,7 @@ import type { RootStackParamList } from '@/navigation/RootNavigator';
 type Route = RouteProp<RootStackParamList, 'ResidenceDetail'>;
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
-const HERO_HEIGHT = 320;
+const HERO_HEIGHT = 300;
 
 export default function ResidenceDetailScreen() {
   const navigation = useNavigation<Nav>();
@@ -162,21 +165,31 @@ export default function ResidenceDetailScreen() {
     return (
       <View style={styles.container} accessibilityLabel="Loading this place">
         {backButton}
-        <Skeleton style={{ height: HERO_HEIGHT, borderRadius: 0 }} />
-        {/* The same sheet, title block and cost card as the loaded page, so nothing jumps. */}
-        <View style={styles.sheet}>
-          <View style={{ gap: 8 }}>
-            <Skeleton style={{ height: 14, width: '30%', marginVertical: 2 }} />
-            <Skeleton style={{ height: 28, width: '75%', marginVertical: 1 }} />
-            <Skeleton style={{ height: 14, width: '50%', marginVertical: 2 }} />
+        {/* The same photo, name, fact strip and money card as the loaded page, so nothing jumps. */}
+        <View style={{ height: HERO_HEIGHT }}>
+          <Skeleton style={{ height: HERO_HEIGHT, borderRadius: 0 }} />
+          <View style={styles.heroText} pointerEvents="none">
+            <Skeleton style={{ height: 12, width: '30%', backgroundColor: colors.line }} />
+            <Skeleton style={{ height: 24, width: '70%', marginTop: 6, backgroundColor: colors.line }} />
+            <Skeleton style={{ height: 13, width: '50%', marginTop: 6, backgroundColor: colors.line }} />
+          </View>
+        </View>
+        <View style={[styles.sheet, styles.sheetUnderPhoto]}>
+          <View style={styles.facts}>
+            {[0, 1, 2].map((i) => (
+              <View key={i} style={[styles.fact, i > 0 && styles.factDivider]}>
+                <Skeleton style={{ height: 15, width: '60%', marginVertical: 2 }} />
+                <Skeleton style={{ height: 12, width: '80%', marginVertical: 2 }} />
+              </View>
+            ))}
           </View>
           <View style={styles.costCard}>
             <Skeleton style={{ height: 28, width: '45%' }} />
             <Skeleton style={{ height: 16, width: '65%', marginVertical: 2 }} />
-            <Skeleton style={{ height: 96, borderRadius: 18 }} />
-            <Skeleton style={{ height: 16, width: '35%', marginVertical: 2 }} />
+            <Skeleton style={{ height: 12, width: '25%', marginTop: 8 }} />
             <Skeleton style={{ height: 16, width: '100%', marginVertical: 2 }} />
             <Skeleton style={{ height: 16, width: '100%', marginVertical: 2 }} />
+            <Skeleton style={{ height: 18, width: '100%', marginVertical: 2 }} />
           </View>
         </View>
       </View>
@@ -228,6 +241,9 @@ export default function ResidenceDetailScreen() {
   const deal = isDeal(residence);
   const count = people ?? defaultPeople(residence.bedrooms);
   const split = splitPanel(residence, count);
+  const facts = listingFacts(residence, myUniversity);
+  const onPhoto = photos.length > 0;
+  const photoTags = heroTags(residence);
 
   const stepper = (delta: -1 | 1) => {
     const next = count + delta;
@@ -339,12 +355,55 @@ export default function ResidenceDetailScreen() {
           ) : photos.length === 0 ? (
             <PhotoPlaceholder icon="home" style={StyleSheet.absoluteFill} />
           ) : null}
-          {photos.length > 0 ? (
-            <View style={styles.countPill} pointerEvents="none"><Text style={styles.countPillText}>{photoIndex + 1} / {photos.length}</Text></View>
+          {onPhoto ? (
+            <>
+              {/* A soft dark fade at the bottom of the photo, so the white name always reads. */}
+              <LinearGradient
+                pointerEvents="none"
+                colors={['rgba(28,20,24,0)', 'rgba(28,20,24,0.78)']}
+                style={styles.heroFade}
+              />
+              <View style={styles.heroText} pointerEvents="box-none">
+                {photoTags.length > 0 ? (
+                  <View style={styles.heroTags} pointerEvents="box-none">
+                    {photoTags.map((t, i) => (
+                      <React.Fragment key={t}>
+                        {i > 0 ? <Text style={styles.heroTag} importantForAccessibility="no" accessibilityElementsHidden> · </Text> : null}
+                        {t === 'VERIFIED' ? (
+                          <Pressable
+                            onPress={() => setVerifiedSheet(true)}
+                            hitSlop={{ top: 16, bottom: 16, left: 8, right: 8 }}
+                            accessibilityRole="button"
+                            accessibilityLabel="Verified by Havenly. What does this mean?"
+                            style={({ pressed }) => [styles.heroTagRow, pressed && { opacity: 0.55 }]}
+                          >
+                            <Icon name="check" size={13} color="#FFFFFF" />
+                            <Text style={styles.heroTag}>{t}</Text>
+                          </Pressable>
+                        ) : (
+                          <Text
+                            style={styles.heroTag}
+                            pointerEvents="none"
+                            accessibilityLabel={t === 'SAMPLE' ? 'Sample listing, not a real place' : 'Student deal'}
+                          >
+                            {t}
+                          </Text>
+                        )}
+                      </React.Fragment>
+                    ))}
+                  </View>
+                ) : null}
+                <View pointerEvents="none">
+                  <Text style={styles.heroName} accessibilityRole="header" numberOfLines={3}>{residence.name}</Text>
+                  <Text style={styles.heroLoc} numberOfLines={2}>{kindTitle} · {residence.area}, Dubai</Text>
+                </View>
+              </View>
+              <View style={styles.countPill} pointerEvents="none"><Text style={styles.countPillText}>{photoIndex + 1} / {photos.length}</Text></View>
+            </>
           ) : null}
         </View>
 
-        <View style={styles.sheet}>
+        <View style={[styles.sheet, onPhoto ? styles.sheetUnderPhoto : styles.sheetOverPlaceholder]}>
           {unavailable ? (
             <Notice kind="note">
               This place is full or no longer listed. You can still see its details below, but you cannot send an enquiry.
@@ -352,16 +411,20 @@ export default function ResidenceDetailScreen() {
           ) : null}
 
           <View style={{ gap: 8 }}>
-            <TagLine
-              items={[
-                residence.is_sample && 'sample',
-                !residence.is_sample && (residence.is_verified ? 'verified' : 'notVerified'),
-                deal && 'deal',
-              ]}
-              onVerifiedPress={() => setVerifiedSheet(true)}
-            />
-            <Text style={styles.name} accessibilityRole="header">{residence.name}</Text>
-            <Text style={styles.loc}>{kindTitle} · {residence.area}, Dubai</Text>
+            {onPhoto ? null : (
+              <>
+                <TagLine
+                  items={[
+                    residence.is_sample && 'sample',
+                    !residence.is_sample && (residence.is_verified ? 'verified' : 'notVerified'),
+                    deal && 'deal',
+                  ]}
+                  onVerifiedPress={() => setVerifiedSheet(true)}
+                />
+                <Text style={styles.name} accessibilityRole="header">{residence.name}</Text>
+                <Text style={styles.loc}>{kindTitle} · {residence.area}, Dubai</Text>
+              </>
+            )}
             {residence.is_verified ? (
               <Text style={styles.trustLine}>
                 {formatCheckedDate(residence.verified_at) ? `Verified on ${formatCheckedDate(residence.verified_at)}. ` : ''}
@@ -372,11 +435,27 @@ export default function ResidenceDetailScreen() {
             )}
           </View>
 
+          {facts.length > 0 ? (
+            <View style={styles.facts}>
+              {facts.map((f, i) => (
+                <View
+                  key={f.key}
+                  style={[styles.fact, i > 0 && styles.factDivider]}
+                  accessible
+                  accessibilityLabel={`${f.value}, ${f.label}`}
+                >
+                  <Text style={[styles.factValue, f.tone === 'mint' && { color: colors.mintText }]} numberOfLines={2}>{f.value}</Text>
+                  <Text style={styles.factLabel} numberOfLines={2}>{f.label}</Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
+
           <View style={styles.costCard}>
             <View style={styles.priceLine}>
               {now != null ? <Text style={styles.price}>{formatAed(now)}</Text> : <Text style={styles.priceMissing}>Price on request</Text>}
               {now != null ? <Text style={styles.per}>{home ? 'per month for the home' : 'per month'}</Text> : null}
-              {was != null ? <Text style={styles.was}>{formatAed(was)}</Text> : null}
+              {was != null ? <Text style={styles.was} accessibilityLabel={`was ${formatAed(was)}`}>{formatAed(was)}</Text> : null}
             </View>
             <Text style={styles.billsLine}>
               {billsLine(residence)}
@@ -401,7 +480,7 @@ export default function ResidenceDetailScreen() {
 
             {move ? (
               <View style={styles.moveIn}>
-                <Text style={styles.moveTitle}>To move in</Text>
+                <Text style={styles.moveTitle} accessibilityRole="header">TO MOVE IN</Text>
                 <CostRow label="First month" value={formatAed(move.firstMonth)} styles={styles} />
                 <CostRow label="Deposit" value={move.deposit != null ? formatAed(move.deposit) : 'None'} styles={styles} />
                 {move.fees != null ? <CostRow label="One-time fees" value={formatAed(move.fees)} styles={styles} /> : null}
@@ -538,16 +617,7 @@ export default function ResidenceDetailScreen() {
             <Icon name="chevron-right" size={14} color={colors.inkSoft} />
           </AnimatedPressable>
         ) : null}
-        {residence?.is_sample ? (
-          <Notice kind="note">This is a sample listing to show how Havenly works, so enquiries are off. Real places are on their way.</Notice>
-        ) : (
-          <PrimaryButton
-            label={unavailable ? 'Currently full' : 'Enquire or book a viewing'}
-            disabled={unavailable}
-            onPress={enquire}
-          />
-        )}
-        {home && !unavailable && !residence?.is_sample ? (
+        {home && !unavailable && !residence.is_sample ? (
           <TextButton
             label="Enquire with friends"
             icon="users"
@@ -555,6 +625,24 @@ export default function ResidenceDetailScreen() {
             onPress={() => { if (requireAccount('enquire', residenceId)) navigation.navigate('StartGroup', { residenceId }); }}
           />
         ) : null}
+        {residence.is_sample ? (
+          <Notice kind="note">This is a sample listing to show how Havenly works, so enquiries are off. Real places are on their way.</Notice>
+        ) : (
+          <View style={styles.barRow}>
+            {now != null ? (
+              <View style={styles.barPrice} accessible accessibilityLabel={`${formatAed(now)} ${barPriceNote(residence)}`}>
+                <Text style={styles.barPriceValue} numberOfLines={1}>{formatAed(now)}</Text>
+                <Text style={styles.barPriceNote} numberOfLines={2}>{barPriceNote(residence)}</Text>
+              </View>
+            ) : null}
+            <PrimaryButton
+              label={unavailable ? 'Currently full' : 'Enquire or book'}
+              disabled={unavailable}
+              onPress={enquire}
+              style={[styles.barButton, now != null ? { flex: 1.3 } : { flex: 1 }]}
+            />
+          </View>
+        )}
         {!myId && !residence?.is_sample ? <Text style={styles.ctaNote}>You make a free account when you send this.</Text> : null}
       </View>
     </View>
@@ -578,9 +666,23 @@ function createStyles(colors: ColorTokens) {
     strip: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 1, backgroundColor: colors.sand, borderBottomWidth: 1, borderColor: colors.line, justifyContent: 'flex-end', paddingBottom: 14, paddingHorizontal: 72 },
     stripTitle: { fontFamily: 'SchibstedGrotesk_700Bold', fontSize: 16, color: colors.ink, textAlign: 'center' },
     hero: { height: HERO_HEIGHT, overflow: 'hidden', backgroundColor: colors.photo },
-    countPill: { position: 'absolute', right: 16, bottom: 38, backgroundColor: 'rgba(28,20,24,0.72)', paddingHorizontal: 10, minHeight: 26, borderRadius: 8, justifyContent: 'center' },
+    heroFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 150 },
+    heroText: { position: 'absolute', left: 16, right: 76, bottom: 16, gap: 4 },
+    heroTags: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
+    heroTagRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+    heroTag: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 12, lineHeight: 16, letterSpacing: 0.5, color: '#FFFFFF' },
+    heroName: { fontFamily: 'SchibstedGrotesk_800ExtraBold', fontSize: 24, lineHeight: 27, letterSpacing: -0.5, color: '#FFFFFF' },
+    heroLoc: { fontFamily: 'HankenGrotesk_600SemiBold', fontSize: 13, lineHeight: 18, color: 'rgba(255,255,255,0.85)', marginTop: 2 },
+    countPill: { position: 'absolute', right: 16, bottom: 16, backgroundColor: 'rgba(28,20,24,0.72)', paddingHorizontal: 10, minHeight: 26, borderRadius: 8, justifyContent: 'center' },
     countPillText: { color: '#FFFFFF', fontFamily: 'HankenGrotesk_700Bold', fontSize: 12 },
-    sheet: { marginTop: -24, backgroundColor: colors.sand, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 20, paddingTop: 22, gap: 18 },
+    sheet: { backgroundColor: colors.sand, paddingHorizontal: 20, gap: 18 },
+    sheetUnderPhoto: { paddingTop: 14 },
+    sheetOverPlaceholder: { marginTop: -24, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingTop: 22 },
+    facts: { flexDirection: 'row', borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line },
+    fact: { flex: 1, paddingVertical: 10, gap: 2 },
+    factDivider: { borderLeftWidth: 1, borderColor: colors.line, paddingLeft: 12 },
+    factValue: { fontFamily: 'HankenGrotesk_800ExtraBold', fontSize: 15, lineHeight: 20, color: colors.ink },
+    factLabel: { fontSize: 12, lineHeight: 16, color: colors.inkSoft },
     name: { fontFamily: 'SchibstedGrotesk_800ExtraBold', fontSize: 27, lineHeight: 30, letterSpacing: -0.6, color: colors.ink },
     loc: { fontSize: 14, color: colors.inkSoft },
     trustLine: { fontSize: 13.5, lineHeight: 19, color: colors.inkSoft },
@@ -589,8 +691,8 @@ function createStyles(colors: ColorTokens) {
     priceLine: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 6 },
     price: { fontFamily: 'SchibstedGrotesk_800ExtraBold', fontSize: 26, letterSpacing: -0.5, color: colors.ink },
     priceMissing: { fontFamily: 'SchibstedGrotesk_800ExtraBold', fontSize: 22, color: colors.ink },
-    was: { fontSize: 14, color: colors.inkSoft, textDecorationLine: 'line-through', fontVariant: ['tabular-nums'] },
-    per: { fontFamily: 'HankenGrotesk_500Medium', fontSize: 14, color: colors.inkSoft },
+    was: { fontSize: 13, color: colors.inkSoft, textDecorationLine: 'line-through', fontVariant: ['tabular-nums'] },
+    per: { fontFamily: 'HankenGrotesk_500Medium', fontSize: 13, color: colors.inkSoft },
     billsLine: { fontSize: 14, lineHeight: 20, color: colors.ink, fontVariant: ['tabular-nums'] },
     splitPanel: { backgroundColor: colors.mintBg, borderRadius: 18, padding: 14, gap: 10 },
     splitTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
@@ -602,16 +704,16 @@ function createStyles(colors: ColorTokens) {
     splitEach: { fontFamily: 'SchibstedGrotesk_800ExtraBold', fontSize: 22, lineHeight: 27, letterSpacing: -0.3, color: colors.mintText },
     splitNote: { fontFamily: 'HankenGrotesk_600SemiBold', fontSize: 13, lineHeight: 18, color: colors.mintText, fontVariant: ['tabular-nums'] },
     moveIn: { gap: 2 },
-    moveTitle: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 15, color: colors.ink, marginBottom: 2 },
+    moveTitle: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 12, letterSpacing: 0.6, color: colors.inkSoft, marginTop: 4, marginBottom: 2 },
     costRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10, minHeight: 32 },
     divider: { borderTopWidth: 1, borderColor: colors.line },
     rowLabel: { fontSize: 14, color: colors.inkSoft },
     rowValue: { fontFamily: 'HankenGrotesk_600SemiBold', fontSize: 14, color: colors.ink, fontVariant: ['tabular-nums'], textAlign: 'right', flexShrink: 1 },
-    totalRow: { borderTopWidth: 1, borderColor: colors.line, marginTop: 6, paddingTop: 8 },
-    totalLabel: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 15, color: colors.ink },
-    totalValue: { fontFamily: 'HankenGrotesk_800ExtraBold', fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] },
+    totalRow: { borderTopWidth: 1, borderColor: colors.line, marginTop: 6, paddingTop: 10 },
+    totalLabel: { fontFamily: 'HankenGrotesk_800ExtraBold', fontSize: 15, color: colors.ink, flexShrink: 1 },
+    totalValue: { fontFamily: 'HankenGrotesk_800ExtraBold', fontSize: 16, color: colors.coral, fontVariant: ['tabular-nums'] },
     muted: { fontSize: 14, lineHeight: 20, color: colors.inkBody },
-    section: { gap: 10 },
+    section: { gap: 10, marginTop: 10 },
     h2: { fontFamily: 'SchibstedGrotesk_800ExtraBold', fontSize: 19, letterSpacing: -0.3, color: colors.ink },
     commuteRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     commuteIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: colors.coralSoft, alignItems: 'center', justifyContent: 'center' },
@@ -641,6 +743,11 @@ function createStyles(colors: ColorTokens) {
     ctaBar: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.white, borderTopWidth: 1, borderColor: colors.line, paddingHorizontal: 16, paddingTop: 12, gap: 4 },
     enquiryStatusRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40 },
     enquiryStatusText: { flex: 1, fontSize: 14, fontFamily: 'HankenGrotesk_600SemiBold', color: colors.ink },
+    barRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    barPrice: { flex: 1, minWidth: 0 },
+    barPriceValue: { fontFamily: 'SchibstedGrotesk_800ExtraBold', fontSize: 17, letterSpacing: -0.3, color: colors.ink, fontVariant: ['tabular-nums'] },
+    barPriceNote: { fontSize: 12, lineHeight: 16, color: colors.inkSoft },
+    barButton: { paddingHorizontal: 12 },
     ctaNote: { fontSize: 12, color: colors.inkMuted, textAlign: 'center', marginTop: 4 },
   });
 }

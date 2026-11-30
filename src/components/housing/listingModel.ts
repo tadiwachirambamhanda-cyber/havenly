@@ -362,11 +362,8 @@ export function listingFacts(r: Residence, university: string | null): ListingFa
 
 // The words on the photo, already uppercase: "VERIFIED", "STUDENT DEAL", "SAMPLE".
 export function heroTags(r: Residence): string[] {
-  const tags: string[] = [];
-  if (r.is_sample) tags.push('SAMPLE');
-  else if (r.is_verified) tags.push('VERIFIED');
-  if (isDeal(r)) tags.push('STUDENT DEAL');
-  return tags;
+  const trust = r.is_sample ? 'SAMPLE' : r.is_verified ? 'VERIFIED' : null;
+  return [trust, isDeal(r) ? 'STUDENT DEAL' : null].filter((t): t is string => t != null);
 }
 
 // The short note under the price in the bottom bar: "per month · bills in".
