@@ -84,12 +84,15 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             pointerEvents="box-none"
             style={[styles.pill, toast.type === 'error' && styles.pillError, toast.action && styles.pillWithAction]}
           >
-            <Icon
-              name={toast.type === 'error' ? 'alert-circle' : 'check-circle'}
-              size={15}
-              color={toast.type === 'error' ? colors.coral : colors.ink}
-            />
-            <Text style={styles.text} numberOfLines={2}>{toast.message}</Text>
+            {/* The icon and message never take a tap, so only the button blocks the screen behind. */}
+            <View pointerEvents="none" style={styles.message}>
+              <Icon
+                name={toast.type === 'error' ? 'alert-circle' : 'check-circle'}
+                size={15}
+                color={toast.type === 'error' ? colors.coral : colors.ink}
+              />
+              <Text style={styles.text} numberOfLines={2}>{toast.message}</Text>
+            </View>
             {toast.action ? (
               <Pressable
                 onPress={() => pressAction(toast)}
@@ -124,6 +127,7 @@ function createStyles(colors: ColorTokens) {
     pillError: { borderColor: colors.coralSoft },
     // The 44px button sets the height, so the pill stays about its usual size.
     pillWithAction: { paddingVertical: 0, paddingRight: 4 },
+    message: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
     text: { fontSize: 13, fontWeight: '600', color: colors.ink, flexShrink: 1 },
     // Berry text on the pill's surface (coral is the accent as text): readable in both themes.
     action: { minHeight: 44, minWidth: 44, paddingHorizontal: 12, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
