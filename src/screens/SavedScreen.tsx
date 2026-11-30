@@ -220,6 +220,10 @@ export default function SavedScreen() {
         scaleTo={0.99}
         accessibilityRole="button"
         accessibilityLabel={label}
+        // On iOS and Android a labelled card hides the heart inside it from screen readers, so removing is
+        // also offered as an action on the card itself. (On the web the heart stays its own button.)
+        accessibilityActions={[{ name: 'unsave', label: 'Remove from saved' }]}
+        onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === 'unsave') unsave(item); }}
         onPress={() => navigation.navigate('ResidenceDetail', { residenceId: item.id })}
       >
         {big ? <View style={styles.bigPhoto}>{photo}</View> : <View style={styles.rowPhoto}>{photo}</View>}
