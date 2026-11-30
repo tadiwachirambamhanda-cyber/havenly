@@ -342,7 +342,7 @@ export interface ListingFact {
   tone: 'ink' | 'mint';
 }
 
-const MODE_NOUN: Record<ResidenceCommute['mode'], string> = {
+export const MODE_NOUN: Record<ResidenceCommute['mode'], string> = {
   bus: 'bus', metro: 'metro', walk: 'walk', taxi: 'taxi', shuttle: 'shuttle',
 };
 
