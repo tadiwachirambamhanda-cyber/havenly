@@ -193,7 +193,7 @@ function MyHousemateCardForm() {
   if (homeId && !homes.some((h) => h.id === homeId)) homeChoices.push({ key: homeId, label: homeName ?? 'This home' });
   const spotChoices: Choice[] = Array.from({ length: MAX_SPOTS }, (_, i) => ({ key: String(i + 1), label: String(i + 1) }));
   const sheet = picker === 'home'
-    ? { title: 'Looking for housemates for', choices: homeChoices, selected: homeId ?? ANY_HOME, choose: (k: string) => setHomeId(k === ANY_HOME ? null : k) }
+    ? { title: 'Housemates for a home', choices: homeChoices, selected: homeId ?? ANY_HOME, choose: (k: string) => setHomeId(k === ANY_HOME ? null : k) }
     : picker === 'spots'
       ? { title: 'Housemates I still need', choices: spotChoices, selected: String(spots), choose: (k: string) => setSpots(Number(k)) }
       : null;
@@ -248,7 +248,7 @@ function MyHousemateCardForm() {
               accessibilityLabel="Show my card on the board"
             />
           </View>
-          {homes.length > 0 || homeId ? choiceRow('home', 'Housemates for a home', homeName ?? 'No, any home') : null}
+          {homes.length > 0 || homeId ? choiceRow('home', 'For a home', homeName ?? 'No, any home') : null}
           {homeId ? choiceRow('spots', 'Housemates I still need', String(spots)) : null}
         </View>
         {homes.length === 0 && !homeId ? <Text style={styles.hint}>No whole homes are listed yet.</Text> : null}
