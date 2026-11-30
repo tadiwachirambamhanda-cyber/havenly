@@ -125,7 +125,7 @@ export default function NotificationsScreen() {
             : <Icon name={ICON_BY_TYPE[item.type]} size={18} color={tone.fg} />}
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={styles.message} numberOfLines={2}>
+          <Text style={styles.message} numberOfLines={3}>
             {parts.map((p, i) => (p.bold ? <Text key={i} style={styles.bold}>{p.text}</Text> : p.text))}
           </Text>
           <Text style={styles.time}>{time}</Text>
