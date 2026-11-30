@@ -38,6 +38,17 @@ Lists that can grow draw only the rows near the screen, instead of every row at 
 - ManageHousingScreen: already a `FlatList`; the row renderers are inline functions. A memoized row would help only with hundreds of enquiries.
 - ProfileScreen "Enquire with friends" groups: `.map()` but a student is in very few groups.
 
+- Coming back to Notifications on the web replays the rows' fade (the browser restarts CSS animations when a hidden screen shows again). Checked on main: it does the same there, so it is not new. A fix belongs in `Stagger.tsx`.
+- Notifications row memo: passing the stagger function into a memoized row (so unchanged rows skip re-rendering) stopped the first-load fade on the web, so it was undone. Rows still use `memo`, but the `entering` prop is a new object each render, so they re-render when the screen does (rare: load, refresh). Worth another look together with the item above.
+
+## Hand check (web, port 8083, demo)
+
+- Notifications, before (main) and after, measured in the page: label EARLIER at the same place, rows at the same x/y/width/height (375 wide: rows at 21,144.5 and 21,251.5, 333 x 106), card from 143.5 to 358.5 with radius 22 at the outer corners only, 1 px divider between rows. Light and dark checked; desktop: the app column is 480 px wide, card 440 px, the same as before.
+- Stagger: rows fade in with 0 s and 0.05 s delays on the first load. Tap opens the listing (ResidenceDetail).
+- Inbox: demo shows "No conversations yet." Search with no match shows `No conversations matching "..."`.
+- Manage housing: not reachable in the demo (the demo profile is not on the team); unchanged in this branch.
+- Virtualization proof (temporary, not committed, reverted): 300 fake notifications put 56 rows in the page at the top and 46 near the bottom, never all 300; scrolling far faster than a finger, median frame 16.7 ms. 300 fake conversations: 27 rows in the page; search, labels and the swipe Delete (demo blocks it: the row comes back with the error toast, as before) all work.
+
 ## Codex review
 
-(filled in after the review)
+Run on `origin/main...HEAD` with `codex exec --profile ci --sandbox read-only`. Result: `VERDICT: PASS`, no findings. Nothing to triage.
