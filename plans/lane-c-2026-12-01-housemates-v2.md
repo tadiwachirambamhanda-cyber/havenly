@@ -23,3 +23,14 @@ The housemate board, "My housemate card" and the team's card check look like the
 
 - `npm run typecheck`, `npm run lint`, `npm test`, `npx expo export --platform web --output-dir /tmp/havenly-housemates-export`.
 - Demo on 8084 at 375 wide light and dark and at desktop width: board cards, filters, Message (demo blocks it), the form and its preview (nothing submitted), the review screen if reachable.
+
+## Codex review
+
+Round 1 (codex-cli 0.166.0, `codex exec --profile ci --sandbox read-only`, target `origin/main...HEAD`): `VERDICT: PASS`, no findings. Nothing to fix or dismiss.
+
+## Hand check (demo, port 8084)
+
+- Board at 375 wide, light and dark, and at 1440: v2 header with the sub line, "My housemate card" text link, underlined filters ("My university" turns the sub line into "Murdoch University Dubai" and shows 2 students), white cards with avatar initials, first name, "Woman · Murdoch University Dubai", the " · " looking-for line, mint "Needs 1 more for <home>" link, bio, "Message <name>". No sideways scroll (scrollWidth equals the viewport at 375 and 1440).
+- Message in the demo: the demo refuses the write and the toast says "Couldn’t start the conversation. Try again." (unchanged behaviour from `useHousemateActions`).
+- My housemate card: preview updates as you type the area and pick tags and a home; the Home row opens the ChoiceSheet; "Post my card" in the demo shows "Demo mode shows this screen only. Make an account to publish a card." in the bottom bar; Cancel with changes asks "Discard changes?" and stays when declined. Nothing was submitted.
+- Review screen: not reachable in the demo (the demo student is not on the team, and the row is only in Settings for admins). Checked by typecheck and code only.
