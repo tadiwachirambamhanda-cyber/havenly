@@ -1,12 +1,12 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { View, StyleSheet, FlatList, ScrollView, RefreshControl } from 'react-native';
+import { View, StyleSheet, FlatList, RefreshControl } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/Text';
 import Icon, { type IconName } from '@/components/Icon';
 import AnimatedPressable from '@/components/AnimatedPressable';
-import { StateBlock } from '@/components/housing/parts';
+import { StateBlock, TextButton } from '@/components/housing/parts';
 import PostCard from '@/components/community/PostCard';
 import EventCard, { useGoing } from '@/components/community/EventCard';
 import PerkCard, { usePerkCodes } from '@/components/community/PerkCard';
@@ -15,13 +15,16 @@ import OneTimeTip from '@/components/OneTimeTip';
 import { usePostActions } from '@/components/community/usePostActions';
 import { useMembership } from '@/components/community/useMembership';
 import { useSafetyMenu } from '@/components/community/SafetyMenu';
-import { BOLD, CommunityCardSkeletons, Content, PostSkeletons, GUTTER, Pill, SectionLabel, TITLE_FONT } from '@/components/community/ui';
+import { BOLD, Content, PostSkeletons, GUTTER, Pill, SectionLabel, TITLE_FONT } from '@/components/community/ui';
+import { BerryGradient, CampusCardSkeleton, DEEP_BERRY, FaceStack } from '@/components/community/campus';
 import { useAuth } from '@/lib/AuthContext';
 import { useTheme } from '@/lib/ThemeContext';
 import { useToast } from '@/lib/ToastContext';
 import { useUnreadMessages } from '@/lib/useUnreadMessages';
 import { dismissTip, useTipOnOpen } from '@/lib/tipsStore';
-import { communityInitials, orderCommunities } from '@/lib/community';
+import {
+  campusStatsLine, communityInitials, eventsCountLine, memberFaces, orderCommunities, perksCountLine,
+} from '@/lib/community';
 import {
   fetchCommunities, fetchNewCounts, fetchPerks, fetchPosts, fetchUpcomingEvents, type EventRow, type FeedPost, type PerkRow,
 } from '@/lib/communityApi';
@@ -105,72 +108,117 @@ function CommunityHome() {
     navigation.navigate('CreatePost', uniJoined ? { communityId: uniJoined } : undefined);
   };
 
-  const shortcut = (label: string, icon: IconName, bg: string, fg: string, onPress: () => void, border: string, selected?: boolean) => (
+  // One calm row (52 to 56 px): a small coloured icon, the label, a soft count where we know it, a chevron.
+  const listRow = (o: {
+    key: string; label: string; onPress: () => void; icon?: IconName; iconColor?: string; badge?: string;
+    count?: string | null; open?: boolean; a11y?: string;
+  }) => (
     <AnimatedPressable
-      key={label} onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
-      accessibilityState={selected === undefined ? undefined : { selected }}
-      style={[s.shortcut, { backgroundColor: bg, borderColor: border }]}
+      key={o.key} onPress={o.onPress} dimTo={0.55} scaleTo={0.99} style={s.row}
+      accessibilityRole="button" accessibilityLabel={o.a11y ?? [o.label, o.count].filter(Boolean).join(', ')}
+      accessibilityState={o.open === undefined ? undefined : { expanded: o.open }}
     >
-      <Icon name={icon} size={20} color={fg} />
-      <Text style={[s.shortcutText, { color: fg }]}>{label}</Text>
+      {o.badge ? (
+        <View style={s.rowBadge}><Text style={s.rowBadgeText} allowFontScaling={false}>{o.badge}</Text></View>
+      ) : o.icon ? <Icon name={o.icon} size={20} color={o.iconColor} /> : null}
+      <Text style={s.rowLabel} numberOfLines={1}>{o.label}</Text>
+      {o.count ? <Text style={s.rowCount} numberOfLines={1}>{o.count}</Text> : null}
+      <Icon name="chevron-right" size={16} color={colors.inkSoft} style={o.open ? { transform: [{ rotate: '90deg' }] } : undefined} />
     </AnimatedPressable>
   );
 
-  const communityCard = (c: Community) => {
-    const isUni = c.id === order?.uni?.id;
+  // The campus card: the student's university as one rich berry card (design/handoff/CommunityPremium.dc.html).
+  const campusCard = (c: Community) => {
     const joined = !!joinedIds?.has(c.id);
-    const n = current?.newCounts[c.id] ?? 0;
-    const line = !joined ? 'Your university · tap to join' : `${isUni ? 'Your university' : 'Joined'} · ${n ? `${n} new` : 'nothing new'}`;
+    const joining = membership.joiningId === c.id;
+    const faces = memberFaces(posts, c.id);
+    const stats = campusStatsLine(c.member_count, current?.newCounts[c.id]);
     return (
-      <AnimatedPressable
-        key={c.id} onPress={() => openCommunity(c)} accessibilityRole="button" accessibilityLabel={`${c.name}. ${line}`}
-        style={[s.commCard, isUni ? { backgroundColor: colors.coralFill, borderColor: colors.coralFill } : null]}
-      >
-        <View style={[s.commBadge, { backgroundColor: isUni ? 'rgba(255,255,255,0.22)' : colors.coralSoft }]}>
-          <Text style={[s.commBadgeText, { color: isUni ? '#FFFFFF' : colors.coral }]}>{communityInitials(c.name)}</Text>
-        </View>
-        <Text style={[s.commName, { color: isUni ? '#FFFFFF' : colors.ink }]} numberOfLines={2}>{c.name}</Text>
-        <Text style={[s.commMeta, { color: isUni ? '#FFFFFF' : colors.inkSoft }]} numberOfLines={2}>{line}</Text>
-      </AnimatedPressable>
+      <View style={s.campusWrap}>
+        <AnimatedPressable
+          onPress={() => openCommunity(c)} scaleTo={0.98}
+          accessibilityRole="button" accessibilityLabel={`${c.name}, your university.${stats ? ` ${stats}.` : ''} Opens the community.`}
+        >
+          <BerryGradient style={s.campus}>
+            <View style={s.campusTop}><Text style={s.campusLabel}>YOUR UNIVERSITY</Text></View>
+            <Text style={s.campusName} numberOfLines={3}>{c.name}</Text>
+            {faces.length || stats ? (
+              <View style={s.campusMeta}>
+                <FaceStack names={faces} more={(c.member_count ?? 0) > faces.length} />
+                {stats ? <Text style={s.campusStats}>{stats}</Text> : null}
+              </View>
+            ) : null}
+          </BerryGradient>
+        </AnimatedPressable>
+        {joined ? (
+          // A label, not a leave button: leaving stays on the community page, so a tap here never leaves by accident.
+          <View style={[s.campusJoin, s.joinedTag]} pointerEvents="none">
+            <Icon name="check" size={14} color={colors.mintText} />
+            <Text style={s.joinedText}>Joined</Text>
+          </View>
+        ) : (
+          <Pill
+            label={joining ? 'Joining…' : 'Join'} tone="onBerry" onPress={() => join(c)} disabled={joining || !joinedIds}
+            accessibilityLabel={`Join ${c.name}`} style={s.campusJoin}
+          />
+        )}
+      </View>
     );
   };
+
+  const uni = order?.uni ?? null;
+  const otherJoined = order ? order.mine.filter((c) => c.id !== uni?.id) : [];
+  const eventsCount = eventsCountLine(events.map((e) => e.event_date));
+  const perksCount = perksCountLine(perks.length);
 
   const header = (
     <Content>
       <View style={[s.top, { paddingTop: insets.top + 12 }]}>
         <Text style={s.title} accessibilityRole="header">Community</Text>
+        <TextButton label="New post" onPress={writePost} accessibilityLabel="Write a post" />
         <AnimatedPressable
-          onPress={() => navigation.navigate('Inbox')}
+          onPress={() => navigation.navigate('Inbox')} scaleTo={0.92}
           style={s.roundBtn} accessibilityRole="button" accessibilityLabel="Messages"
           accessibilityHint={hasUnread ? 'You have unread messages' : undefined}
         >
           <Icon name="message-circle" size={20} color={colors.ink} />
           {hasUnread ? <View style={s.dot} /> : null}
         </AnimatedPressable>
-        <Pill label="Post" icon="plus" tone="berry" onPress={writePost} accessibilityLabel="Write a post" height={44} />
       </View>
 
       {showTip ? <OneTimeTip id="community" onDismiss={() => dismissTip('community')} style={s.tip} /> : null}
 
-      <SectionLabel style={{ marginTop: 6 }}>My communities</SectionLabel>
-      {!order ? (current?.failed ? null : <CommunityCardSkeletons />) : (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.commRow}>
-          {order.mine.map(communityCard)}
-          <AnimatedPressable onPress={() => setFindOpen(true)} style={[s.commCard, s.findCard]} accessibilityRole="button" accessibilityLabel="Find more communities">
-            <Icon name="search" size={22} color={colors.coral} />
-            <Text style={[s.commName, { color: colors.coral }]}>Find more</Text>
-          </AnimatedPressable>
-        </ScrollView>
-      )}
-
-      <View style={s.shortcuts}>
-        {shortcut('Housemates', 'users', colors.mintBg, colors.mintText, () => navigation.navigate('HousemateBoard'), colors.mintBg)}
-        {shortcut('Events', 'calendar', view === 'events' ? colors.ink : colors.white, view === 'events' ? colors.sand : colors.ink,
-          () => setView((v) => (v === 'events' ? 'latest' : 'events')), view === 'events' ? colors.ink : colors.line, view === 'events')}
-        {shortcut('Perks', 'gift', colors.dealBg, colors.dealText, () => navigation.navigate('Perks'), colors.dealBg)}
+      <View style={{ marginTop: 18 }}>
+        {!order ? (current?.failed ? null : <CampusCardSkeleton />) : (
+          <>
+            {uni ? campusCard(uni) : null}
+            {otherJoined.length ? (
+              <View style={[s.list, { marginTop: uni ? 14 : 0 }]}>
+                {otherJoined.map((c) => {
+                  const n = current?.newCounts[c.id] ?? 0;
+                  return listRow({ key: c.id, label: c.name, badge: communityInitials(c.name), count: n ? `${n} new` : null, onPress: () => openCommunity(c) });
+                })}
+              </View>
+            ) : null}
+            <TextButton
+              label={uni || otherJoined.length ? 'Find more communities' : 'Find your university'} icon="search"
+              onPress={() => setFindOpen(true)} style={s.findLink}
+            />
+          </>
+        )}
       </View>
 
-      <SectionLabel>{view === 'events' ? 'Upcoming events' : 'Latest from your communities'}</SectionLabel>
+      <View style={[s.list, { marginTop: 10 }]}>
+        {listRow({ key: 'housemates', label: 'Housemates', icon: 'users', iconColor: colors.mintText, onPress: () => navigation.navigate('HousemateBoard') })}
+        {listRow({
+          key: 'events', label: 'Events', icon: 'calendar', iconColor: colors.coralFill, count: eventsCount, open: view === 'events',
+          onPress: () => setView((v) => (v === 'events' ? 'latest' : 'events')),
+          a11y: [view === 'events' ? 'Events, showing upcoming events' : 'Events, show upcoming events', eventsCount].filter(Boolean).join(', '),
+        })}
+        {listRow({ key: 'perks', label: 'Perks', icon: 'gift', iconColor: colors.dealText, count: perksCount, onPress: () => navigation.navigate('Perks') })}
+      </View>
+
+      <SectionLabel style={{ marginTop: 26 }}>{view === 'events' ? 'Upcoming events' : 'Latest from your communities'}</SectionLabel>
     </Content>
   );
 
@@ -246,15 +294,28 @@ function styles(colors: ColorTokens) {
     roundBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.fieldLine, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
     dot: { position: 'absolute', top: 8, right: 9, width: 11, height: 11, borderRadius: 6, backgroundColor: colors.coralFill, borderWidth: 2, borderColor: colors.white },
     tip: { marginHorizontal: GUTTER, marginTop: 14 },
-    commRow: { gap: 10, paddingHorizontal: GUTTER },
-    commCard: { width: 168, minHeight: 132, borderRadius: 22, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, padding: 14, gap: 6 },
-    findCard: { width: 120, alignItems: 'center', justifyContent: 'center', borderStyle: 'dashed', borderColor: colors.fieldLine, backgroundColor: 'transparent' },
-    commBadge: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-    commBadgeText: { fontFamily: BOLD, fontSize: 14 },
-    commName: { fontFamily: BOLD, fontSize: 15, lineHeight: 19 },
-    commMeta: { fontSize: 12.5 },
-    shortcuts: { flexDirection: 'row', gap: 10, paddingHorizontal: GUTTER, marginTop: 16 },
-    shortcut: { flex: 1, minHeight: 72, borderRadius: 22, borderWidth: 1, padding: 12, gap: 6, justifyContent: 'center' },
-    shortcutText: { fontFamily: BOLD, fontSize: 14 },
+    // The campus card. The shadow sits on the wrapper so the rounded gradient can clip cleanly.
+    campusWrap: {
+      marginHorizontal: GUTTER, borderRadius: 24,
+      shadowColor: DEEP_BERRY, shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 10 }, elevation: 6,
+    },
+    campus: { borderRadius: 24, paddingHorizontal: 18, paddingTop: 12, paddingBottom: 18, gap: 12, overflow: 'hidden' },
+    // As tall as the Join button beside it, so the name always starts below the button.
+    campusTop: { minHeight: 44, justifyContent: 'center', paddingRight: 100 },
+    campusLabel: { fontFamily: BOLD, fontSize: 12, letterSpacing: 0.6, color: '#FFFFFF', opacity: 0.85 },
+    campusName: { fontFamily: TITLE_FONT, fontSize: 22, lineHeight: 26, letterSpacing: -0.4, color: '#FFFFFF' },
+    campusMeta: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
+    campusStats: { flexShrink: 1, fontFamily: 'HankenGrotesk_600SemiBold', fontSize: 13, lineHeight: 18, color: '#FFFFFF' },
+    campusJoin: { position: 'absolute', top: 12, right: 14 },
+    joinedTag: { height: 36, marginTop: 4, paddingHorizontal: 12, borderRadius: 12, backgroundColor: colors.mintBg, flexDirection: 'row', alignItems: 'center', gap: 6 },
+    joinedText: { fontFamily: BOLD, fontSize: 14, color: colors.mintText },
+    findLink: { marginHorizontal: GUTTER, marginTop: 6 },
+    // Calm list rows: 1 px line between them and around the group, no coloured tiles.
+    list: { marginHorizontal: GUTTER, borderBottomWidth: 1, borderBottomColor: colors.line },
+    row: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1, borderTopColor: colors.line, paddingVertical: 6 },
+    rowBadge: { width: 28, height: 28, borderRadius: 9, backgroundColor: colors.coralSoft, alignItems: 'center', justifyContent: 'center' },
+    rowBadgeText: { fontFamily: BOLD, fontSize: 11, color: colors.coral },
+    rowLabel: { flex: 1, fontFamily: BOLD, fontSize: 15, color: colors.ink },
+    rowCount: { fontFamily: 'HankenGrotesk_600SemiBold', fontSize: 13, color: colors.inkSoft, maxWidth: '40%' },
   });
 }

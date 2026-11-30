@@ -4,8 +4,36 @@ import {
   orderCommunities, filterCommunities, joinProblem, communityInitials, memberLine, postProblem, commentProblem,
   photoType, photoPath, photoSizeProblem, timeAgo, eventDateBlock, eventWhen, isUpcoming, parseEventWhen,
   eventInputFromIso, eventProblem, reasonLabel, reportedTimes, isHiddenSampleBrand, perkProblem, brandProblem,
-  friendlyError, REPORT_REASONS, MAX_COMMUNITIES,
+  friendlyError, REPORT_REASONS, MAX_COMMUNITIES, memberFaces, campusStatsLine, eventsCountLine, perksCountLine,
 } from './community';
+
+describe('campus card helpers (2026-11-30)', () => {
+  const p = (author_id: string, name: string | null, community_id: string | null = 'u') => ({ author_id, community_id, author: name === null ? null : { display_name: name } });
+  it('memberFaces: distinct recent posters of that community, at most 3', () => {
+    const posts = [p('1', 'Lina'), p('2', 'Dev', 'other'), p('1', 'Lina'), p('3', 'Amal'), p('4', null), p('5', 'Tom'), p('6', 'Zed')];
+    expect(memberFaces(posts, 'u')).toEqual(['Lina', 'Amal', 'Tom']);
+    expect(memberFaces(posts, 'none')).toEqual([]);
+  });
+  it('campusStatsLine leaves out unknown or zero halves', () => {
+    expect(campusStatsLine(120, 8)).toBe('120 students · 8 new posts this week');
+    expect(campusStatsLine(1, 1)).toBe('1 student · 1 new post this week');
+    expect(campusStatsLine(1200, 0)).toBe('1,200 students');
+    expect(campusStatsLine(0, 3)).toBe('3 new posts this week');
+    expect(campusStatsLine(null, undefined)).toBeNull();
+  });
+  it('eventsCountLine counts this week, then upcoming, ignoring past events', () => {
+    const now = Date.UTC(2026, 10, 30);
+    const d = (days: number) => new Date(now + days * 86400000).toISOString();
+    expect(eventsCountLine([d(1), d(6), d(20), d(-1)], now)).toBe('2 this week');
+    expect(eventsCountLine([d(10), d(20)], now)).toBe('2 coming up');
+    expect(eventsCountLine([d(-2)], now)).toBeNull();
+  });
+  it('perksCountLine', () => {
+    expect(perksCountLine(5)).toBe('5 deals');
+    expect(perksCountLine(1)).toBe('1 deal');
+    expect(perksCountLine(0)).toBeNull();
+  });
+});
 
 const c = (id: string, name: string, category: 'campus' | 'interest', uni: string | null = null): Community => ({
   id, name, emoji: '', description: '', category, related_interest: null, related_university: uni, member_count: 0, created_at: '',

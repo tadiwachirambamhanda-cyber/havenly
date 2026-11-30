@@ -60,12 +60,16 @@ export function TagChip({ post }: { post: Pick<FeedPost, 'area' | 'residence_id'
     // An area opens the Housing tab with that area in its search.
     else if (post.area) navigation.navigate('MainTabs', { screen: 'Housing', params: { area: post.area } });
   };
+  // Mint text with a pin, no box and no underline (CommunityPremium design); still a 44 px tap target.
   return (
-    <TextButton
-      label={label} icon="map-pin" color={colors.mintText} onPress={open}
-      accessibilityLabel={post.residence_id ? `Open the listing ${label}` : `Find places in ${label}`}
-      style={{ marginTop: 4 }}
-    />
+    <AnimatedPressable
+      onPress={open} dimTo={0.55} scaleTo={0.98}
+      accessibilityRole="button" accessibilityLabel={post.residence_id ? `Open the listing ${label}` : `Find places in ${label}`}
+      style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 2 }}
+    >
+      <Icon name="map-pin" size={16} color={colors.mintText} />
+      <Text style={{ fontFamily: BOLD, fontSize: 14, color: colors.mintText }} numberOfLines={1}>{label}</Text>
+    </AnimatedPressable>
   );
 }
 
@@ -95,7 +99,8 @@ export default function PostCard({ post, myId, onLike, onMenu, comments, showCom
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={s.name} numberOfLines={1}>{name}{post.author_id === myId ? ' (you)' : ''}</Text>
           <Text style={s.meta} numberOfLines={1}>{meta}</Text>
-          {showCommunity && uni ? <Text style={s.meta} numberOfLines={1}>{uni}</Text> : null}
+          {/* The university, unless it is the community's own name (already on the line above). */}
+          {showCommunity && uni && uni !== post.community?.name ? <Text style={s.meta} numberOfLines={1}>{uni}</Text> : null}
         </View>
         <AnimatedPressable
           onPress={() => onMenu(post)} style={s.more} hitSlop={6}
@@ -153,15 +158,16 @@ export default function PostCard({ post, myId, onLike, onMenu, comments, showCom
 
 function styles(colors: ColorTokens) {
   return StyleSheet.create({
-    card: { backgroundColor: colors.white, borderRadius: 22, borderWidth: 1, borderColor: colors.line, padding: 16, marginHorizontal: GUTTER, marginBottom: 12 },
+    card: { backgroundColor: colors.white, borderRadius: 22, borderWidth: 1, borderColor: colors.line, padding: 16, paddingBottom: 10, marginHorizontal: GUTTER, marginBottom: 14 },
     head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     name: { fontFamily: BOLD, fontSize: 15, color: colors.ink },
     meta: { fontSize: 13, color: colors.inkSoft },
     more: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+    // 10 px between the parts of a card (CommunityPremium design: padding 16, gap 10).
     body: { fontSize: 16, lineHeight: 23, color: colors.ink, marginTop: 10 },
     hidden: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.errorBg, borderRadius: 10, padding: 8, marginTop: 10 },
     hiddenText: { flex: 1, fontSize: 13, color: colors.errorText },
-    actions: { flexDirection: 'row', gap: 18, marginTop: 6, flexWrap: 'wrap' },
+    actions: { flexDirection: 'row', gap: 18, marginTop: 4, flexWrap: 'wrap' },
     comments: { borderTopWidth: 1, borderTopColor: colors.line, marginTop: 12, paddingTop: 10, gap: 8 },
     comment: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
     commentText: { flex: 1, fontSize: 14, lineHeight: 20, color: colors.ink },

@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { saveOwnRow } from '@/lib/ownRow';
+import { isGuestMode } from '@/guest/guestState';
 import type { BoardCard, CardInput, MyCard } from './housemates';
 
 // Database calls for the housemate board. The rules about who sees whom live in the database function
@@ -22,7 +23,13 @@ export async function fetchBoard(f: BoardFilters): Promise<BoardCard[]> {
     p_residence: f.residenceId ?? null,
   });
   if (error) throw error;
-  return (data as BoardCard[]) ?? [];
+  const rows = (data as BoardCard[]) ?? [];
+  // The demo answers housemate_board with every sample card; the real function already filters, so this
+  // narrowing runs in demo mode only (a university's sample cards, or the ones for a listing).
+  if (isGuestMode()) {
+    return rows.filter((c) => (!f.university || c.university === f.university) && (!f.residenceId || c.residence_id === f.residenceId));
+  }
+  return rows;
 }
 
 export async function countForHome(residenceId: string): Promise<number> {

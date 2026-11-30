@@ -3,7 +3,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createDemoClient, GUEST_BLOCKED_CODE, GUEST_BLOCKED_MESSAGE } from './demoClient';
 import { createSwitchingClient } from './clientSwitch';
-import { createFixtures, SAMPLE_IMAGE_BASE, SAMPLE_LISTING_IMAGE_BASE, GUEST_USER_ID } from './fixtures';
+import { createFixtures, SAMPLE_IMAGE_BASE, SAMPLE_LISTING_IMAGE_BASE, GUEST_USER_ID, GUEST_HOUSEMATE_CARDS } from './fixtures';
 import { splitRent } from '../lib/rentSplit';
 import { isStudentFriendly } from '../lib/ranking';
 import { enterGuestMode, exitGuestMode, isGuestMode, subscribeGuestBlocked, subscribeGuestMode } from './guestState';
@@ -107,7 +107,9 @@ describe('demo client reads', () => {
 
   it('answers head counts and unknown tables without throwing', async () => {
     const counted = await client.from('posts').select('*', { count: 'exact', head: true });
-    expect(counted.count).toBe(8);
+    // Every sample post, counted (8 interest posts plus 3 for each university community).
+    expect(counted.count).toBe(createFixtures().posts.length);
+    expect(counted.count).toBeGreaterThan(8);
     expect((await client.from('no_such_table').select('*')).data).toEqual([]);
   });
 
@@ -152,7 +154,7 @@ describe('demo client refuses every write', () => {
     await client.from('posts').delete().neq('id', 'nothing');
     await client.from('profiles').update({ display_name: 'Hacked' });
     const posts = await client.from('posts').select('*');
-    expect(posts.data.length).toBe(8);
+    expect(posts.data.length).toBe(createFixtures().posts.length);
     expect(posts.data.find((p: any) => p.id === 'new')).toBeUndefined();
     const profiles = await client.from('profiles').select('*');
     expect(profiles.data.some((p: any) => p.display_name === 'Hacked')).toBe(false);
@@ -279,5 +281,51 @@ describe('demo communities', () => {
     for (const u of UNIVERSITIES) expect(campus.some((c) => c.related_university === u.name), u.name).toBe(true);
     const ids = (data.communities as any[]).map((c) => c.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  // Community never looks empty in the demo (2026-11-30).
+  it('gives every university community 2 to 3 sample posts by its own students, tagged with real areas, and an event in the next month', async () => {
+    const { AREAS } = await import('../constants/areas');
+    const data = createFixtures();
+    const now = Date.now();
+    const month = now + 31 * 24 * 60 * 60 * 1000;
+    for (const c of (data.communities as any[]).filter((x) => x.category === 'campus')) {
+      const posts = (data.posts as any[]).filter((p) => p.community_id === c.id);
+      expect(posts.length, c.name).toBeGreaterThanOrEqual(2);
+      expect(posts.length, c.name).toBeLessThanOrEqual(3);
+      for (const p of posts) {
+        expect(p.body).toContain('(Sample post)');
+        expect((AREAS as readonly string[]).includes(p.area), p.area).toBe(true);
+        const author = (data.profiles as any[]).find((x) => x.id === p.author_id);
+        expect(author?.university, c.name).toBe(c.related_university);
+        expect(author?.display_name).toContain('(sample)');
+        // The comment count on the card matches the sample comments the post page shows.
+        expect((data.comments as any[]).filter((x) => x.post_id === p.id).length).toBe(p.comment_count);
+      }
+      const upcoming = (data.events as any[]).filter((e) => e.community_id === c.id && new Date(e.event_date).getTime() > now && new Date(e.event_date).getTime() < month);
+      expect(upcoming.length, c.name).toBeGreaterThanOrEqual(1);
+    }
+    for (const cm of data.comments as any[]) expect(cm.body).toContain('(Sample comment)');
+    const ids = [...(data.posts as any[]), ...(data.profiles as any[]), ...(data.events as any[]), ...(data.comments as any[])].map((r) => r.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('makes the demo guest a member of their own university community only, so the home feed is full', () => {
+    const data = createFixtures();
+    const rows = data.community_members as any[];
+    expect(rows.length).toBe(1);
+    expect(rows[0].user_id).toBe(GUEST_USER_ID);
+    const c = (data.communities as any[]).find((x) => x.id === rows[0].community_id);
+    expect(c.related_university).toBe((data.profiles as any[]).find((p) => p.id === GUEST_USER_ID).university);
+  });
+
+  it('has two sample housemate cards for every university, each marked as a sample', async () => {
+    const { UNIVERSITIES } = await import('../constants/universities');
+    for (const u of UNIVERSITIES) {
+      const cards = GUEST_HOUSEMATE_CARDS.filter((c) => c.university === u.name);
+      expect(cards.length, u.name).toBe(2);
+    }
+    for (const c of GUEST_HOUSEMATE_CARDS) expect(c.note).toContain('Sample card');
+    expect(new Set(GUEST_HOUSEMATE_CARDS.map((c) => c.user_id)).size).toBe(GUEST_HOUSEMATE_CARDS.length);
   });
 });

@@ -114,14 +114,16 @@ export function Pill({
 export function Avatar({ name, url, size = 40 }: { name: string | null | undefined; url?: string | null; size?: number }) {
   const style = { width: size, height: size, borderRadius: size / 2 };
   if (url) return <Image source={{ uri: url }} style={style} contentFit="cover" transition={200} accessibilityIgnoresInvertColors />;
-  return <InitialsAvatar name={name} style={style} />;
+  // "Hana (sample)" shows "H", not "H(": a note in brackets is not part of the name.
+  const clean = (name ?? '').replace(/\s*\([^)]*\)\s*/g, ' ').trim() || name;
+  return <InitialsAvatar name={clean} style={style} />;
 }
 
 // Loading posts in the shape of a PostCard (avatar, name and meta, three lines of text, the like and
 // comment row), so the list does not jump when the posts arrive.
 export function PostSkeletons({ count = 3 }: { count?: number }) {
   const { colors } = useTheme();
-  const card = { backgroundColor: colors.white, borderRadius: 22, borderWidth: 1, borderColor: colors.line, padding: 16, marginHorizontal: GUTTER, marginBottom: 12 };
+  const card = { backgroundColor: colors.white, borderRadius: 22, borderWidth: 1, borderColor: colors.line, padding: 16, paddingBottom: 10, marginHorizontal: GUTTER, marginBottom: 14 };
   return (
     <View accessibilityLabel="Loading posts">
       {Array.from({ length: count }, (_, i) => (
@@ -142,22 +144,6 @@ export function PostSkeletons({ count = 3 }: { count?: number }) {
             <Skeleton style={{ height: 16, width: 44 }} />
             <Skeleton style={{ height: 16, width: 96 }} />
           </View>
-        </View>
-      ))}
-    </View>
-  );
-}
-
-// Loading "My communities" in the shape of its cards: a row of 168 px cards.
-export function CommunityCardSkeletons() {
-  const { colors } = useTheme();
-  return (
-    <View accessibilityLabel="Loading your communities" style={{ flexDirection: 'row', gap: 10, paddingHorizontal: GUTTER, overflow: 'hidden' }}>
-      {[0, 1, 2].map((i) => (
-        <View key={i} style={{ width: 168, minHeight: 132, borderRadius: 22, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, padding: 14, gap: 8 }}>
-          <Skeleton style={{ width: 40, height: 40, borderRadius: 13 }} />
-          <Skeleton style={{ height: 15, width: '80%' }} />
-          <Skeleton style={{ height: 12, width: '55%' }} />
         </View>
       ))}
     </View>
