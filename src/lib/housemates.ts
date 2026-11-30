@@ -98,10 +98,27 @@ export function visibilityExplainer(gender: Gender | null | undefined, pref: Hou
   return `Your card is shown only to ${who} who are happy to live with ${me}, and you only see ${who}.`;
 }
 
+function moveInMonth(moveIn: string): string {
+  const [y, m] = moveIn.split('-').map(Number);
+  return new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+}
+
 export function budgetLine(card: Pick<BoardCard, 'budget_aed' | 'move_in_month'>): string {
-  const [y, m] = card.move_in_month.split('-').map(Number);
-  const month = new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-  return `${formatAedAmount(card.budget_aed)} a month · moving in ${month}`;
+  return `${formatAedAmount(card.budget_aed)} a month · moving in ${moveInMonth(card.move_in_month)}`;
+}
+
+// The card's "looking for" line, as parts joined with " · ": budget, move-in month, area, then the lifestyle
+// tags. A part with no data is left out (the form's preview can be missing the budget or the month).
+export function lookingForParts(card: {
+  budget_aed: number | null; move_in_month: string | null; area: string | null; lifestyle: readonly LifestyleKey[];
+}): string[] {
+  const parts: string[] = [];
+  if (card.budget_aed != null) parts.push(`${formatAedAmount(card.budget_aed)} a month`);
+  if (card.move_in_month) parts.push(`moving in ${moveInMonth(card.move_in_month)}`);
+  const area = card.area?.trim();
+  if (area) parts.push(area);
+  for (const k of card.lifestyle) if (LIFESTYLE_LABEL[k]) parts.push(LIFESTYLE_LABEL[k]);
+  return parts;
 }
 
 export function genderLabel(g: Gender | null): string | null {

@@ -5,18 +5,16 @@ import { useNavigation, useRoute, useFocusEffect, type RouteProp } from '@react-
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from '@/components/Icon';
-import BackButton from '@/components/BackButton';
-import Skeleton from '@/components/Skeleton';
-import { FilterRow, FilterTab, SecondaryButton, StateBlock } from '@/components/housing/parts';
+import { StaggerItem, useFirstLoadStagger } from '@/components/Stagger';
+import { FIELD_RADIUS, FilterRow, FilterTab, StateBlock, TextButton } from '@/components/housing/parts';
 import { useAuth } from '@/lib/AuthContext';
 import { useTheme } from '@/lib/ThemeContext';
 import { useToast } from '@/lib/ToastContext';
 import { fetchBoard } from '@/lib/housematesApi';
 import type { BoardCard } from '@/lib/housemates';
-import HousemateCardView from '@/components/community/HousemateCardView';
+import HousemateCard, { HousemateCardSkeletons } from '@/components/community/HousemateCard';
 import { useHousemateActions } from '@/components/community/useHousemateActions';
-import { Content } from '@/components/community/ui';
-import { spacing } from '@/theme/tokens';
+import { Content, GUTTER, ScreenTop } from '@/components/community/ui';
 import type { ColorTokens } from '@/theme/tokens';
 import type { RootStackParamList } from '@/navigation/RootNavigator';
 
@@ -80,16 +78,19 @@ function HousemateBoard() {
     </View>
   );
 
+  const openMyCard = () => navigation.navigate('MyHousemateCard', residenceId ? { residenceId } : undefined);
+  // The sub line says who the board is for: the home (named once a card for it has loaded), my university when
+  // that filter is on, or everyone.
+  const homeName = residenceId ? cards.find((c) => c.residence_id === residenceId)?.residence_name : null;
+  const sub = residenceId
+    ? (homeName ? `For ${homeName}` : 'Students looking for housemates for this home')
+    : sameUniversity && myUniversity ? myUniversity : 'Students who want to live together';
+  const enter = useFirstLoadStagger(!!current && !current.failed);
+
   const header = (
-    <View>
-      <View style={[styles.top, { paddingTop: insets.top + 8 }]}>
-        <BackButton style={styles.back}><Icon name="arrow-left" size={17} color={colors.ink} /></BackButton>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.title} accessibilityRole="header">Housemates</Text>
-          <Text style={styles.sub}>{residenceId ? 'Students looking for housemates for this home' : 'Students who want to live together'}</Text>
-        </View>
-        <SecondaryButton label="My card" onPress={() => navigation.navigate('MyHousemateCard', residenceId ? { residenceId } : undefined)} height={44} />
-      </View>
+    <Content style={{ paddingTop: insets.top + 10 }}>
+      <ScreenTop title="Housemates" sub={sub} />
+      <TextButton label="My housemate card" icon="user" onPress={openMyCard} style={styles.myCard} />
       <View style={styles.search}>
         <Icon name="search" size={18} color={colors.inkSoft} />
         <TextInput
@@ -109,34 +110,32 @@ function HousemateBoard() {
         {chip('My move-in month', myMonth, () => setMyMonth((v) => !v), myMoveIn ? null : 'Add your move-in month in Edit profile first.')}
       </FilterRow>
       <Text style={styles.count}>{current ? (cards.length === 1 ? '1 student' : `${cards.length} students`) : ' '}</Text>
-    </View>
+    </Content>
   );
 
-  const renderCard = ({ item }: { item: BoardCard }) => (
+  const renderCard = ({ item, index }: { item: BoardCard; index: number }) => (
     <Content>
-      <HousemateCardView
-        card={item}
-        busy={actions.busyId === item.user_id}
-        onMessage={() => actions.message(item)}
-        onReport={() => actions.report(item)}
-        onBlock={() => actions.block(item)}
-      />
+      <StaggerItem entering={enter(index)}>
+        <HousemateCard
+          card={item}
+          busy={actions.busyId === item.user_id}
+          onMessage={() => actions.message(item)}
+          onReport={() => actions.report(item)}
+          onBlock={() => actions.block(item)}
+        />
+      </StaggerItem>
     </Content>
   );
 
   let empty: React.ReactNode = null;
   if (!current) {
-    empty = (
-      <View accessibilityLabel="Loading housemates">
-        {[0, 1].map((i) => <Skeleton key={i} style={{ height: 190, marginHorizontal: 16, marginBottom: 12, borderRadius: 14 }} />)}
-      </View>
-    );
+    empty = <HousemateCardSkeletons count={2} />;
   } else if (current.failed) {
     empty = <StateBlock icon="alert-circle" kind="error" title="We could not load the board" body="Check your connection and try again."
       primary={{ label: 'Try again', onPress: () => { setData(null); load(); } }} />;
   } else if (cards.length === 0) {
     empty = <StateBlock icon="users" title="No one here yet" body="New cards appear after the team has checked them. Make your own card so others can find you."
-      primary={{ label: 'Make my card', onPress: () => navigation.navigate('MyHousemateCard', residenceId ? { residenceId } : undefined) }} />;
+      primary={{ label: 'Make my card', onPress: openMyCard }} />;
   }
 
   return (
@@ -146,8 +145,8 @@ function HousemateBoard() {
         keyExtractor={(c) => c.user_id}
         renderItem={renderCard}
         ListHeaderComponent={header}
-        ListEmptyComponent={empty ? <View>{empty}</View> : undefined}
-        contentContainerStyle={{ paddingBottom: 60 }}
+        ListEmptyComponent={empty ? <Content>{empty}</Content> : undefined}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 60 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.coral} />}
         keyboardShouldPersistTaps="handled"
       />
@@ -159,14 +158,11 @@ function HousemateBoard() {
 function createStyles(colors: ColorTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.sand },
-    top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: spacing.lg, paddingBottom: 12 },
-    back: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
-    title: { fontFamily: 'SchibstedGrotesk_700Bold', fontSize: 26, letterSpacing: -0.5, color: colors.ink },
-    sub: { fontSize: 13, color: colors.inkSoft, marginTop: 2 },
-    search: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: spacing.lg, height: 52, borderRadius: 12, borderWidth: 1, borderColor: colors.fieldLine, backgroundColor: colors.white, paddingHorizontal: 14 },
-    searchInput: { flex: 1, fontSize: 16, color: colors.ink },
-    chipRow: { marginTop: 4, marginBottom: 12 },
+    myCard: { marginHorizontal: GUTTER, marginTop: -6, marginBottom: 8 },
+    search: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: GUTTER, height: 52, borderRadius: FIELD_RADIUS, borderWidth: 1.5, borderColor: colors.fieldLine, backgroundColor: colors.white, paddingHorizontal: 14 },
+    searchInput: { flex: 1, fontSize: 16, color: colors.ink, outlineStyle: 'none' } as never,
+    chipRow: { marginTop: 6, marginBottom: 12 },
     chipDisabled: { opacity: 0.6 },
-    count: { fontSize: 13, color: colors.inkSoft, paddingHorizontal: spacing.lg, marginBottom: 10 },
+    count: { fontFamily: 'HankenGrotesk_600SemiBold', fontSize: 13, color: colors.inkSoft, paddingHorizontal: GUTTER, marginBottom: 10 },
   });
 }

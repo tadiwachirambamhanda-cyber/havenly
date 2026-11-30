@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { budgetLine, cardProblem, genderLabel, visibilityExplainer, type CardInput } from './housemates';
+import { budgetLine, cardProblem, lookingForParts, genderLabel, visibilityExplainer, type CardInput } from './housemates';
 
 const ok: CardInput = { area: 'Dubai Marina', lifestyle: ['quiet', 'non_smoker'], note: 'Final year, studies at the library.', residenceId: null, spots: null };
 
@@ -51,5 +51,16 @@ describe('card text', () => {
     expect(genderLabel('female')).toBe('Woman');
     expect(genderLabel('male')).toBe('Man');
     expect(genderLabel(null)).toBeNull();
+  });
+});
+
+describe('lookingForParts', () => {
+  it('lists budget, month, area and lifestyle in order', () => {
+    expect(lookingForParts({ budget_aed: 2800, move_in_month: '2027-03-01', area: ' Dubai Marina ', lifestyle: ['quiet', 'non_smoker'] }))
+      .toEqual(['AED 2,800 a month', 'moving in March 2027', 'Dubai Marina', 'Quiet', 'Non-smoker']);
+  });
+  it('leaves out parts with no data', () => {
+    expect(lookingForParts({ budget_aed: null, move_in_month: null, area: '  ', lifestyle: [] })).toEqual([]);
+    expect(lookingForParts({ budget_aed: 0, move_in_month: null, area: null, lifestyle: ['social'] })).toEqual(['AED 0 a month', 'Social']);
   });
 });

@@ -1,20 +1,23 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, StyleSheet, ScrollView, Switch, type ScrollViewInstance, KeyboardAvoidingView, Platform, Pressable } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { View, StyleSheet, ScrollView, Switch, KeyboardAvoidingView, Platform } from 'react-native';
 import { Text, TextInput } from '@/components/Text';
 import { useNavigation, useRoute, useFocusEffect, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from '@/components/Icon';
-import BackButton from '@/components/BackButton';
 import ActionSheet from '@/components/ActionSheet';
 import Skeleton from '@/components/Skeleton';
 import AnimatedPressable from '@/components/AnimatedPressable';
-import { Notice, SecondaryButton, PrimaryButton } from '@/components/housing/parts';
+import { FieldLabel, FormBar, FormHeader, formFieldStyles } from '@/components/FormParts';
+import ChoiceSheet, { type Choice } from '@/components/housing/ChoiceSheet';
+import { FilterRow, FilterTab, Notice, PrimaryButton, TextButton } from '@/components/housing/parts';
+import HousemateCard from '@/components/community/HousemateCard';
+import { BOLD } from '@/components/community/ui';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/AuthContext';
 import { useTheme } from '@/lib/ThemeContext';
 import { useToast } from '@/lib/ToastContext';
 import { haptics } from '@/lib/haptics';
+import { useConfirmDiscard } from '@/lib/useConfirmDiscard';
 import { deleteMyCard, fetchMyCard, saveMyCard } from '@/lib/housematesApi';
 import {
   AREA_MAX, LIFESTYLE_OPTIONS, MAX_SPOTS, MAX_TAGS, NOTE_MAX, cardProblem, visibilityExplainer,
@@ -27,11 +30,18 @@ import type { RootStackParamList } from '@/navigation/RootNavigator';
 
 // The switch's off track, the same warm grey as the other switches (AlertSettings, admin FormParts).
 const SWITCH_OFF = '#BDB6A8';
+// The "No, any home" choice in the Home sheet.
+const ANY_HOME = '__any';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 type Route = RouteProp<RootStackParamList, 'MyHousemateCard'>;
 
 interface HomeOption { id: string; name: string; area: string }
+interface FormValues { active: boolean; area: string; lifestyle: LifestyleKey[]; note: string; homeId: string | null; spots: number }
+
+const sameForm = (a: FormValues, b: FormValues) =>
+  a.active === b.active && a.area === b.area && a.note === b.note && a.homeId === b.homeId
+  && (a.homeId ? a.spots === b.spots : true) && a.lifestyle.join(',') === b.lifestyle.join(',');
 
 // Keyed by the account, so the form starts fresh if the signed-in account ever changes while it is open.
 export default function MyHousemateCardScreen() {
@@ -39,14 +49,17 @@ export default function MyHousemateCardScreen() {
   return <MyHousemateCardForm key={session?.user.id ?? 'signed-out'} />;
 }
 
+// The form in the Edit profile look (design/handoff/README.md, "Enquiry" and Edit profile): Cancel / title header,
+// labelled fields, one white card of 52 px rows opening a ChoiceSheet, a live preview of the card, and the main
+// button fixed at the bottom.
 function MyHousemateCardForm() {
   const navigation = useNavigation<Nav>();
   const startHome = useRoute<Route>().params?.residenceId ?? null;
-  const insets = useSafeAreaInsets();
   const { session, profile, isGuest } = useAuth();
   const { colors } = useTheme();
   const { showToast } = useToast();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const field = useMemo(() => formFieldStyles(colors), [colors]);
   const myId = session?.user.id;
 
   const [loaded, setLoaded] = useState(false);
@@ -58,18 +71,26 @@ function MyHousemateCardForm() {
   const [note, setNote] = useState('');
   const [homeId, setHomeId] = useState<string | null>(startHome);
   const [spots, setSpots] = useState(1);
+  // What the form held when it was loaded or last saved, so leaving asks only when something changed.
+  const [baseline, setBaseline] = useState<FormValues>({ active: true, area: '', lifestyle: [], note: '', homeId: startHome, spots: 1 });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [removeConfirm, setRemoveConfirm] = useState(false);
-  const scrollRef = useRef<ScrollViewInstance>(null);
-  // Show a problem at the top of the form and bring it into view (the Publish button is at the bottom).
-  const fail = (message: string) => { setError(message); scrollRef.current?.scrollTo({ y: 0, animated: true }); };
+  const [picker, setPicker] = useState<'home' | 'spots' | null>(null);
 
   const missingPrefs = profile?.budget_aed == null || !profile?.move_in_month;
+  const values: FormValues = { active, area, lifestyle, note, homeId, spots };
+  // Cancel, swipe back and the hardware back button ask before throwing away changes (saving stays on this screen).
+  useConfirmDiscard(loaded && !sameForm(values, baseline));
 
   useEffect(() => {
     supabase.from('residences').select('id, name, area').eq('is_active', true).eq('listing_type', 'home')
       .then(({ data }) => setHomes((data as HomeOption[]) ?? []));
+  }, []);
+
+  const fill = useCallback((v: FormValues) => {
+    setActive(v.active); setArea(v.area); setLifestyle(v.lifestyle); setNote(v.note); setHomeId(v.homeId); setSpots(v.spots);
+    setBaseline(v);
   }, []);
 
   useFocusEffect(useCallback(() => {
@@ -77,12 +98,14 @@ function MyHousemateCardForm() {
     fetchMyCard(myId).then((c) => {
       setCard(c);
       if (c) {
-        setActive(c.active); setArea(c.area ?? ''); setLifestyle(c.lifestyle); setNote(c.note ?? '');
-        setHomeId(c.residence_id ?? startHome); setSpots(c.spots_needed ?? 1);
+        fill({
+          active: c.active, area: c.area ?? '', lifestyle: c.lifestyle, note: c.note ?? '',
+          homeId: c.residence_id ?? startHome, spots: c.spots_needed ?? 1,
+        });
       }
       setLoaded(true);
     }).catch(() => { setLoaded(true); setError('We could not load your card. Check your connection and try again.'); });
-  }, [myId, startHome]));
+  }, [myId, startHome, fill]));
 
   const toggleTag = (k: LifestyleKey) => {
     haptics.tap();
@@ -92,20 +115,22 @@ function MyHousemateCardForm() {
   const save = async () => {
     setError(null);
     if (!myId) return;
-    if (isGuest) return fail('Demo mode shows this screen only. Make an account to publish a card.');
-    if (missingPrefs) return fail('Set your monthly budget and move-in month in Edit profile first.');
+    if (isGuest) return setError('Demo mode shows this screen only. Make an account to publish a card.');
+    if (missingPrefs) return setError('Set your monthly budget and move-in month in Edit profile first.');
     const problem = cardProblem({ area, lifestyle, note, residenceId: homeId, spots: homeId ? spots : null });
-    if (problem) return fail(problem);
+    if (problem) return setError(problem);
+    const sent = { ...values };
     setSaving(true);
     try {
       await saveMyCard(myId, { area, lifestyle, note, residenceId: homeId, spots: homeId ? spots : null }, active);
       haptics.success();
+      setBaseline(sent);
       const fresh = await fetchMyCard(myId);
       setCard(fresh);
       showToast(fresh?.status === 'approved' ? 'Saved' : 'Saved. The team checks new cards before they appear.');
     } catch (e) {
       const msg = e && typeof e === 'object' && 'message' in e ? String((e as { message: string }).message) : '';
-      fail(msg || 'We could not save your card. Try again.');
+      setError(msg || 'We could not save your card. Try again.');
     } finally {
       setSaving(false);
     }
@@ -115,7 +140,8 @@ function MyHousemateCardForm() {
     if (!myId) return;
     try {
       await deleteMyCard(myId);
-      setCard(null); setArea(''); setLifestyle([]); setNote(''); setHomeId(null); setSpots(1);
+      setCard(null);
+      fill({ active, area: '', lifestyle: [], note: '', homeId: null, spots: 1 });
       showToast('Your card was removed.');
     } catch {
       showToast('Couldn’t remove your card. Try again.', 'error');
@@ -129,42 +155,89 @@ function MyHousemateCardForm() {
     return <Notice kind="note">Waiting for the team to check your card. It appears on the board once approved.</Notice>;
   };
 
+  const leave = () => navigation.goBack();
+
   if (!loaded) {
     return (
-      <View style={[styles.container, { paddingTop: insets.top + 12 }]} accessibilityLabel="Loading your card">
-        <Skeleton style={{ height: 40, width: '50%', marginHorizontal: spacing.lg }} />
-        <Skeleton style={{ height: 200, marginHorizontal: spacing.lg, marginTop: 16, borderRadius: 14 }} />
+      <View style={styles.container}>
+        <FormHeader title="My housemate card" onCancel={leave} />
+        <View style={styles.content} accessibilityLabel="Loading your card">
+          <Skeleton style={{ height: 16, width: '40%', marginTop: 16 }} />
+          <Skeleton style={{ height: 220, borderRadius: 22, marginTop: 12 }} />
+          <Skeleton style={{ height: 52, borderRadius: 16, marginTop: 20 }} />
+          <Skeleton style={{ height: 156, borderRadius: 20, marginTop: 20 }} />
+        </View>
       </View>
     );
   }
 
   const prefs = profile ? preferenceSummary(profile) : null;
+  const homeName = homeId ? homes.find((h) => h.id === homeId)?.name ?? 'This home' : null;
+  const previewCard = {
+    user_id: myId ?? 'me',
+    display_name: profile?.display_name || 'You',
+    university: profile?.university ?? null,
+    gender: profile?.gender ?? null,
+    budget_aed: profile?.budget_aed ?? null,
+    move_in_month: profile?.move_in_month ?? null,
+    area: area.trim() || null,
+    lifestyle,
+    note: note.trim() || null,
+    residence_id: homeId,
+    residence_name: homeName,
+    spots_needed: homeId ? spots : null,
+  };
+
+  const homeChoices: Choice[] = [{ key: ANY_HOME, label: 'No, any home' }, ...homes.map((h) => ({ key: h.id, label: h.name }))];
+  // A home passed in from a listing that is not in the list (for example no longer active) still shows as chosen.
+  if (homeId && !homes.some((h) => h.id === homeId)) homeChoices.push({ key: homeId, label: homeName ?? 'This home' });
+  const spotChoices: Choice[] = Array.from({ length: MAX_SPOTS }, (_, i) => ({ key: String(i + 1), label: String(i + 1) }));
+  const sheet = picker === 'home'
+    ? { title: 'Housemates for a home', choices: homeChoices, selected: homeId ?? ANY_HOME, choose: (k: string) => setHomeId(k === ANY_HOME ? null : k) }
+    : picker === 'spots'
+      ? { title: 'Housemates I still need', choices: spotChoices, selected: String(spots), choose: (k: string) => setSpots(Number(k)) }
+      : null;
+
+  const choiceRow = (key: 'home' | 'spots', label: string, value: string) => (
+    <AnimatedPressable
+      key={key}
+      onPress={() => setPicker(key)}
+      dimTo={0.55} scaleTo={1}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}, ${value}`}
+      accessibilityHint="Opens the choices"
+      style={[styles.row, styles.rowDivider]}
+    >
+      <Text style={styles.rowLabel}>{label}</Text>
+      <Text style={styles.rowValue} numberOfLines={1}>{value}</Text>
+      <Icon name="chevron-right" size={14} color={colors.fieldLine} />
+    </AnimatedPressable>
+  );
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView ref={scrollRef} style={styles.container} contentContainerStyle={{ paddingBottom: 60, paddingTop: insets.top + 8 }} keyboardShouldPersistTaps="handled">
-        <View style={styles.top}>
-          <BackButton style={styles.back}><Icon name="arrow-left" size={17} color={colors.ink} /></BackButton>
-          <Text style={styles.title} accessibilityRole="header">My housemate card</Text>
-        </View>
+    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <FormHeader title="My housemate card" onCancel={leave} />
 
-        <View style={styles.pad}>
-          {error ? <Notice style={{ marginBottom: 12 }}>{error}</Notice> : null}
-          {statusNotice()}
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {card ? <View style={styles.group}>{statusNotice()}</View> : null}
 
-          {missingPrefs ? (
-            <View style={{ gap: 10, marginTop: 12 }}>
-              <Notice>Your card shows your budget and move-in month. Set them first.</Notice>
-              <SecondaryButton label="Edit profile" onPress={() => navigation.navigate('EditProfile')} height={44} style={{ alignSelf: 'flex-start' }} />
-            </View>
-          ) : (
-            <Text style={styles.fromProfile}>From your profile: {prefs}</Text>
-          )}
+        {missingPrefs ? (
+          <View style={[styles.group, { gap: 4 }]}>
+            <Notice>Your card shows your budget and move-in month. Set them first.</Notice>
+            <TextButton label="Edit profile" onPress={() => navigation.navigate('EditProfile')} />
+          </View>
+        ) : (
+          <Text style={styles.fromProfile}>From your profile: {prefs}</Text>
+        )}
 
-          <View style={styles.switchRow}>
-            <View style={{ flex: 1 }}>
+        <Text style={styles.sectionLabel} accessibilityRole="header">How others see it</Text>
+        <HousemateCard card={previewCard} avatarUrl={profile?.avatar_url} preview style={styles.preview} />
+
+        <View style={styles.card}>
+          <View style={styles.row}>
+            <View style={{ flex: 1, paddingVertical: 8 }}>
               <Text style={styles.switchTitle}>Show my card on the board</Text>
-              <Text style={styles.hint}>Switch off any time and nobody sees it.</Text>
+              <Text style={styles.switchHint}>Switch off any time and nobody sees it.</Text>
             </View>
             <Switch
               value={active}
@@ -175,25 +248,37 @@ function MyHousemateCardForm() {
               accessibilityLabel="Show my card on the board"
             />
           </View>
+          {homes.length > 0 || homeId ? choiceRow('home', 'For a home', homeName ?? 'No, any home') : null}
+          {homeId ? choiceRow('spots', 'Housemates I still need', String(spots)) : null}
+        </View>
+        {homes.length === 0 && !homeId ? <Text style={styles.hint}>No whole homes are listed yet.</Text> : null}
 
-          <Text style={styles.label}>Area you want to live in</Text>
-          <TextInput style={styles.field} value={area} onChangeText={setArea} placeholder="For example Dubai Marina" placeholderTextColor={colors.inkSoft} maxLength={AREA_MAX} accessibilityLabel="Area you want to live in" />
-
-          <Text style={styles.label}>About me (pick up to {MAX_TAGS})</Text>
-          <View style={styles.chips}>
-            {LIFESTYLE_OPTIONS.map((o) => {
-              const on = lifestyle.includes(o.key);
-              return (
-                <Pressable key={o.key} style={[styles.chip, on && styles.chipOn]} onPress={() => toggleTag(o.key)} accessibilityRole="button" accessibilityState={{ selected: on }}>
-                  <Text style={[styles.chipText, on && styles.chipTextOn]}>{o.label}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          <Text style={styles.label}>A short note (optional)</Text>
+        <View style={styles.group}>
+          <FieldLabel>Area you want to live in</FieldLabel>
           <TextInput
-            style={[styles.field, styles.noteField]}
+            style={[field.field, field.input]}
+            value={area}
+            onChangeText={setArea}
+            placeholder="For example Dubai Marina"
+            placeholderTextColor={colors.inkSoft}
+            maxLength={AREA_MAX}
+            accessibilityLabel="Area you want to live in"
+          />
+        </View>
+
+        <View style={styles.group}>
+          <FieldLabel right={<Text style={styles.count}>{`${lifestyle.length} of ${MAX_TAGS}`}</Text>}>{`About me (pick up to ${MAX_TAGS})`}</FieldLabel>
+          <FilterRow scroll={false} style={styles.tags}>
+            {LIFESTYLE_OPTIONS.map((o) => (
+              <FilterTab key={o.key} label={o.label} selected={lifestyle.includes(o.key)} check onPress={() => toggleTag(o.key)} />
+            ))}
+          </FilterRow>
+        </View>
+
+        <View style={styles.group}>
+          <FieldLabel right={<Text style={styles.count} accessibilityLabel={`${note.length} of ${NOTE_MAX} characters`}>{note.length} / {NOTE_MAX}</Text>}>A short note (optional)</FieldLabel>
+          <TextInput
+            style={[field.field, field.input, styles.noteInput]}
             value={note}
             onChangeText={setNote}
             multiline
@@ -202,53 +287,38 @@ function MyHousemateCardForm() {
             maxLength={NOTE_MAX}
             accessibilityLabel="A short note"
           />
-          <Text style={styles.counter}>{note.length} / {NOTE_MAX}</Text>
           <Text style={styles.hint}>Do not put a phone number or email here. People message you through Havenly first.</Text>
-
-          <Text style={styles.label}>Looking for housemates for a home? (optional)</Text>
-          {homes.length === 0 ? (
-            <Text style={styles.hint}>No whole homes are listed yet.</Text>
-          ) : (
-            <View style={styles.chips}>
-              <Pressable style={[styles.chip, homeId == null && styles.chipOn]} onPress={() => setHomeId(null)} accessibilityRole="button" accessibilityState={{ selected: homeId == null }}>
-                <Text style={[styles.chipText, homeId == null && styles.chipTextOn]}>No, any home</Text>
-              </Pressable>
-              {homes.map((h) => {
-                const on = homeId === h.id;
-                return (
-                  <Pressable key={h.id} style={[styles.chip, on && styles.chipOn]} onPress={() => setHomeId(h.id)} accessibilityRole="button" accessibilityState={{ selected: on }}>
-                    <Text style={[styles.chipText, on && styles.chipTextOn]}>{h.name}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          )}
-          {homeId ? (
-            <View style={styles.stepper}>
-              <Text style={styles.switchTitle}>Housemates I still need</Text>
-              <View style={styles.stepperBtns}>
-                <AnimatedPressable style={styles.stepBtn} onPress={() => setSpots((n) => Math.max(1, n - 1))} accessibilityRole="button" accessibilityLabel="Fewer"><Text style={styles.stepText}>−</Text></AnimatedPressable>
-                <Text style={styles.stepValue}>{spots}</Text>
-                <AnimatedPressable style={styles.stepBtn} onPress={() => setSpots((n) => Math.min(MAX_SPOTS, n + 1))} accessibilityRole="button" accessibilityLabel="More"><Text style={styles.stepText}>+</Text></AnimatedPressable>
-              </View>
-            </View>
-          ) : null}
-
-          <Text style={styles.label}>Who will see my card</Text>
-          <Notice kind="note">{visibilityExplainer(profile?.gender, profile?.housemate_pref)}</Notice>
-          <SecondaryButton label="Change gender or who I would live with" onPress={() => navigation.navigate('EditProfile')} height={44} style={{ alignSelf: 'flex-start', marginTop: 10 }} />
-
-          <Text style={styles.legal}>
-            Housemates are for friends and students taking a whole home together on one lease, with the landlord’s agreement. Havenly does not
-            list bed spaces or sublets. You must be 18 or over.
-          </Text>
-
-          <PrimaryButton label={card ? 'Save my card' : 'Publish my card'} onPress={save} loading={saving} style={{ marginTop: 16 }} />
-          {card ? (
-            <Pressable onPress={() => setRemoveConfirm(true)} accessibilityRole="button" style={styles.removeBtn}><Text style={styles.removeText}>Remove my card</Text></Pressable>
-          ) : null}
         </View>
+
+        <View style={styles.group}>
+          <FieldLabel>Who will see my card</FieldLabel>
+          <Notice kind="note">{visibilityExplainer(profile?.gender, profile?.housemate_pref)}</Notice>
+          <TextButton label="Change gender or who I would live with" onPress={() => navigation.navigate('EditProfile')} style={{ marginTop: 4 }} />
+        </View>
+
+        <Text style={styles.legal}>
+          Housemates are for friends and students taking a whole home together on one lease, with the landlord’s agreement. Havenly does not
+          list bed spaces or sublets. You must be 18 or over.
+        </Text>
+
+        {card ? (
+          <TextButton label="Remove my card" onPress={() => setRemoveConfirm(true)} color={colors.errorText} style={styles.remove} />
+        ) : null}
       </ScrollView>
+
+      <FormBar>
+        {error ? <Notice style={{ marginBottom: 10 }}>{error}</Notice> : null}
+        <PrimaryButton label={card ? 'Save' : 'Post my card'} onPress={save} loading={saving} />
+      </FormBar>
+
+      <ChoiceSheet
+        visible={sheet != null}
+        title={sheet?.title ?? ''}
+        choices={sheet?.choices ?? []}
+        selectedKey={sheet?.selected ?? null}
+        onChoose={(key) => { haptics.tap(); sheet?.choose(key); }}
+        onClose={() => setPicker(null)}
+      />
       <ActionSheet
         visible={removeConfirm}
         onClose={() => setRemoveConfirm(false)}
@@ -263,30 +333,27 @@ function MyHousemateCardForm() {
 function createStyles(colors: ColorTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.sand },
-    top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: spacing.lg, paddingBottom: 12 },
-    back: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
-    title: { fontFamily: 'SchibstedGrotesk_700Bold', fontSize: 24, letterSpacing: -0.4, color: colors.ink, flex: 1 },
-    pad: { paddingHorizontal: spacing.lg },
-    fromProfile: { fontSize: 14, color: colors.inkBody, marginTop: 12 },
-    switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 16, backgroundColor: colors.white, borderRadius: 14, borderWidth: 1, borderColor: colors.line, padding: 14 },
-    switchTitle: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 15, color: colors.ink },
-    hint: { fontSize: 13, color: colors.inkSoft, marginTop: 4, lineHeight: 18 },
-    label: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.7, color: colors.inkSoft, marginTop: 22, marginBottom: 8 },
-    field: { minHeight: 52, borderRadius: 12, borderWidth: 1, borderColor: colors.fieldLine, backgroundColor: colors.white, paddingHorizontal: 14, fontSize: 16, color: colors.ink },
-    noteField: { minHeight: 96, paddingTop: 12, textAlignVertical: 'top' },
-    counter: { fontSize: 12, color: colors.inkMuted, textAlign: 'right', marginTop: 4 },
-    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-    chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: colors.fieldLine, backgroundColor: colors.white },
-    chipOn: { backgroundColor: colors.coralFill, borderColor: colors.coralFill },
-    chipText: { fontSize: 14, fontWeight: '600', color: colors.ink },
-    chipTextOn: { color: '#FFFFFF' },
-    stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 14, backgroundColor: colors.white, borderRadius: 14, borderWidth: 1, borderColor: colors.line, padding: 14 },
-    stepperBtns: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-    stepBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.fieldLine, alignItems: 'center', justifyContent: 'center' },
-    stepText: { fontSize: 22, color: colors.ink, lineHeight: 24 },
-    stepValue: { fontFamily: 'SchibstedGrotesk_700Bold', fontSize: 20, color: colors.ink, minWidth: 20, textAlign: 'center' },
+    content: { paddingHorizontal: spacing.lg, paddingBottom: 32, width: '100%', maxWidth: 680, alignSelf: 'center' },
+    group: { marginTop: 16 },
+    fromProfile: { fontSize: 14, lineHeight: 20, color: colors.inkBody, marginTop: 16 },
+    sectionLabel: {
+      fontFamily: BOLD, fontSize: 13, textTransform: 'uppercase', letterSpacing: 0.6, color: colors.inkSoft, marginTop: 24, marginBottom: 10,
+    },
+    preview: { marginHorizontal: 0, marginBottom: 0 },
+    card: {
+      marginTop: 20, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: 20, paddingHorizontal: 14,
+    },
+    row: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 },
+    rowDivider: { borderTopWidth: 1, borderTopColor: colors.line },
+    rowLabel: { flex: 1, fontSize: 14, color: colors.inkSoft },
+    rowValue: { flexShrink: 1, maxWidth: '60%', fontFamily: BOLD, fontSize: 14, color: colors.ink, textAlign: 'right' },
+    switchTitle: { fontFamily: BOLD, fontSize: 15, color: colors.ink },
+    switchHint: { fontSize: 13, color: colors.inkSoft, marginTop: 2, lineHeight: 18 },
+    hint: { fontSize: 13, color: colors.inkSoft, marginTop: 6, lineHeight: 18 },
+    count: { fontSize: 13, color: colors.inkSoft },
+    tags: { marginHorizontal: -spacing.lg },
+    noteInput: { minHeight: 96, paddingTop: 14, paddingBottom: 14, textAlignVertical: 'top' },
     legal: { fontSize: 12.5, lineHeight: 18, color: colors.inkMuted, marginTop: 22 },
-    removeBtn: { alignSelf: 'center', marginTop: 18, minHeight: 44, justifyContent: 'center' },
-    removeText: { fontSize: 14, fontWeight: '700', color: colors.errorText },
+    remove: { alignSelf: 'center', marginTop: 14 },
   });
 }
