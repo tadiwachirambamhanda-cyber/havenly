@@ -25,3 +25,28 @@ Post detail, New post, Event detail, Perks, Perk detail and the team's Manage ev
 
 - `npm run typecheck`, `npm run lint`, `npm test`, `npx expo export --platform web --output-dir /tmp/havenly-posts-export`.
 - Demo on 8084 at 375 wide light and dark and at desktop width: a post with comments, New post (pick a community, nothing submitted), an event (I'm going → demo block), Perks and a perk (Get code → demo block), team screens if reachable.
+
+## Notes on choices
+
+- A small pure helper `perkHeadline` in `src/lib/community.ts` (tested) says the deal once: the demo titles already contain it ("10% off any coffee"), so "10% off · 10% off any coffee" read twice.
+- `BrandMark` (`src/components/community/BrandMark.tsx`) draws the logo or the first letter; on the perk's sun header the letter sits on white so it shows.
+- The old `CommunityPicker` (search list for "Shown to") was only used by Manage events and is replaced by `ChoiceSheet`, so it was removed.
+- The perks list no longer has "Get code" on each card: per the Buttons table it lives in the perk page's fixed bar. A card shows "Your code …" when I already have one.
+- Event: FaceStack is not shown because the app loads only the Going count, not who is going.
+
+## Codex review
+
+Round 1 (codex-cli 0.166.0, `codex exec --profile ci --sandbox read-only`, target `origin/main...HEAD`): `VERDICT: FINDINGS(1)`.
+
+1. MAJOR, `EventDetailScreen.tsx` "Hosted by" always says "Havenly team" while the hero showed the community name, which reads as a different host. **Fixed (partly as suggested):** events are only added by the team (F22), so the host really is the Havenly team; the line under the title now says who it is for ("For Murdoch University Dubai", or "For every student"), so the two no longer conflict.
+
+Round 2: `VERDICT: PASS`.
+
+## Hand check (demo, port 8084)
+
+- Post with a comment, 375 wide light: v2 PostCard, "1 COMMENT", comments in one white card with dividers, the comment ⋯ menu shows "Report comment" in the error colour and "Block Amal (sample)". Typing enables the round berry send button; sending in the demo shows "Create an account to do this." and keeps the text.
+- New post: Cancel / New post / Post (dimmed until text). "Posting in" row opens the choice sheet with a check icon on Murdoch University Dubai; tag row opens the tag picker, the chosen area shows in mint with a pin and "Remove tag". Cancel with text asks "Discard changes? Your post has not been sent." (declined: stays; accepted: leaves). Nothing was submitted.
+- Event, 375 dark: berry date block (DEC / 3 / THU), title, card of When / Where with "Open in Maps" / Hosted by / Going, About, bottom bar "I'm going". Tapping it in the demo shows "Create an account to do this." and it stays "I'm going".
+- Perks list in light and dark: white cards, brand letter on sun, headline, brand · area, "Student deal". Perk page in light and dark: sun header, card of rows, "Get code" bar; tapping it in the demo shows "Create an account to do this.".
+- 1280 wide: content centred at 720 px. No sideways scroll (scrollWidth equals the viewport at 375 and 1280).
+- Team screens (Manage events, Manage perks): not reachable in the demo (the sample student is not on the team). Checked by typecheck, lint and code only.
