@@ -20,7 +20,8 @@ import { useSafetyMenu } from '@/components/community/SafetyMenu';
 import { BOLD, CardSkeletons, Content, PostSkeletons, GUTTER, Pill, TITLE_FONT } from '@/components/community/ui';
 import { useAuth } from '@/lib/AuthContext';
 import { useTheme } from '@/lib/ThemeContext';
-import { communityInitials, memberLine } from '@/lib/community';
+import { communityInitials, memberFaces, memberLine } from '@/lib/community';
+import { BerryGradient, FaceStack } from '@/components/community/campus';
 import {
   fetchComments, fetchCommunity, fetchPerks, fetchPosts, fetchUpcomingEvents,
   type EventRow, type FeedComment, type FeedPost, type PerkRow,
@@ -109,7 +110,7 @@ function CommunityDetail({ communityId }: { communityId: string }) {
     // The berry header and two posts, in the same places as the loaded page.
     return (
       <View style={s.container} accessibilityLabel="Loading this community">
-        <View style={[s.hero, { paddingTop: insets.top + 10 }]}>
+        <BerryGradient style={[s.hero, { paddingTop: insets.top + 10 }]}>
           <Content>
             <View style={s.heroTop}>
               <BackButton style={s.back}><Icon name="arrow-left" size={17} color="#FFFFFF" /></BackButton>
@@ -120,7 +121,7 @@ function CommunityDetail({ communityId }: { communityId: string }) {
               <View style={{ height: 16, width: '40%', borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.22)', marginTop: 2 }} />
             </View>
           </Content>
-        </View>
+        </BerryGradient>
         <Content style={{ marginTop: 68 }}><PostSkeletons count={2} /></Content>
       </View>
     );
@@ -146,9 +147,12 @@ function CommunityDetail({ communityId }: { communityId: string }) {
     { key: 'perks', label: 'Perks' },
   ];
 
+  // Member faces: the latest people who posted here. The community's initials stay when no one is known yet.
+  const faces = memberFaces(posts ?? [], communityId);
+
   const header = (
     <View>
-      <View style={[s.hero, { paddingTop: insets.top + 10 }]}>
+      <BerryGradient style={[s.hero, { paddingTop: insets.top + 10 }]}>
         <Content>
           <View style={s.heroTop}>
             <BackButton style={s.back}><Icon name="arrow-left" size={17} color="#FFFFFF" /></BackButton>
@@ -164,12 +168,16 @@ function CommunityDetail({ communityId }: { communityId: string }) {
             />
           </View>
           <View style={s.heroBody}>
-            <View style={s.badge}><Text style={s.badgeText}>{communityInitials(community.name)}</Text></View>
+            {faces.length ? (
+              <View style={s.faces}><FaceStack names={faces} more={(community.member_count ?? 0) > faces.length} size={34} /></View>
+            ) : (
+              <View style={s.badge}><Text style={s.badgeText}>{communityInitials(community.name)}</Text></View>
+            )}
             <Text style={s.heroTitle} accessibilityRole="header">{community.name}</Text>
             <Text style={s.heroMeta}>{memberLine(community.member_count)}{isMine ? ' · Your university' : isCampus ? ' · University' : ' · Interest'}</Text>
           </View>
         </Content>
-      </View>
+      </BerryGradient>
       <Content>
         <FilterRow style={s.tabs}>
           {sections.map((t) => (
@@ -263,7 +271,9 @@ function CommunityDetail({ communityId }: { communityId: string }) {
 function styles(colors: ColorTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.sand },
-    hero: { backgroundColor: colors.coralFill, borderBottomLeftRadius: 28, borderBottomRightRadius: 28, paddingBottom: 22 },
+    // The same berry gradient as the campus card (BerryGradient); the corners clip it.
+    hero: { borderBottomLeftRadius: 28, borderBottomRightRadius: 28, paddingBottom: 22, overflow: 'hidden' },
+    faces: { minHeight: 52, justifyContent: 'center' },
     heroTop: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: GUTTER },
     back: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' },
     backPlain: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
