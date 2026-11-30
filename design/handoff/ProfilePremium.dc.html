@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Havenly profile options</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&amp;family=Schibsted+Grotesk:wght@700;800&amp;display=swap">
+<style>
+body{margin:0}
+.col{background:#FBF7F2;border-radius:28px;padding:26px 22px;display:flex;flex-direction:column;gap:16px;font-family:'Hanken Grotesk',system-ui,sans-serif;color:#1C1418}
+.eyebrow{font-size:12px;font-weight:800;letter-spacing:.8px;color:#C8234F}
+.h2{margin:0;font-family:'Schibsted Grotesk',sans-serif;font-weight:800;font-size:24px}
+.lede{margin:0;font-size:13px;line-height:1.45;color:#6A5E62}
+.title{margin:4px 0 0;font-family:'Schibsted Grotesk',sans-serif;font-weight:800;font-size:31px;letter-spacing:-.8px}
+.gear{width:44px;height:44px;border-radius:22px;background:#fff;border:1px solid #EDE3DC;display:flex;align-items:center;justify-content:center;font-size:17px}
+.label{font:700 12px 'Hanken Grotesk';letter-spacing:.6px;color:#6A5E62}
+.row{display:flex;align-items:center;gap:12px;min-height:54px;border-top:1px solid #EDE3DC;font-weight:700;font-size:15px}
+.row .c{margin-left:auto;color:#6A5E62;font-weight:600;font-size:13px}
+.row .ch{color:#8E8085;font-size:14px}
+.sw{width:42px;height:26px;border-radius:13px;background:#C8234F;position:relative;margin-left:auto;flex:none}
+.sw::after{content:"";position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:10px;background:#fff}
+.sw.off{background:#BDB6A8}.sw.off::after{right:auto;left:3px}
+.status{font:700 12px 'Hanken Grotesk';padding:4px 8px;border-radius:6px;background:#F2E9E2;color:#1C1418}
+.status.mint{background:#D6F5E8;color:#0B6B4C}
+.note{margin:0;margin-top:auto;font-size:13px;line-height:1.45;color:#6A5E62}
+.av{border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Schibsted Grotesk';font-weight:800;flex:none}
+</style>
+</helmet>
+<div style="width:1320px;box-sizing:border-box;padding:40px;background:#F3ECE6;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;">
+
+  <!-- OPTION 1 -->
+  <section class="col">
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <span class="eyebrow">OPTION 1 · RECOMMENDED</span>
+      <h2 class="h2">Student card</h2>
+      <p class="lede">The same berry card as Community, now with you on it: photo, name, university and what you're looking for. Everything else becomes calm lists with counts.</p>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <h3 class="title">Profile</h3>
+      <span class="gear">⚙</span>
+    </div>
+    <div style="border-radius:24px;padding:18px;background:linear-gradient(150deg,#C8234F 0%,#8E1438 100%);color:#fff;display:flex;flex-direction:column;gap:14px;box-shadow:0 10px 24px rgba(142,20,56,.25)">
+      <div style="display:flex;align-items:center;gap:14px">
+        <span class="av" style="width:60px;height:60px;background:#FCE4EA;color:#8E1438;font-size:22px;box-shadow:0 0 0 3px rgba(255,255,255,.9)">L</span>
+        <div style="flex:1;min-width:0">
+          <div style="font:800 21px 'Schibsted Grotesk';letter-spacing:-.4px">Layla Haddad</div>
+          <div style="font:600 13px 'Hanken Grotesk';opacity:.85">Middlesex University Dubai</div>
+        </div>
+        <span style="background:#fff;color:#C8234F;font:800 13px 'Hanken Grotesk';padding:8px 14px;border-radius:12px">Edit</span>
+      </div>
+      <div style="border-top:1px solid rgba(255,255,255,.25);padding-top:12px;display:flex;flex-direction:column;gap:3px">
+        <span style="font:700 11px 'Hanken Grotesk';letter-spacing:.6px;opacity:.8">LOOKING FOR</span>
+        <span style="font:700 14px 'Hanken Grotesk'">Under AED 3,000 · From September · Shared room</span>
+      </div>
+    </div>
+    <div>
+      <div class="row"><span style="color:#C8234F">✉</span>My enquiries<span class="c">1 new reply</span><span style="width:8px;height:8px;border-radius:4px;background:#C8234F"></span><span class="ch">›</span></div>
+      <div class="row"><span style="color:#C8234F">♡</span>Saved places<span class="c">4</span><span class="ch">›</span></div>
+      <div class="row"><span style="color:#0B6B4C">◎</span>Enquire with friends<span class="c">1 group</span><span class="ch">›</span></div>
+      <div class="row" style="border-bottom:1px solid #EDE3DC"><span style="color:#6B4000">✦</span>Alerts<span class="c">Price drops on</span><span class="ch">›</span></div>
+    </div>
+    <div>
+      <div class="label" style="margin-bottom:4px">ACCOUNT</div>
+      <div class="row" style="font-weight:600">Change password<span class="ch" style="margin-left:auto">›</span></div>
+      <div class="row" style="font-weight:600">Log out</div>
+      <div class="row" style="font-weight:600;color:#8E1B12;border-bottom:1px solid #EDE3DC">Delete account</div>
+    </div>
+    <p class="note">The newest enquiry shows on the row ("1 new reply"); tapping opens the full list. Alerts open their own small page. Email moves to Settings.</p>
+  </section>
+
+  <!-- OPTION 2 -->
+  <section class="col">
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <span class="eyebrow">OPTION 2</span>
+      <h2 class="h2">Your move-in</h2>
+      <p class="lede">Profile becomes your housing journey: one progress line from "set what you want" to "moved in", with the next step in front.</p>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <h3 class="title">Profile</h3>
+      <span class="gear">⚙</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px">
+      <span class="av" style="width:52px;height:52px;background:#FCE4EA;color:#8E1438;font-size:19px">L</span>
+      <div style="flex:1"><div style="font:800 19px 'Schibsted Grotesk'">Layla Haddad</div><div style="font-size:13px;color:#6A5E62">Middlesex University Dubai</div></div>
+      <span style="font:700 14px 'Hanken Grotesk';color:#C8234F;text-decoration:underline">Edit</span>
+    </div>
+    <div style="background:#fff;border:1px solid #EDE3DC;border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;gap:6px">
+        <span style="flex:1;height:6px;border-radius:3px;background:#C8234F"></span>
+        <span style="flex:1;height:6px;border-radius:3px;background:#C8234F"></span>
+        <span style="flex:1;height:6px;border-radius:3px;background:#EDE3DC"></span>
+        <span style="flex:1;height:6px;border-radius:3px;background:#EDE3DC"></span>
+      </div>
+      <div style="display:flex;justify-content:space-between;font:600 11px 'Hanken Grotesk';color:#6A5E62"><span style="color:#1C1418">Wants set</span><span style="color:#1C1418">Enquired</span><span>Viewing</span><span>Moved in</span></div>
+      <div style="border-top:1px solid #EDE3DC;padding-top:12px">
+        <div class="label">NEXT STEP</div>
+        <div style="font:800 16px 'Hanken Grotesk';margin-top:4px">Knowledge Park Residence replied</div>
+        <div style="font-size:13px;color:#6A5E62;margin-top:2px">They can show you the room on Thursday.</div>
+        <div style="margin-top:12px;height:48px;border-radius:14px;background:#C8234F;color:#fff;display:flex;align-items:center;justify-content:center;font:800 15px 'Hanken Grotesk'">Read the reply</div>
+      </div>
+    </div>
+    <div>
+      <div class="row">Al Barsha Studio<span class="status" style="margin-left:auto">Sent</span></div>
+      <div class="row">Knowledge Park Residence<span class="status mint" style="margin-left:auto">Replied</span></div>
+      <div class="row" style="border-bottom:1px solid #EDE3DC;font-weight:600">Saved places, alerts, account<span class="ch" style="margin-left:auto">›</span></div>
+    </div>
+    <p class="note">The most useful screen for someone mid-search; it needs a real "viewing booked" and "moved in" step to mean something, which the app does not track yet.</p>
+  </section>
+
+  <!-- OPTION 3 -->
+  <section class="col">
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <span class="eyebrow">OPTION 3</span>
+      <h2 class="h2">Quiet and centred</h2>
+      <p class="lede">Like a phone's own settings: a large photo in the middle, then neat grouped lists. Calm and familiar, little colour.</p>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <h3 class="title">Profile</h3>
+      <span class="gear">⚙</span>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0">
+      <span class="av" style="width:88px;height:88px;background:#F2E9E2;color:#1C1418;font-size:30px">L</span>
+      <div style="font:800 21px 'Schibsted Grotesk';margin-top:4px">Layla Haddad</div>
+      <div style="font-size:13px;color:#6A5E62">Middlesex University Dubai</div>
+      <span style="font:700 14px 'Hanken Grotesk';color:#C8234F;text-decoration:underline;margin-top:2px">Edit profile</span>
+    </div>
+    <div style="background:#fff;border:1px solid #EDE3DC;border-radius:18px;padding:0 16px">
+      <div class="row" style="border-top:0">My enquiries<span class="c">2</span><span class="ch">›</span></div>
+      <div class="row">Saved places<span class="c">4</span><span class="ch">›</span></div>
+      <div class="row">Enquire with friends<span class="ch" style="margin-left:auto">›</span></div>
+    </div>
+    <div style="background:#fff;border:1px solid #EDE3DC;border-radius:18px;padding:0 16px">
+      <div class="row" style="border-top:0;font-weight:600">Price drops<span class="sw"></span></div>
+      <div class="row" style="font-weight:600">New places that fit<span class="sw off"></span></div>
+    </div>
+    <p class="note">Smallest change and quickest to build; tidy, but it does not feel as "Havenly" as 1.</p>
+  </section>
+</div>
+<div style="width:1320px;box-sizing:border-box;padding:0 40px 40px;background:#F3ECE6;font-family:'Hanken Grotesk',sans-serif;color:#1C1418">
+  <div style="background:#fff;border-radius:22px;padding:18px 22px;font-size:14px;line-height:1.5">
+    <b>In every option:</b> nothing is removed (enquiries, friends groups, what you're looking for, both alerts, password, log out, delete account all stay); fewer big section titles; a soft loading shape for the whole page instead of only the photo; demo mode shows a filled-in sample profile with one enquiry that has a reply.
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1320,"height":1040}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

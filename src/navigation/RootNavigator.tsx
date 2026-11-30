@@ -20,6 +20,7 @@ import ProfileScreen from '@/screens/ProfileScreen';
 import NotificationsScreen from '@/screens/NotificationsScreen';
 import BlockedUsersScreen from '@/screens/BlockedUsersScreen';
 import SettingsScreen from '@/screens/SettingsScreen';
+import AlertsScreen from '@/screens/AlertsScreen';
 import ChangePasswordScreen from '@/screens/ChangePasswordScreen';
 import GuideScreen from '@/screens/GuideScreen';
 import StartGroupScreen from '@/screens/StartGroupScreen';
@@ -64,6 +65,8 @@ export type RootStackParamList = {
   Chat: { conversationId: string; otherUserId?: string };
   BlockedUsers: undefined;
   Settings: undefined;
+  // The listing alert switches, opened from Profile.
+  Alerts: undefined;
   ChangePassword: undefined;
   Guide: undefined;
   StartGroup: { residenceId: string };
@@ -193,6 +196,7 @@ export default function RootNavigator() {
             <Stack.Screen name="Chat" component={ChatScreen} />
             <Stack.Screen name="BlockedUsers" component={BlockedUsersScreen} />
             <Stack.Screen name="Settings" component={SettingsScreen} />
+            <Stack.Screen name="Alerts" component={AlertsScreen} options={{ presentation: 'card' }} />
             <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
             <Stack.Screen name="Guide" component={GuideScreen} options={{ presentation: 'card' }} />
             <Stack.Screen name="StartGroup" component={StartGroupScreen} options={{ presentation: 'card' }} />

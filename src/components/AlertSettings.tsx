@@ -23,7 +23,7 @@ interface Props {
   onEditProfile: () => void;
 }
 
-// The Alerts block on Profile. Each switch saves on its own; a failed save puts the switch back.
+// The two alert switches, on the Alerts page (opened from Profile). Each switch saves on its own; a failed save puts the switch back.
 export default function AlertSettings({ userId, isGuest, budgetAed, gender, saved, onEditProfile }: Props) {
   const { colors } = useTheme();
   const { showToast } = useToast();
