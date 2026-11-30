@@ -24,7 +24,8 @@ const MODE_OPTIONS: { key: ThemeMode; label: string; icon: IconName }[] = [
 
 export default function SettingsScreen() {
   const navigation = useNavigation<Nav>();
-  const { profile } = useAuth();
+  const { profile, session } = useAuth();
+  const email = session?.user.email;
   const { colors, mode, setMode } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
@@ -57,6 +58,19 @@ export default function SettingsScreen() {
           );
         })}
       </View>
+
+      {email ? (
+        <>
+          {/* Moved here from Profile (design/handoff/ProfilePremium.dc.html). Read-only. */}
+          <Text style={styles.sectionLabel}>Account</Text>
+          <View style={styles.card}>
+            <View style={styles.row} accessible accessibilityLabel={`Email, ${email}`}>
+              <Text style={styles.emailLabel}>Email</Text>
+              <Text style={styles.emailValue} numberOfLines={1}>{email}</Text>
+            </View>
+          </View>
+        </>
+      ) : null}
 
       {/* Grouped under short headings rather than one flat list of up to
           ten rows, so each group is a quick scan (Miller's Law). */}
@@ -105,5 +119,7 @@ function createStyles(colors: ColorTokens) {
     segmentActive: { backgroundColor: colors.ink },
     segmentText: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 14, color: colors.inkSoft },
     segmentTextActive: { color: colors.sand },
+    emailLabel: { fontSize: 14, color: colors.inkSoft },
+    emailValue: { flex: 1, fontSize: 14, color: colors.ink, textAlign: 'right' },
   });
 }
