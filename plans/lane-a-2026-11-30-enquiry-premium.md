@@ -38,3 +38,20 @@ Branch `feature/lane-a-enquiry-premium` from main at a541882.
 
 ## Ideas for later
 
+- A connecting line between the timeline dots on the sent page (the design has none, so it was left out).
+- Remember the last "Free for a viewing" choice like the phone number, so a second viewing request is one tap shorter.
+- Clear the error notice in the bottom bar when the student changes the field it is about.
+
+## Review findings
+
+Own checks (web dev server on 8082, 375 and 1440 wide, light and dark, in the read-only demo, which blocks every write):
+- Form: header follows the kind ("Book a viewing" / "Ask a question"); place summary shows the photo, name and "AED 2,000 per month · bills in"; the Room, Moving in and Free for a viewing sheets open, show the check on the chosen row, and close on choose with the row updated; "Free for a viewing" goes away on "Ask a question"; budget prefilled from the demo profile; the validation message shows in the bottom bar above the button; Cancel on a changed form asks before leaving (the pane answers its confirm with Cancel, so the form stayed). No sideways scroll (scrollWidth = clientWidth at 375 and 1440).
+- Sent page, group variant: mint check, "Group enquiry sent", "· move-in September 2027", the three steps with the group wording, both buttons; light and dark; no sideways scroll.
+- Fixed: the group step used a straight apostrophe; now "group’s" like the rest of the app.
+- Every listing is a sample, so the form was reached with a temporary, uncommitted local change in `ResidenceDetailScreen.tsx` (button shown for samples, sign-in step skipped), and the sent page with a temporary jump to it with made-up params. Both were reverted with `git checkout` before the checks and commits. No enquiry was sent: the send was pressed only with an empty phone number (validation stops it before any write), and the demo client blocks writes anyway.
+
+Checks: `npm run typecheck`, `npm run lint`, `npm test` (24 files, 253 tests) and `npx expo export --platform web` all pass.
+
+### Codex review
+
+Round 1 (`codex exec --profile ci`, main...HEAD): `VERDICT: PASS`. No findings: it confirmed validation, both prefills, the leave guard, the group notice and the insert payload are unchanged, and found no tap target under 44 px or layout failure at 390 px.
