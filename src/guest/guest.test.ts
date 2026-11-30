@@ -329,3 +329,28 @@ describe('demo communities', () => {
     expect(new Set(GUEST_HOUSEMATE_CARDS.map((c) => c.user_id)).size).toBe(GUEST_HOUSEMATE_CARDS.length);
   });
 });
+
+describe('demo profile', () => {
+  it('is a filled-in sample student with a "Looking for" summary and alert switches', async () => {
+    const { preferenceSummary } = await import('../lib/profilePrefs');
+    const client = createDemoClient();
+    const { data: me } = await client.from('profiles').select('*').eq('id', GUEST_USER_ID).single();
+    expect(me.display_name).toContain('(sample)');
+    expect(me.university).toBeTruthy();
+    expect(me.bio).toContain('Sample');
+    const { data: priv } = await client.from('profile_private').select('*').eq('user_id', GUEST_USER_ID).maybeSingle();
+    expect(preferenceSummary(priv)).toBeTruthy();
+    expect(priv.alert_price_drops).toBe(true);
+  });
+
+  it('has one sample enquiry on a sample residence that the residence has answered', async () => {
+    const client = createDemoClient();
+    const { count } = await client.from('housing_enquiries').select('id', { count: 'exact', head: true })
+      .eq('user_id', GUEST_USER_ID).in('status', ['new', 'contacted', 'viewing_booked']);
+    expect(count).toBe(1);
+    const { data } = await client.from('housing_enquiries').select('*, residence:residences(id, name)').eq('user_id', GUEST_USER_ID);
+    expect(data[0].status).toBe('contacted');
+    expect(data[0].residence?.name).toContain('Sample');
+    expect(data[0].message).toContain('Sample');
+  });
+});

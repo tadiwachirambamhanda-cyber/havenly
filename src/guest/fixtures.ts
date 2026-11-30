@@ -39,8 +39,10 @@ function profile(id: string, username: string, display_name: string, bio: string
 }
 
 export const GUEST_PROFILE: Profile = {
-  ...profile(GUEST_USER_ID, 'guest_demo', 'Guest', 'Looking around Havenly in demo mode.', 'Murdoch University Dubai', ['cafes', 'fitness', 'padel']),
+  // A filled-in sample student (made up), so Profile's student card and "Looking for" are not empty in the demo.
+  ...profile(GUEST_USER_ID, 'guest_demo', 'Layla (sample)', 'Second-year student looking for a calm room near campus. Sample profile.', 'Murdoch University Dubai', ['cafes', 'fitness', 'padel']),
   budget_aed: 3000, move_in_month: nextMonthStart(), housemate_pref: 'any', gender: null,
+  alert_price_drops: true, alert_new_places: false,
   current_streak: 3,
   longest_streak: 3,
 };
@@ -314,7 +316,10 @@ const empty = (): Row[] => [];
 export function createFixtures(): FixtureTables {
   return {
     profiles: profiles as unknown as Row[],
-    profile_private: [{ user_id: GUEST_USER_ID, budget_aed: 3000, move_in_month: nextMonthStart(), housemate_pref: 'any', gender: null }],
+    profile_private: [{
+      user_id: GUEST_USER_ID, budget_aed: 3000, move_in_month: nextMonthStart(), housemate_pref: 'any', gender: null,
+      alert_price_drops: true, alert_new_places: false,
+    }],
     posts, comments, communities, events, residences, room_types, brands, offers,
     community_members,
     follows: [],
@@ -338,7 +343,14 @@ export function createFixtures(): FixtureTables {
     interests: empty(),
     offer_claims: empty(),
     blocked_users: empty(),
-    housing_enquiries: empty(),
+    // One sample enquiry the residence has answered ("Residence in touch"), so My enquiries is not empty.
+    housing_enquiries: [
+      { id: 'sample-enquiry-1', user_id: GUEST_USER_ID, residence_id: 'residence-1', room_type_id: null, kind: 'question',
+        move_in_month: nextMonthStart(), duration_months: 12, budget_aed: 3000, contact_phone: null,
+        message: 'Is there a quiet study room in the building? (Sample enquiry)', preferred_viewing: null, status: 'contacted',
+        contract_value_aed: null, referral_fee_aed: null, fee_paid_at: null, group_id: null,
+        status_updated_at: daysAgo(1), created_at: daysAgo(3) },
+    ],
     enquiry_groups: empty(),
     enquiry_group_members: empty(),
     residence_partner_terms: empty(),
