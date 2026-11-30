@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, StyleSheet, ScrollView, Pressable, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, ScrollView, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,15 +8,16 @@ import { Image } from 'expo-image';
 import { Text, TextInput } from '@/components/Text';
 import Icon from '@/components/Icon';
 import AnimatedPressable from '@/components/AnimatedPressable';
-import ActionSheet from '@/components/ActionSheet';
-import { Notice, StateBlock } from '@/components/housing/parts';
+import { Notice, StateBlock, TextButton } from '@/components/housing/parts';
+import ChoiceSheet from '@/components/housing/ChoiceSheet';
 import TagPicker, { type PostTag } from '@/components/community/TagPicker';
-import { BOLD, CardSkeletons, Content, GUTTER, Pill, TITLE_FONT } from '@/components/community/ui';
+import { BOLD, CardSkeletons, Content, GUTTER, Pill } from '@/components/community/ui';
 import { useAuth } from '@/lib/AuthContext';
 import { useTheme } from '@/lib/ThemeContext';
 import { useToast } from '@/lib/ToastContext';
 import { haptics } from '@/lib/haptics';
-import { MAX_PHOTOS, POST_MAX, communityInitials, friendlyError, photoSizeProblem, photoType, postProblem } from '@/lib/community';
+import { useConfirmDiscard } from '@/lib/useConfirmDiscard';
+import { MAX_PHOTOS, POST_MAX, friendlyError, photoSizeProblem, photoType, postProblem } from '@/lib/community';
 import { createPost, fetchCommunities, fetchListingsForTag, fetchMyCommunityIds } from '@/lib/communityApi';
 import { PhotoProblem, removePhotos, uploadPhotos, type PickedPhoto } from '@/lib/communityPhotos';
 import type { Community } from '@/types';
@@ -79,6 +80,9 @@ export default function CreatePostScreen() {
   const community = Array.isArray(mine) ? mine.find((c) => c.id === communityId) ?? null : null;
   const busy = status !== 'idle';
   const canPost = !!body.trim() && !!communityId && !busy;
+  // Leaving with words or photos in the post asks first (Cancel, swipe back, Android back).
+  const [posted, setPosted] = useState(false);
+  const allowLeave = useConfirmDiscard(!posted && (!!body.trim() || photos.length > 0), 'Your post has not been sent.');
 
   const addPhotos = async () => {
     if (photos.length >= MAX_PHOTOS) { showToast(`You can add up to ${MAX_PHOTOS} photos.`); return; }
@@ -119,6 +123,8 @@ export default function CreatePostScreen() {
       });
       haptics.success();
       showToast('Posted.');
+      setPosted(true);
+      allowLeave();
       navigation.goBack();
       void postId;
     } catch (e) {
@@ -130,19 +136,24 @@ export default function CreatePostScreen() {
 
   const pickedUri = (p: PickedPhoto) => p.uri;
 
+  const tagLabel = tag ? (tag.kind === 'area' ? tag.area : tag.name) : null;
+
   return (
     <KeyboardAvoidingView style={s.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Content style={{ flex: 1 }}>
+        {/* A sheet on phones (no top inset needed), a full page on the web. */}
         <View style={[s.bar, { paddingTop: Platform.OS === 'web' ? insets.top + 12 : 12 }]}>
-          <Pressable onPress={() => navigation.goBack()} accessibilityRole="button" style={s.barBtn} disabled={busy}>
+          <AnimatedPressable onPress={() => navigation.goBack()} dimTo={0.55} accessibilityRole="button" accessibilityLabel="Cancel" style={s.barSide} disabled={busy}>
             <Text style={s.cancel}>Cancel</Text>
-          </Pressable>
-          <Text style={s.title} accessibilityRole="header">New post</Text>
-          <Pill
-            label={status === 'uploading' ? 'Uploading…' : status === 'posting' ? 'Posting…' : 'Post'}
-            tone="berry" disabled={!canPost} onPress={submit} height={44}
-            accessibilityLabel={canPost ? 'Post' : 'Post, write something first'}
-          />
+          </AnimatedPressable>
+          <Text style={s.title} accessibilityRole="header" numberOfLines={1}>New post</Text>
+          <View style={[s.barSide, { alignItems: 'flex-end' }]}>
+            <Pill
+              label={status === 'uploading' ? 'Uploading…' : status === 'posting' ? 'Posting…' : 'Post'}
+              tone="berry" disabled={!canPost} onPress={submit} height={44}
+              accessibilityLabel={canPost ? 'Post' : busy ? 'Posting' : 'Post, write something first'}
+            />
+          </View>
         </View>
 
         {mine === null ? <CardSkeletons count={2} height={110} /> : mine === 'failed' ? (
@@ -152,37 +163,45 @@ export default function CreatePostScreen() {
           <StateBlock icon="users" title="Join a community first" body="Posts live inside communities. Join your university's community, then come back to post."
             primary={{ label: 'Back to Community', onPress: () => navigation.goBack() }} />
         ) : (
-          <ScrollView contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: insets.bottom + 40, gap: 16 }} keyboardShouldPersistTaps="handled">
-            <Pressable style={({ pressed }) => [s.picker, pressed && { opacity: 0.6 }]} onPress={() => setCommunityOpen(true)} accessibilityRole="button" accessibilityLabel={`Posting in ${community?.name ?? 'a community'}. Change`} disabled={busy}>
-              <View style={s.badge}><Text style={s.badgeText}>{community ? communityInitials(community.name) : '?'}</Text></View>
-              <Text style={s.pickerText} numberOfLines={2}>Posting in {community?.name ?? 'a community'}</Text>
-              <Icon name="chevron-right" size={14} color={colors.inkSoft} />
-            </Pressable>
+          <ScrollView contentContainerStyle={{ paddingHorizontal: GUTTER, paddingTop: 8, paddingBottom: insets.bottom + 40, gap: 16 }} keyboardShouldPersistTaps="handled">
+            <View style={s.card}>
+              <AnimatedPressable
+                style={s.row} onPress={() => setCommunityOpen(true)} disabled={busy} dimTo={0.55} scaleTo={1}
+                accessibilityRole="button" accessibilityLabel={`Posting in ${community?.name ?? 'a community'}`} accessibilityHint="Opens the choices"
+              >
+                <Text style={s.rowLabel}>Posting in</Text>
+                <Text style={[s.rowValue, !community && s.rowEmpty]} numberOfLines={1}>{community?.name ?? 'Choose'}</Text>
+                <Icon name="chevron-right" size={14} color={colors.fieldLine} />
+              </AnimatedPressable>
+            </View>
 
             <TextInput
               value={body} onChangeText={(t) => { setBody(t); if (error) setError(null); }}
-              placeholder="What do you want to ask or share?" placeholderTextColor={colors.fieldLine}
+              placeholder="What do you want to ask or share?" placeholderTextColor={colors.inkSoft}
               multiline maxLength={POST_MAX} style={s.input} accessibilityLabel="Your post" editable={!busy} autoFocus
             />
             {body.length > POST_MAX - 200 ? <Text style={s.count}>{body.length} of {POST_MAX}</Text> : null}
 
             <View>
-              <Text style={s.label}>Photos · {photos.length} of {MAX_PHOTOS}</Text>
+              <View style={s.labelRow}>
+                <Text style={s.label}>Photos</Text>
+                <Text style={s.labelSide}>{photos.length} of {MAX_PHOTOS}</Text>
+              </View>
               <View style={s.photos}>
                 {photos.map((p, i) => (
                   <View key={`${p.uri}-${i}`} style={s.photo}>
-                    <Image source={{ uri: pickedUri(p) }} style={StyleSheet.absoluteFill} contentFit="cover" />
+                    <Image source={{ uri: pickedUri(p) }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel={`Photo ${i + 1}`} />
                     {!busy ? (
                       <AnimatedPressable style={s.remove} onPress={() => setPhotos((prev) => prev.filter((_, j) => j !== i))} accessibilityRole="button" accessibilityLabel={`Remove photo ${i + 1}`}>
-                        <Icon name="x" size={14} color="#FFFFFF" />
+                        <View style={s.removeDot}><Icon name="x" size={14} color="#FFFFFF" /></View>
                       </AnimatedPressable>
                     ) : null}
                   </View>
                 ))}
                 {photos.length < MAX_PHOTOS ? (
-                  <AnimatedPressable style={[s.photo, s.addPhoto]} onPress={addPhotos} disabled={busy} accessibilityRole="button" accessibilityLabel="Add photos">
-                    <Icon name="camera" size={20} color={colors.inkSoft} />
-                    <Text style={s.addText}>Add</Text>
+                  <AnimatedPressable style={[s.photo, s.addPhoto]} onPress={addPhotos} disabled={busy} accessibilityRole="button" accessibilityLabel={`Add photos, ${photos.length} of ${MAX_PHOTOS} added`}>
+                    <Icon name="camera" size={20} color={colors.coral} />
+                    <Text style={s.addText}>Add photo</Text>
                   </AnimatedPressable>
                 ) : null}
               </View>
@@ -192,16 +211,26 @@ export default function CreatePostScreen() {
             </View>
 
             <View style={{ gap: 8 }}>
-              <Text style={s.label}>Tag an area or a listing · optional</Text>
-              <View style={s.tagRow}>
-                {tag ? (
-                  <Pill
-                    label={tag.kind === 'area' ? tag.area : tag.name} icon="map-pin" tone="mint" onPress={() => setTag(null)}
-                    accessibilityLabel={`Tagged ${tag.kind === 'area' ? tag.area : tag.name}. Tap to remove`}
-                  />
-                ) : null}
-                <Pill label={tag ? 'Change' : 'Choose an area or listing'} icon={tag ? undefined : 'plus'} onPress={() => setTagOpen(true)} disabled={busy} />
+              <View style={s.card}>
+                <AnimatedPressable
+                  style={s.row} onPress={() => setTagOpen(true)} disabled={busy} dimTo={0.55} scaleTo={1}
+                  accessibilityRole="button" accessibilityLabel={tagLabel ? `Tag an area or a listing, optional. Tagged ${tagLabel}` : 'Tag an area or a listing, optional. None'}
+                  accessibilityHint="Opens the choices"
+                >
+                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                    <Text style={s.rowLabel}>Tag an area or a listing · optional</Text>
+                    {tagLabel ? (
+                      <View style={s.tagValue}>
+                        <Icon name="map-pin" size={14} color={colors.mintText} />
+                        <Text style={s.tagText} numberOfLines={2}>{tagLabel}</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                  {tagLabel ? null : <Text style={[s.rowValue, s.rowEmpty, { flex: 0 }]}>Choose</Text>}
+                  <Icon name="chevron-right" size={14} color={colors.fieldLine} />
+                </AnimatedPressable>
               </View>
+              {tag ? <TextButton label="Remove tag" onPress={() => setTag(null)} disabled={busy} accessibilityLabel={`Remove the tag ${tagLabel}`} /> : null}
               <Text style={s.note}>Tagged posts also show on that area’s listings, under “Students talking about this area”.</Text>
             </View>
 
@@ -212,11 +241,13 @@ export default function CreatePostScreen() {
       </Content>
 
       <TagPicker visible={tagOpen} onClose={() => setTagOpen(false)} onPick={(t) => { setTag(t); setTagOpen(false); }} />
-      <ActionSheet
+      <ChoiceSheet
         visible={communityOpen}
-        onClose={() => setCommunityOpen(false)}
         title="Post in"
-        actions={(Array.isArray(mine) ? mine : []).map((c) => ({ label: c.id === communityId ? `${c.name} ✓` : c.name, onPress: () => setCommunityId(c.id) }))}
+        choices={(Array.isArray(mine) ? mine : []).map((c) => ({ key: c.id, label: c.name }))}
+        selectedKey={communityId}
+        onChoose={(key) => { haptics.tap(); setCommunityId(key); }}
+        onClose={() => setCommunityOpen(false)}
       />
     </KeyboardAvoidingView>
   );
@@ -225,24 +256,31 @@ export default function CreatePostScreen() {
 function styles(colors: ColorTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.sand },
-    bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: GUTTER, paddingBottom: 14, gap: 10 },
-    barBtn: { minHeight: 44, justifyContent: 'center' },
-    cancel: { fontFamily: BOLD, fontSize: 16, color: colors.coral },
-    title: { fontFamily: TITLE_FONT, fontSize: 19, color: colors.ink },
-    picker: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, borderRadius: 22, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, paddingHorizontal: 12 },
-    badge: { width: 36, height: 36, borderRadius: 12, backgroundColor: colors.coralFill, alignItems: 'center', justifyContent: 'center' },
-    badgeText: { fontFamily: BOLD, fontSize: 13, color: '#FFFFFF' },
-    pickerText: { flex: 1, fontFamily: BOLD, fontSize: 15, color: colors.ink },
-    input: { minHeight: 150, fontSize: 17, lineHeight: 24, color: colors.ink, textAlignVertical: 'top', borderRadius: 22, borderWidth: 1, borderColor: colors.fieldLine, backgroundColor: colors.white, padding: 16 },
+    // Cancel / title / Post, the title centred between two equal sides.
+    bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: GUTTER, paddingBottom: 10, gap: 8 },
+    barSide: { width: 104, minHeight: 44, justifyContent: 'center' },
+    cancel: { fontFamily: BOLD, fontSize: 15, color: colors.coral },
+    title: { flex: 1, textAlign: 'center', fontFamily: BOLD, fontSize: 16, color: colors.ink },
+    // The enquiry form's white card of 52 px rows.
+    card: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: 20, paddingHorizontal: 14 },
+    row: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
+    rowLabel: { flexShrink: 1, fontSize: 14, color: colors.inkSoft },
+    rowValue: { flex: 1, fontFamily: BOLD, fontSize: 14, color: colors.ink, textAlign: 'right' },
+    rowEmpty: { color: colors.coral },
+    tagValue: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+    tagText: { flexShrink: 1, fontFamily: BOLD, fontSize: 15, color: colors.mintText },
+    input: { minHeight: 150, fontSize: 16, lineHeight: 23, color: colors.ink, textAlignVertical: 'top', borderRadius: 16, borderWidth: 1, borderColor: colors.fieldLine, backgroundColor: colors.white, padding: 14 },
     count: { fontSize: 12, color: colors.inkSoft, textAlign: 'right' },
-    label: { fontFamily: BOLD, fontSize: 14, color: colors.ink, marginBottom: 8 },
+    labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
+    label: { fontFamily: BOLD, fontSize: 12, letterSpacing: 0.6, textTransform: 'uppercase', color: colors.inkSoft },
+    labelSide: { fontFamily: BOLD, fontSize: 13, color: colors.inkSoft },
     photos: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-    photo: { width: 84, height: 84, borderRadius: 16, overflow: 'hidden', backgroundColor: colors.photo },
-    addPhoto: { alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderStyle: 'dashed', borderColor: colors.fieldLine, gap: 2 },
-    addText: { fontSize: 12, fontFamily: BOLD, color: colors.inkSoft },
-    remove: { position: 'absolute', top: 4, right: 4, width: 28, height: 28, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
+    photo: { width: 80, height: 80, borderRadius: 14, overflow: 'hidden', backgroundColor: colors.photo },
+    addPhoto: { alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, gap: 4 },
+    addText: { fontSize: 12, fontFamily: BOLD, color: colors.coral },
+    remove: { position: 'absolute', top: 2, right: 2, width: 44, height: 44, alignItems: 'flex-end', justifyContent: 'flex-start', padding: 4 },
+    removeDot: { width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
     uploading: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
-    tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     note: { fontSize: 13, lineHeight: 18, color: colors.inkSoft },
     footer: { fontSize: 13, lineHeight: 18, color: colors.inkSoft, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 14 },
   });

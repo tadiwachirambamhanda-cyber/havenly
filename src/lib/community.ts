@@ -303,3 +303,15 @@ export function perksCountLine(n: number): string | null {
   if (n <= 0) return null;
   return n === 1 ? '1 deal' : `${n} deals`;
 }
+
+// ===== Perks (v2 look, 2026-12-01) =====
+
+// A perk's one-line headline: its title, with the deal in front only when the title does not already say it
+// ("10% off any coffee" stays as it is; "Court booking" with "2nd hour free" becomes "2nd hour free · Court booking").
+export function perkHeadline(discountLabel: string, title: string): string {
+  const deal = discountLabel.trim();
+  const name = title.trim();
+  if (!deal) return name;
+  if (!name) return deal;
+  return name.toLowerCase().includes(deal.toLowerCase()) ? name : `${deal} · ${name}`;
+}
