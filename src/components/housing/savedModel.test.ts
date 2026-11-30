@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Residence } from '../../types';
-import { effectiveSavedSort, priceDrops, savedMetaLine, savedSortChoices, sortSaved, type PriceDropNote } from './savedModel';
+import { effectiveSavedSort, priceDrops, reinsertAt, savedMetaLine, savedSortChoices, sortSaved, type PriceDropNote } from './savedModel';
 
 const UNI = 'Middlesex University Dubai';
 
@@ -110,5 +110,29 @@ describe('savedMetaLine', () => {
   });
   it('is just the kind when there is no commute', () => {
     expect(savedMetaLine(make('r', { listing_type: 'studio' }), UNI)).toBe('Studio');
+  });
+});
+
+describe('reinsertAt', () => {
+  const ids = (list: { id: string }[]) => list.map((r) => r.id);
+  it('puts the place back at its old position', () => {
+    expect(ids(reinsertAt([{ id: 'a' }, { id: 'c' }], { id: 'b' }, 1))).toEqual(['a', 'b', 'c']);
+  });
+  it('puts it first or last at the ends', () => {
+    expect(ids(reinsertAt([{ id: 'b' }], { id: 'a' }, 0))).toEqual(['a', 'b']);
+    expect(ids(reinsertAt([{ id: 'a' }], { id: 'b' }, 1))).toEqual(['a', 'b']);
+  });
+  it('clamps an index past the end or below zero (other places were removed meanwhile)', () => {
+    expect(ids(reinsertAt([{ id: 'a' }], { id: 'z' }, 5))).toEqual(['a', 'z']);
+    expect(ids(reinsertAt([{ id: 'a' }], { id: 'z' }, -1))).toEqual(['z', 'a']);
+    expect(ids(reinsertAt([], { id: 'z' }, 3))).toEqual(['z']);
+  });
+  it('never adds the place twice', () => {
+    expect(ids(reinsertAt([{ id: 'a' }, { id: 'b' }], { id: 'b' }, 0))).toEqual(['a', 'b']);
+  });
+  it('does not change the list it was given', () => {
+    const list = [{ id: 'a' }];
+    reinsertAt(list, { id: 'b' }, 0);
+    expect(ids(list)).toEqual(['a']);
   });
 });

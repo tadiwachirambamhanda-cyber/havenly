@@ -88,3 +88,14 @@ export function savedMetaLine(r: Residence, university: string | null): string {
   const c = pickCommute(r, university);
   return c ? `${kind} · ${c.minutes} min ${MODE_NOUN[c.mode]} to ${shortUniversity(c.university)}` : kind;
 }
+
+// Puts `item` back into `list` at `index` (clamped to the list), for a failed remove or an Undo.
+// If the place is already in the list (another action put it back first), the list is returned as is,
+// so it never shows twice.
+export function reinsertAt<T extends { id: string }>(list: readonly T[], item: T, index: number): T[] {
+  if (list.some((x) => x.id === item.id)) return [...list];
+  const next = [...list];
+  const at = Number.isFinite(index) ? Math.min(Math.max(Math.trunc(index), 0), next.length) : next.length;
+  next.splice(at, 0, item);
+  return next;
+}
