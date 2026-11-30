@@ -23,3 +23,20 @@ export const SHEET_IN = { duration: 260, easing: Easing.out(Easing.cubic) } as c
 // The same two for React Native's own Animated (the toast, the swipe-to-act rows).
 export const RN_SETTLE = { duration: 200, easing: RnEasing.out(RnEasing.cubic) } as const;
 export const RN_TOAST_IN = { duration: 240, easing: RnEasing.out(RnEasing.cubic) } as const;
+
+// Lists (Saved, My enquiries, Notifications): on the first load only, each card fades in and rises a little,
+// one after another. Cards after the sixth come in with the sixth, so a long list never waits.
+export const STAGGER_STEP = 50;
+export const STAGGER_CAP = 6;
+export const STAGGER_RISE = 8;
+export const STAGGER_ITEM = { duration: 220, easing: Easing.out(Easing.cubic) } as const;
+
+// An AED amount rolling from its old value to its new one (ease-out, ends exactly on the target).
+export const ROLL = { duration: 300 } as const;
+
+// "Enquiry sent": one short timeline. The check circle first, then the title and summary, then the three steps
+// one after another (step 1's tick fills as it appears). All times in ms from opening; the buttons never wait.
+export const SENT_BADGE = { at: 0, duration: 240 } as const;
+export const SENT_TEXT = { at: 160, gap: 60, duration: 220 } as const;
+export const SENT_STEPS = { at: 360, gap: 100, duration: 220 } as const;
+export const SENT_RISE = 8;
