@@ -28,3 +28,13 @@ Owner asked: make My enquiries premium, matching the approved "Enquiry sent" pag
 ## Not doing
 
 No new data, no new tables, no changes outside Lane A files.
+
+## Results
+
+- `npm run typecheck`, `npm run lint`: clean. `npm test`: 26 files, 278 tests pass (7 new in `enquiryProgress.test.ts`).
+- `npx expo export --platform web`: exported.
+- Hand check in the demo on port 8082: the sample enquiry ("Residence in touch") shows the photo, "Question · 3d ago", "AED 2,000 per month · bills in", the status pill and all three steps done, with "1 enquiry" in the header, at 390 light and dark and at 1440 (no sideways scroll). Tapping the card opens the listing. With a temporary local change (not committed) the other states were checked too: new (step 2 coral, Group chip), viewing booked, signed (mint line) and closed (inkSoft line), light and dark.
+
+## Codex review
+
+Round 1 (`codex exec --profile ci --sandbox read-only`, diff `origin/main...HEAD`): `VERDICT: PASS`, no findings. Nothing to fix or dismiss.
