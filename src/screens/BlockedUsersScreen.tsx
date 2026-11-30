@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { View, StyleSheet, FlatList } from 'react-native';
 import { Text } from '@/components/Text';
-import AnimatedPressable from '@/components/AnimatedPressable';
+import { TextButton } from '@/components/housing/parts';
 import ScreenHeader, { CARD_RADIUS_V2 } from '@/components/ScreenHeader';
 import { useFocusEffect } from '@react-navigation/native';
 import { Image } from 'expo-image';
@@ -50,8 +50,10 @@ export default function BlockedUsersScreen() {
       <FlatList
         data={blocked}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, gap: 8 }}
-        renderItem={({ item }) => (
+        contentContainerStyle={styles.content}
+        // One white card: each row draws its part of the card (top corners on the first, bottom on the last).
+        renderItem={({ item, index }) => (
+          <View style={[styles.cardPart, index === 0 && styles.cardTop, index === blocked.length - 1 && styles.cardBottom, index > 0 && styles.rowDivider]}>
           <SwipeToAction actionLabel="Unblock" onAction={() => unblock(item.id)}>
             <View style={styles.row}>
               {item.avatar_url ? (
@@ -63,11 +65,10 @@ export default function BlockedUsersScreen() {
                 <Text style={styles.name}>{item.display_name}</Text>
                 <Text style={styles.handle}>@{item.username}</Text>
               </View>
-              <AnimatedPressable style={styles.unblockBtn} onPress={() => unblock(item.id)} accessibilityRole="button" accessibilityLabel={`Unblock ${item.display_name}`}>
-                <Text style={styles.unblockText}>Unblock</Text>
-              </AnimatedPressable>
+              <TextButton label="Unblock" onPress={() => unblock(item.id)} accessibilityLabel={`Unblock ${item.display_name}`} style={{ alignSelf: 'center' }} />
             </View>
           </SwipeToAction>
+          </View>
         )}
         ListEmptyComponent={loaded ? <EmptyState icon="shield-check" text="You haven't blocked anyone." /> : <PersonRowSkeleton count={3} />}
       />
@@ -78,14 +79,17 @@ export default function BlockedUsersScreen() {
 function createStyles(colors: ColorTokens) {
   return StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.sand },
+  content: { paddingHorizontal: 20, paddingBottom: 40, width: '100%', maxWidth: 680, alignSelf: 'center' },
+  cardPart: { backgroundColor: colors.white, borderLeftWidth: 1, borderRightWidth: 1, borderColor: colors.line, overflow: 'hidden' },
+  cardTop: { borderTopWidth: 1, borderTopLeftRadius: CARD_RADIUS_V2, borderTopRightRadius: CARD_RADIUS_V2 },
+  cardBottom: { borderBottomWidth: 1, borderBottomLeftRadius: CARD_RADIUS_V2, borderBottomRightRadius: CARD_RADIUS_V2 },
+  rowDivider: { borderTopWidth: 1, borderTopColor: colors.line },
   row: {
-    flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 14, paddingVertical: 10,
-    backgroundColor: colors.white, borderRadius: CARD_RADIUS_V2, borderWidth: 1, borderColor: colors.line,
+    flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 16, paddingVertical: 10,
+    backgroundColor: colors.white,
   },
   avatar: { width: 44, height: 44, borderRadius: 22 },
   name: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 15, color: colors.ink },
   handle: { fontSize: 13, color: colors.inkSoft, marginTop: 2 },
-  unblockBtn: { minHeight: 44, paddingHorizontal: 16, borderRadius: 22, borderWidth: 1, borderColor: colors.fieldLine, backgroundColor: colors.white, justifyContent: 'center' },
-  unblockText: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 14, color: colors.ink },
   });
 }
