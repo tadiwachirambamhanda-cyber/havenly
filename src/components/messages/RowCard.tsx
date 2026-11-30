@@ -18,6 +18,33 @@ export function RowCard({ children, style }: { children: React.ReactNode; style?
   );
 }
 
+// One row's slice of a RowCard, for lists that draw rows one at a time (SectionList, FlatList). Every slice has
+// the white fill and the side lines; the first also draws the top line and top corners, the last the bottom
+// line and bottom corners. Stacked, the slices look exactly like one RowCard. Each slice clips its row (swipe
+// actions, pressed states), as the whole card does. The 1 px divider between rows stays on the row itself.
+export function RowCardItem({ first, last, children }: { first: boolean; last: boolean; children: React.ReactNode }) {
+  const { colors } = useTheme();
+  return (
+    <View
+      style={{
+        backgroundColor: colors.white,
+        borderLeftWidth: 1,
+        borderRightWidth: 1,
+        borderTopWidth: first ? 1 : 0,
+        borderBottomWidth: last ? 1 : 0,
+        borderColor: colors.line,
+        borderTopLeftRadius: first ? ROW_CARD_RADIUS : 0,
+        borderTopRightRadius: first ? ROW_CARD_RADIUS : 0,
+        borderBottomLeftRadius: last ? ROW_CARD_RADIUS : 0,
+        borderBottomRightRadius: last ? ROW_CARD_RADIUS : 0,
+        overflow: 'hidden',
+      }}
+    >
+      {children}
+    </View>
+  );
+}
+
 // Small uppercase label above a card ("NEW", "EARLIER", "MESSAGE REQUESTS").
 export function RowCardLabel({ children }: { children: string }) {
   const { colors } = useTheme();
