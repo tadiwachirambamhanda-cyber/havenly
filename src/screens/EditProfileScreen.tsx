@@ -165,7 +165,8 @@ export default function EditProfileScreen() {
     },
     kind: {
       title: 'Kind of place',
-      choices: [...KIND_OPTIONS.map((o) => ({ key: o.key, label: o.label })), none()],
+      // No "Not set" here: the list already ends with "Not sure", which means the same thing.
+      choices: KIND_OPTIONS.map((o) => ({ key: o.key, label: o.label })),
       selected: kind ?? NONE,
       choose: (key) => setKindPick(key as KindChoice | null),
     },
