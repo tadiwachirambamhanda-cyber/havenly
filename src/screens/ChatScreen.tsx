@@ -389,10 +389,11 @@ export default function ChatScreen() {
         actions={[{ label: 'Block', destructive: true, onPress: confirmBlock }]}
       />
       <Modal visible={membersModalVisible} transparent animationType="fade" onRequestClose={() => setMembersModalVisible(false)}>
-        <AnimatedPressable style={styles.membersBackdrop} onPress={() => setMembersModalVisible(false)}>
-          <AnimatedPressable style={[styles.membersCard, { paddingBottom: insets.bottom + spacing.md }]} onPress={(e) => e.stopPropagation()}>
+        {/* A tap on the dim area closes; it is not a control (screen readers close with the escape gesture or by choosing a member). */}
+        <AnimatedPressable style={styles.membersBackdrop} onPress={() => setMembersModalVisible(false)} accessible={false} focusable={false} importantForAccessibility="no">
+          <AnimatedPressable style={[styles.membersCard, { paddingBottom: insets.bottom + spacing.md }]} onPress={(e) => e.stopPropagation()} accessible={false} focusable={false} onAccessibilityEscape={() => setMembersModalVisible(false)}>
             <View style={styles.membersHandle} />
-            <AnimatedPressable hitSlop={8} style={styles.groupIconEdit} onPress={pickGroupIcon} accessibilityLabel="Change group photo">
+            <AnimatedPressable hitSlop={8} style={styles.groupIconEdit} onPress={pickGroupIcon} accessibilityRole="button" accessibilityLabel="Change group photo">
               {conversation?.icon_url ? (
                 <Image source={{ uri: conversation.icon_url }} style={styles.groupIconEditImg} transition={200} />
               ) : (
@@ -424,6 +425,8 @@ export default function ChatScreen() {
                 <AnimatedPressable
                   style={styles.memberRow}
                   onPress={() => setMembersModalVisible(false)}
+                  accessibilityRole="button"
+                  accessibilityHint="Closes the members list"
                 >
                   {item.avatar_url ? (
                     <Image source={{ uri: item.avatar_url }} style={styles.memberAvatar} transition={200} />

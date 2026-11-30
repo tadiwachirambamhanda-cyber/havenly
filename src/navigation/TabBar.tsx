@@ -66,6 +66,8 @@ export default function TabBar({ state, navigation }: BottomTabBarProps) {
         key={route.key}
         style={styles.pillItem}
         scaleTo={0.92}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: isFocused }}
         accessibilityLabel={config.label}
         onLayout={(e) => {
           const { x, width } = e.nativeEvent.layout;
@@ -92,7 +94,7 @@ export default function TabBar({ state, navigation }: BottomTabBarProps) {
 
   return (
     <View style={[styles.container, { bottom: insets.bottom + 14 }]}>
-      <View style={styles.pill}>
+      <View style={styles.pill} accessibilityRole="tablist">
         {activeLayout && (
           <Animated.View pointerEvents="none" style={[styles.indicator, indicatorStyle]} />
         )}

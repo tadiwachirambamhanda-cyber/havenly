@@ -31,9 +31,10 @@ export function ReportSheet({ visible, onClose, onPick, what }: { visible: boole
   const s = useMemo(() => sheetStyles(colors), [colors]);
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={s.backdrop} onPress={onClose} accessibilityLabel="Close">
+      {/* A tap on the dim area closes; it is not a control (Cancel and Android back / Escape are). */}
+      <Pressable style={s.backdrop} onPress={onClose} accessible={false} focusable={false} importantForAccessibility="no">
         <Animated.View entering={SlideInDown.duration(SHEET_IN.duration).easing(SHEET_IN.easing)} style={s.wrap}>
-          <Pressable style={s.card} onPress={(e) => e.stopPropagation()}>
+          <Pressable style={s.card} onPress={(e) => e.stopPropagation()} accessible={false} focusable={false}>
             <Text style={s.title}>Why are you reporting this {what}?</Text>
             <Text style={s.note}>The person you report is never told who reported them.</Text>
             {REPORT_REASONS.map((r) => (

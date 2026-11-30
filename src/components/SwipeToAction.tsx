@@ -44,7 +44,7 @@ export default function SwipeToAction({ children, actionLabel, onAction }: Props
   return (
     <View style={styles.container}>
       <View style={styles.actionBackdrop}>
-        <Pressable style={styles.actionBtn} onPress={() => { onAction(); close(); }} accessibilityLabel={actionLabel}>
+        <Pressable style={styles.actionBtn} onPress={() => { onAction(); close(); }} accessibilityRole="button" accessibilityLabel={actionLabel}>
           <Text style={styles.actionText}>{actionLabel}</Text>
         </Pressable>
       </View>

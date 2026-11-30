@@ -213,11 +213,11 @@ export default function AdminEnquiryScreen() {
           <>
             <Text style={styles.phone}>{enquiry.contact_phone}</Text>
             <View style={styles.actionRow}>
-              <AnimatedPressable style={styles.actionBtn} onPress={() => Linking.openURL(`https://wa.me/${phoneDigits}`)}>
+              <AnimatedPressable style={styles.actionBtn} onPress={() => Linking.openURL(`https://wa.me/${phoneDigits}`)} accessibilityRole="link">
                 <Icon name="message-circle" size={14} color={colors.ink} />
                 <Text style={styles.actionText}>WhatsApp</Text>
               </AnimatedPressable>
-              <AnimatedPressable style={styles.actionBtn} onPress={() => Linking.openURL(`tel:${enquiry.contact_phone?.replace(/\s/g, '')}`)}>
+              <AnimatedPressable style={styles.actionBtn} onPress={() => Linking.openURL(`tel:${enquiry.contact_phone?.replace(/\s/g, '')}`)} accessibilityRole="link">
                 <Icon name="phone" size={14} color={colors.ink} />
                 <Text style={styles.actionText}>Call</Text>
               </AnimatedPressable>
@@ -235,7 +235,7 @@ export default function AdminEnquiryScreen() {
         {detail('Budget', enquiry.budget_aed ? `${formatAed(enquiry.budget_aed)} / year` : null)}
         {detail('Viewing', enquiry.preferred_viewing)}
         {enquiry.message ? <Text style={styles.message}>“{enquiry.message}”</Text> : null}
-        <AnimatedPressable style={styles.copyBtn} onPress={copyLead}>
+        <AnimatedPressable style={styles.copyBtn} onPress={copyLead} accessibilityRole="button">
           <Icon name="copy" size={14} color={colors.sand} />
           <Text style={styles.copyBtnText}>Copy lead for the residence</Text>
         </AnimatedPressable>
@@ -262,7 +262,7 @@ export default function AdminEnquiryScreen() {
           {ENQUIRY_STATUSES.map((s) => {
             const selected = selectedStatus === s;
             return (
-              <AnimatedPressable key={s} style={[styles.chip, selected && styles.chipSelected]} onPress={() => { haptics.tap(); setPendingStatus(s); }}>
+              <AnimatedPressable key={s} style={[styles.chip, selected && styles.chipSelected]} onPress={() => { haptics.tap(); setPendingStatus(s); }} accessibilityRole="radio" accessibilityState={{ checked: selected }}>
                 <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{ADMIN_STATUS_LABEL[s]}</Text>
               </AnimatedPressable>
             );
@@ -287,7 +287,7 @@ export default function AdminEnquiryScreen() {
         )}
 
         {statusDirty ? (
-          <AnimatedPressable style={styles.saveBtn} onPress={saveStatus} disabled={saving}>
+          <AnimatedPressable style={styles.saveBtn} onPress={saveStatus} disabled={saving} accessibilityRole="button" accessibilityState={{ disabled: saving, busy: saving }} accessibilityLabel="Save status">
             {saving ? <ActivityIndicator color="white" /> : <Text style={styles.saveBtnText}>Save status</Text>}
           </AnimatedPressable>
         ) : null}
@@ -300,7 +300,7 @@ export default function AdminEnquiryScreen() {
                 {enquiry.fee_paid_at ? `Paid ${timeAgo(enquiry.fee_paid_at)}` : 'Owed by the residence'}
               </Text>
             </View>
-            <AnimatedPressable style={[styles.paidBtn, !!enquiry.fee_paid_at && styles.paidBtnActive]} onPress={togglePaid}>
+            <AnimatedPressable style={[styles.paidBtn, !!enquiry.fee_paid_at && styles.paidBtnActive]} onPress={togglePaid} accessibilityRole="checkbox" accessibilityState={{ checked: !!enquiry.fee_paid_at }} accessibilityLabel="Referral fee paid">
               <Icon name={enquiry.fee_paid_at ? 'check-circle' : 'circle'} size={14} color={colors.ink} />
               <Text style={styles.paidBtnText}>{enquiry.fee_paid_at ? 'Paid' : 'Mark paid'}</Text>
             </AnimatedPressable>

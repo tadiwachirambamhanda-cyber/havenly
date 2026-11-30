@@ -16,7 +16,7 @@ interface Props {
 export default function BackButton({ style, children }: Props) {
   const navigation = useNavigation();
   return (
-    <AnimatedPressable style={style} onPress={() => navigation.goBack()} accessibilityLabel="Go back" hitSlop={8}>
+    <AnimatedPressable style={style} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Go back" hitSlop={8}>
       {children}
     </AnimatedPressable>
   );

@@ -30,12 +30,12 @@ export default function UniversityPickerModal({ visible, selected, onClose, onSe
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <View style={[styles.container, { paddingTop: insets.top + 12 }]}>
         <View style={styles.header}>
-          <Pressable onPress={onClose}><Text style={styles.headerBtn}>Cancel</Text></Pressable>
+          <Pressable onPress={onClose} accessibilityRole="button" hitSlop={12} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={styles.headerBtn}>Cancel</Text></Pressable>
           <Text style={styles.headerTitle}>Your university</Text>
           <View style={{ width: 50 }} />
         </View>
         <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
-          <Pressable style={styles.row} onPress={() => pick(null)}>
+          <Pressable style={styles.row} onPress={() => pick(null)} accessibilityRole="radio" accessibilityState={{ checked: !selected }}>
             <Text style={styles.rowText}>Not listed / prefer not to say</Text>
             {!selected && <Icon name="check" size={17} color={colors.coral} />}
           </Pressable>
@@ -43,7 +43,7 @@ export default function UniversityPickerModal({ visible, selected, onClose, onSe
             <View key={emirate}>
               <Text style={styles.groupLabel}>{emirate}</Text>
               {UNIVERSITIES.filter((u) => u.emirate === emirate).map((u) => (
-                <Pressable key={u.name} style={styles.row} onPress={() => pick(u.name)}>
+                <Pressable key={u.name} style={styles.row} onPress={() => pick(u.name)} accessibilityRole="radio" accessibilityState={{ checked: selected === u.name }}>
                   <Text style={styles.rowText}>{u.name}</Text>
                   {selected === u.name && <Icon name="check" size={17} color={colors.coral} />}
                 </Pressable>
