@@ -121,7 +121,7 @@ export function Avatar({ name, url, size = 40 }: { name: string | null | undefin
 // comment row), so the list does not jump when the posts arrive.
 export function PostSkeletons({ count = 3 }: { count?: number }) {
   const { colors } = useTheme();
-  const card = { backgroundColor: colors.white, borderRadius: 22, borderWidth: 1, borderColor: colors.line, padding: 16, marginHorizontal: GUTTER, marginBottom: 12 };
+  const card = { backgroundColor: colors.white, borderRadius: 22, borderWidth: 1, borderColor: colors.line, padding: 16, paddingBottom: 10, marginHorizontal: GUTTER, marginBottom: 14 };
   return (
     <View accessibilityLabel="Loading posts">
       {Array.from({ length: count }, (_, i) => (
