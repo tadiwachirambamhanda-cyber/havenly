@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Havenly enquiry options</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&amp;family=Schibsted+Grotesk:wght@700;800&amp;display=swap">
+<style>
+body{margin:0}
+.col{background:#FBF7F2;border-radius:28px;padding:26px 22px;display:flex;flex-direction:column;gap:16px;font-family:'Hanken Grotesk',system-ui,sans-serif;color:#1C1418}
+.eyebrow{font-size:12px;font-weight:800;letter-spacing:.8px;color:#C8234F}
+.h2{margin:0;font-family:'Schibsted Grotesk',sans-serif;font-weight:800;font-size:24px}
+.lede{margin:0;font-size:13px;line-height:1.45;color:#6A5E62}
+.phone{border-radius:26px;overflow:hidden;background:#FBF7F2;border:1px solid #EDE3DC;display:flex;flex-direction:column}
+.hd{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;font:700 14px 'Hanken Grotesk'}
+.hd .c{color:#C8234F}
+.lbl{font:700 12px 'Hanken Grotesk';letter-spacing:.6px;color:#6A5E62}
+.card{background:#fff;border:1px solid #EDE3DC;border-radius:20px;padding:0 14px}
+.row{display:flex;align-items:center;gap:10px;min-height:52px;border-top:1px solid #EDE3DC;font-size:14px}
+.row:first-child{border-top:0}
+.row span:first-child{color:#6A5E62;flex:1}
+.row b{font-weight:700}
+.row i{font-style:normal;color:#8E8085}
+.field{height:48px;border-radius:14px;border:1.5px solid #8E8085;background:#fff;display:flex;align-items:center;padding:0 14px;font-size:14px;color:#6A5E62}
+.btn{height:52px;border-radius:14px;background:#C8234F;color:#fff;display:flex;align-items:center;justify-content:center;font:800 15px 'Hanken Grotesk'}
+.tb{font:700 14px 'Hanken Grotesk';color:#C8234F;text-decoration:underline;text-align:center}
+.tabs{display:flex;gap:18px;border-bottom:1px solid #EDE3DC;font:700 14px 'Hanken Grotesk'}
+.tabs span{padding-bottom:10px;color:#6A5E62}
+.tabs span.on{color:#1C1418;border-bottom:3px solid #C8234F}
+.chip{height:40px;padding:0 12px;border-radius:12px;border:1px solid #E4D9D2;background:#fff;font:700 13px 'Hanken Grotesk';display:inline-flex;align-items:center}
+.chip.on{background:#1C1418;color:#fff;border-color:#1C1418}
+.note{margin:0;margin-top:auto;font-size:13px;line-height:1.45;color:#6A5E62}
+.sub{font:800 12px 'Hanken Grotesk';letter-spacing:.6px;color:#8E8085;margin-top:4px}
+.step{display:flex;gap:12px;align-items:flex-start}
+.dot{width:24px;height:24px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;font:800 12px 'Hanken Grotesk'}
+</style>
+</helmet>
+<div style="width:1320px;box-sizing:border-box;padding:40px;background:#F3ECE6;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;">
+
+  <!-- OPTION 1 -->
+  <section class="col">
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <span class="eyebrow">OPTION 1 · RECOMMENDED</span>
+      <h2 class="h2">Booking summary</h2>
+      <p class="lede">Like booking a hotel: the place sits on top, your choices are one tidy card of rows (filled in from your profile), and the Send button stays at the bottom. After sending, a clear "what happens next" timeline.</p>
+    </div>
+    <div class="sub">THE FORM</div>
+    <div class="phone">
+      <div class="hd"><span class="c">Cancel</span><span>Book a viewing</span><span style="width:44px"></span></div>
+      <div style="padding:0 16px 14px;display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;gap:12px;align-items:center">
+          <span style="width:56px;height:56px;border-radius:14px;background:linear-gradient(160deg,#D9C6B8,#B79C8A);flex:none"></span>
+          <div><div style="font:800 16px 'Schibsted Grotesk'">Knowledge Park Residence</div><div style="font-size:13px;color:#6A5E62">AED 2,600 per month · bills in</div></div>
+        </div>
+        <div class="tabs"><span class="on">Book a viewing</span><span>Ask a question</span></div>
+        <div class="card">
+          <div class="row"><span>Room</span><b>Twin room</b><i>›</i></div>
+          <div class="row"><span>Moving in</span><b>September</b><i>›</i></div>
+          <div class="row"><span>Staying for</span><b>12 months</b><i>›</i></div>
+          <div class="row"><span>Free for a viewing</span><b>Weekday evenings</b><i>›</i></div>
+        </div>
+        <div class="lbl">PHONE OR WHATSAPP</div>
+        <div class="field">+971 50 000 0000</div>
+        <div class="field" style="height:64px;align-items:flex-start;padding-top:12px">Anything else (optional)</div>
+      </div>
+      <div style="border-top:1px solid #EDE3DC;background:#fff;padding:12px 16px;display:flex;flex-direction:column;gap:6px">
+        <div class="btn">Send viewing request</div>
+        <div style="font-size:11px;color:#6A5E62;text-align:center">Havenly passes your name, phone and these details to the residence.</div>
+      </div>
+    </div>
+    <div class="sub">AFTER SENDING</div>
+    <div class="phone" style="padding:20px 16px;gap:14px">
+      <span style="width:52px;height:52px;border-radius:26px;background:#D6F5E8;color:#0B6B4C;display:flex;align-items:center;justify-content:center;font:800 24px 'Hanken Grotesk'">✓</span>
+      <div style="font:800 24px 'Schibsted Grotesk';letter-spacing:-.5px">Viewing request sent</div>
+      <div style="font-size:13px;color:#6A5E62;margin-top:-8px">Knowledge Park Residence · move-in September</div>
+      <div class="step"><span class="dot" style="background:#0B6B4C;color:#fff">✓</span><div style="font-size:14px"><b>Sent to Havenly</b><br><span style="color:#6A5E62">Just now</span></div></div>
+      <div class="step"><span class="dot" style="background:#FCE4EA;color:#C8234F">2</span><div style="font-size:14px"><b>We pass it to the residence</b></div></div>
+      <div class="step"><span class="dot" style="background:#F2E9E2;color:#6A5E62">3</span><div style="font-size:14px"><b>They get in touch or book your viewing</b><br><span style="color:#6A5E62">You'll see it in Notifications</span></div></div>
+      <div class="btn">See my enquiries</div>
+      <div class="tb">Keep browsing</div>
+    </div>
+    <p class="note">Rows open a small sheet with today's choices. Each row can be changed; nothing new is asked.</p>
+  </section>
+
+  <!-- OPTION 2 -->
+  <section class="col">
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <span class="eyebrow">OPTION 2</span>
+      <h2 class="h2">One thing at a time</h2>
+      <p class="lede">A short guided flow: one question per screen with a progress line, big tappable answers, then a review step before sending.</p>
+    </div>
+    <div class="sub">STEP 2 OF 4</div>
+    <div class="phone">
+      <div class="hd"><span class="c">Back</span><span>Book a viewing</span><span class="c">Cancel</span></div>
+      <div style="padding:0 16px 16px;display:flex;flex-direction:column;gap:16px">
+        <div style="display:flex;gap:6px"><span style="flex:1;height:5px;border-radius:3px;background:#C8234F"></span><span style="flex:1;height:5px;border-radius:3px;background:#C8234F"></span><span style="flex:1;height:5px;border-radius:3px;background:#EDE3DC"></span><span style="flex:1;height:5px;border-radius:3px;background:#EDE3DC"></span></div>
+        <div style="font:800 24px 'Schibsted Grotesk';letter-spacing:-.5px;line-height:1.15">When would you like to move in?</div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div style="height:54px;border-radius:14px;background:#fff;border:1px solid #EDE3DC;display:flex;align-items:center;padding:0 16px;font:700 15px 'Hanken Grotesk'">August</div>
+          <div style="height:54px;border-radius:14px;background:#1C1418;color:#fff;display:flex;align-items:center;padding:0 16px;font:700 15px 'Hanken Grotesk'">September ✓</div>
+          <div style="height:54px;border-radius:14px;background:#fff;border:1px solid #EDE3DC;display:flex;align-items:center;padding:0 16px;font:700 15px 'Hanken Grotesk'">October</div>
+        </div>
+      </div>
+      <div style="margin-top:auto;border-top:1px solid #EDE3DC;background:#fff;padding:12px 16px"><div class="btn">Next</div></div>
+    </div>
+    <p class="note">Feels guided and calm, but takes 4 to 5 taps more, which can make people give up before sending. The "sent" page would be the same timeline as option 1.</p>
+  </section>
+
+  <!-- OPTION 3 -->
+  <section class="col">
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <span class="eyebrow">OPTION 3</span>
+      <h2 class="h2">Calmer today</h2>
+      <p class="lede">Today's form, tidied: the same choice buttons, small uppercase labels, more space, and the Send button fixed at the bottom.</p>
+    </div>
+    <div class="phone">
+      <div class="hd"><span class="c">Cancel</span><span>Knowledge Park Residence</span><span style="width:44px"></span></div>
+      <div style="padding:0 16px 14px;display:flex;flex-direction:column;gap:12px">
+        <div class="tabs"><span class="on">Book a viewing</span><span>Ask a question</span></div>
+        <div class="lbl">MOVING IN</div>
+        <div style="display:flex;gap:8px"><span class="chip">Aug</span><span class="chip on">Sep</span><span class="chip">Oct</span><span class="chip">Nov</span></div>
+        <div class="lbl">STAYING FOR</div>
+        <div style="display:flex;gap:8px"><span class="chip">6 months</span><span class="chip on">12 months</span></div>
+        <div class="lbl">PHONE OR WHATSAPP</div>
+        <div class="field">+971 50 000 0000</div>
+      </div>
+      <div style="margin-top:auto;border-top:1px solid #EDE3DC;background:#fff;padding:12px 16px"><div class="btn">Send viewing request</div></div>
+    </div>
+    <p class="note">Quickest to build and most familiar; still a long page of buttons on a phone.</p>
+  </section>
+</div>
+<div style="width:1320px;box-sizing:border-box;padding:0 40px 40px;background:#F3ECE6;font-family:'Hanken Grotesk',sans-serif;color:#1C1418">
+  <div style="background:#fff;border-radius:22px;padding:18px 22px;font-size:14px;line-height:1.5">
+    <b>In every option:</b> nothing is removed (viewing or question, room, move-in, length of stay, viewing time, phone, budget, message, the group notice and consent line); answers start filled in from your profile where we have them; a half-filled form still asks before you leave; the sent page keeps "See my enquiries" and "Keep browsing", and group enquiries say who will be told.
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1320,"height":1560}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
