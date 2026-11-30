@@ -57,7 +57,7 @@ export default function PerkDetailScreen() {
             <>
               <View style={s.header}>
                 <View style={s.brandRow}>
-                  <BrandMark name={perk.brand.name} logoUrl={perk.brand.logo_url} />
+                  <BrandMark name={perk.brand.name} logoUrl={perk.brand.logo_url} onSun />
                   <Text style={s.kicker} numberOfLines={2}>STUDENT DEAL · {perk.brand.name.toUpperCase()}</Text>
                 </View>
                 <Text style={s.title} accessibilityRole="header">{perk.discount_label}</Text>
