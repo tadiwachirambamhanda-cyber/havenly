@@ -5,6 +5,7 @@ import {
   photoType, photoPath, photoSizeProblem, timeAgo, eventDateBlock, eventWhen, isUpcoming, parseEventWhen,
   eventInputFromIso, eventProblem, reasonLabel, reportedTimes, isHiddenSampleBrand, perkProblem, brandProblem,
   friendlyError, REPORT_REASONS, MAX_COMMUNITIES, memberFaces, campusStatsLine, eventsCountLine, perksCountLine,
+  perkHeadline,
 } from './community';
 
 describe('campus card helpers (2026-11-30)', () => {
@@ -196,5 +197,19 @@ describe('friendlyError', () => {
     expect(friendlyError({ message: 'You can be in up to 20 communities. Leave one to join another.' }, 'x')).toMatch(/20/);
     expect(friendlyError({ message: 'new row violates row-level security policy' }, 'Could not join.')).toBe('Could not join.');
     expect(friendlyError(null, 'fallback')).toBe('fallback');
+  });
+});
+
+describe('perkHeadline (perks v2)', () => {
+  it('keeps a title that already says the deal', () => {
+    expect(perkHeadline('10% off', '10% off any coffee')).toBe('10% off any coffee');
+    expect(perkHeadline('Free pass', 'free pass for a day')).toBe('free pass for a day');
+  });
+  it('puts the deal in front of a title that does not say it', () => {
+    expect(perkHeadline('2nd hour free', 'Court booking')).toBe('2nd hour free · Court booking');
+  });
+  it('copes with an empty deal or title', () => {
+    expect(perkHeadline('', 'Court booking')).toBe('Court booking');
+    expect(perkHeadline('15% off', '  ')).toBe('15% off');
   });
 });

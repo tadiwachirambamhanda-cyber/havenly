@@ -12,6 +12,7 @@ import { usePerkCodes } from '@/components/community/PerkCard';
 import { BrandMark } from '@/components/community/BrandMark';
 import { CardSkeletons, Content, GUTTER, ScreenTop, TITLE_FONT } from '@/components/community/ui';
 import { useTheme } from '@/lib/ThemeContext';
+import { perkHeadline } from '@/lib/community';
 import { fetchPerks, type PerkRow } from '@/lib/communityApi';
 import type { ColorTokens } from '@/theme/tokens';
 import type { RootStackParamList } from '@/navigation/RootNavigator';
@@ -61,12 +62,12 @@ export default function PerksScreen() {
                 <AnimatedPressable
                   style={s.card} onPress={() => navigation.navigate('PerkDetail', { perkId: item.id })} scaleTo={0.99}
                   accessibilityRole="button"
-                  accessibilityLabel={[`${item.discount_label}, ${item.title}`, item.brand.name, where, 'Student deal', code ? `Your code ${code}` : null].filter(Boolean).join('. ')}
+                  accessibilityLabel={[perkHeadline(item.discount_label, item.title), item.brand.name, where, 'Student deal', code ? `Your code ${code}` : null].filter(Boolean).join('. ')}
                   accessibilityHint="Opens the perk"
                 >
                   <BrandMark name={item.brand.name} logoUrl={item.brand.logo_url} />
                   <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-                    <Text style={s.headline} numberOfLines={2}>{item.discount_label} · {item.title}</Text>
+                    <Text style={s.headline} numberOfLines={2}>{perkHeadline(item.discount_label, item.title)}</Text>
                     <Text style={s.meta} numberOfLines={1}>{[item.brand.name, where].filter(Boolean).join(' · ')}</Text>
                     <TagLine items={['deal']} style={{ marginTop: 2 }} />
                     {code ? <Text style={s.code} numberOfLines={1}>Your code {code}</Text> : null}
