@@ -261,8 +261,7 @@ export default function EditProfileScreen() {
 
         <View style={styles.card}>
           <View style={styles.row}>
-            <Text style={styles.rowLabel}>Monthly budget</Text>
-            <Text style={styles.rowUnit} importantForAccessibility="no" accessibilityElementsHidden>AED</Text>
+            <Text style={styles.rowLabel}>Monthly budget (AED)</Text>
             <TextInput
               style={styles.rowInput}
               value={budgetText}
@@ -340,7 +339,6 @@ function createStyles(colors: ColorTokens) {
     rowLabel: { flex: 1, fontSize: 14, color: colors.inkSoft },
     rowValue: { flexShrink: 1, maxWidth: '60%', fontFamily: 'HankenGrotesk_700Bold', fontSize: 14, color: colors.ink, textAlign: 'right' },
     rowValueEmpty: { color: colors.coral },
-    rowUnit: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 14, color: colors.inkSoft },
     rowInput: {
       width: 96, minHeight: 44, fontFamily: 'HankenGrotesk_700Bold', fontSize: 14, color: colors.ink, textAlign: 'right', outlineStyle: 'none',
     } as never,

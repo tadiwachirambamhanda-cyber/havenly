@@ -78,6 +78,7 @@ export default function ChangePasswordScreen() {
             onSubmitEditing={save}
             returnKeyType="done"
             accessibilityLabel="Repeat the new password"
+            toggleName="repeated password"
             maxLength={72}
           />
         </View>

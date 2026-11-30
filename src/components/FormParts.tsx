@@ -49,7 +49,9 @@ export function FormBar({ children }: { children: React.ReactNode }) {
 // A password field with Show / Hide inside it (44 px target), like the sign-in sheet.
 export const PasswordField = forwardRef<TextInputInstance, Omit<TextInputProps, 'secureTextEntry' | 'style'> & {
   accessibilityLabel: string; style?: StyleProp<ViewStyle>;
-}>(function PasswordField({ accessibilityLabel, style, ...input }, ref) {
+  // How Show / Hide names this field to a screen reader ("new password" gives "Show new password").
+  toggleName?: string;
+}>(function PasswordField({ accessibilityLabel, style, toggleName, ...input }, ref) {
   const { colors } = useTheme();
   const s = useMemo(() => createStyles(colors), [colors]);
   const [show, setShow] = useState(false);
@@ -69,7 +71,7 @@ export const PasswordField = forwardRef<TextInputInstance, Omit<TextInputProps, 
         onPress={() => setShow((v) => !v)}
         dimTo={0.55}
         accessibilityRole="button"
-        accessibilityLabel={`${show ? 'Hide' : 'Show'} ${accessibilityLabel.toLowerCase()}`}
+        accessibilityLabel={`${show ? 'Hide' : 'Show'} ${toggleName ?? accessibilityLabel.toLowerCase()}`}
         style={s.showBtn}
       >
         <Text style={s.showText}>{show ? 'Hide' : 'Show'}</Text>
