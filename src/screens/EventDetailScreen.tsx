@@ -84,7 +84,7 @@ export default function EventDetailScreen() {
                 </View>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={s.title} accessibilityRole="header">{event.title}</Text>
-                  <Text style={s.host} numberOfLines={2}>{event.community?.name ?? 'For every student'}</Text>
+                  <Text style={s.host} numberOfLines={2}>{event.community?.name ? `For ${event.community.name}` : 'For every student'}</Text>
                 </View>
               </View>
 
@@ -97,6 +97,7 @@ export default function EventDetailScreen() {
                     accessibilityLabel={`Open ${event.location} in Maps`}
                   />
                 ))}
+                {/* Events are added by the team (F22); the community is who it is for, said under the title. */}
                 {row('user', 'Hosted by', 'Havenly team')}
                 {row('users', 'Going', goingLine(event.going_count))}
               </View>
