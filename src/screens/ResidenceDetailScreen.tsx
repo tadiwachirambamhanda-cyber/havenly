@@ -364,7 +364,8 @@ export default function ResidenceDetailScreen() {
               {/* A soft dark fade at the bottom of the photo, so the white name always reads. */}
               <LinearGradient
                 pointerEvents="none"
-                colors={['rgba(28,20,24,0)', 'rgba(28,20,24,0.78)']}
+                colors={['rgba(28,20,24,0)', 'rgba(28,20,24,0.5)', 'rgba(28,20,24,0.82)']}
+                locations={[0, 0.35, 1]}
                 style={styles.heroFade}
               />
               <View style={styles.heroText} pointerEvents="box-none">
@@ -398,8 +399,8 @@ export default function ResidenceDetailScreen() {
                   </View>
                 ) : null}
                 <View pointerEvents="none">
-                  <Text style={styles.heroName} accessibilityRole="header" numberOfLines={3}>{residence.name}</Text>
-                  <Text style={styles.heroLoc} numberOfLines={2}>{kindTitle} · {residence.area}, Dubai</Text>
+                  <Text style={[styles.heroName, styles.heroShadow]} accessibilityRole="header" numberOfLines={3}>{residence.name}</Text>
+                  <Text style={[styles.heroLoc, styles.heroShadow]} numberOfLines={2}>{kindTitle} · {residence.area}, Dubai</Text>
                 </View>
               </View>
               <View style={styles.countPill} pointerEvents="none"><Text style={styles.countPillText}>{photoIndex + 1} / {photos.length}</Text></View>
@@ -670,7 +671,9 @@ function createStyles(colors: ColorTokens) {
     strip: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 1, backgroundColor: colors.sand, borderBottomWidth: 1, borderColor: colors.line, justifyContent: 'flex-end', paddingBottom: 14, paddingHorizontal: 72 },
     stripTitle: { fontFamily: 'SchibstedGrotesk_700Bold', fontSize: 16, color: colors.ink, textAlign: 'center' },
     hero: { height: HERO_HEIGHT, overflow: 'hidden', backgroundColor: colors.photo },
-    heroFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 150 },
+    heroFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 210 },
+    // The longest name block (3 lines, 2 for the area) is about 160 px; the fade is taller and a soft shadow backs it up.
+    heroShadow: { textShadowColor: 'rgba(0,0,0,0.35)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 },
     heroText: { position: 'absolute', left: 16, right: 76, bottom: 16, gap: 4 },
     heroTags: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
     heroTagRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
