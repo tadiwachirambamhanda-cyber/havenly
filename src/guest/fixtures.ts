@@ -3,6 +3,7 @@
 // and the only external addresses are the public sample images below.
 import type { Profile } from '../types';
 import { UNIVERSITIES } from '../constants/universities';
+import { AREAS, type AreaName } from '../constants/areas';
 
 export const GUEST_USER_ID = 'guest-demo-user';
 
@@ -123,6 +124,79 @@ const events: Row[] = [
   event('event-beach', 'Kite Beach sunset volleyball', 'Casual games, all levels. (Sample event)', 'Kite Beach, Dubai', 'Beach Days', 8, 14, 25.1605, 55.1946),
 ];
 
+// ===== Every university community feels alive in the demo (2026-11-30) =====
+// Each university community gets three made-up sample students of that university, three everyday
+// questions tagged with real Dubai areas (AREAS), a sample comment or two and one event in the next month,
+// so Community never looks empty in the demo. Names are invented first names marked "(sample)".
+const FIRST_NAMES = ['Lina', 'Dev', 'Amal', 'Tomas', 'Priya', 'Yusuf', 'Hana', 'Ravi', 'Mira', 'Zaid', 'Noor', 'Ethan', 'Aisha', 'Kofi', 'Sana', 'Leo', 'Farah', 'Arjun'];
+
+// { body, area }: `area` null means "use the rotating area"; a fixed area is part of the question.
+const QUESTIONS: { body: (area: string) => string; area: AreaName | null; reply: string }[] = [
+  { body: (a) => `Anyone taking the bus from ${a} in the morning? How long does it take to get to campus before a 9 am class?`, area: null,
+    reply: 'About 25 minutes if you catch the 7:40. After 8 it gets slow, so leave early.' },
+  { body: (a) => `First DEWA bill just arrived for our flat in ${a} and it is higher than I expected. Is around AED 400 a month normal for two people?`, area: null,
+    reply: 'Ours was about the same in summer. It drops a lot once the AC is off from November.' },
+  { body: () => 'Al Barsha or JLT for a first year? I care about being near the metro and not spending all my money on taxis.', area: 'Al Barsha',
+    reply: 'JLT if you want the metro on your doorstep, Al Barsha if you want the rent a bit lower.' },
+  { body: (a) => `Looking for one more person to share a 2 bed in ${a} from next month. Quiet, non-smoker, mostly studying.`, area: null,
+    reply: 'Sent you a message, I am looking in the same area.' },
+  { body: (a) => `Moving into ${a} soon. Do I sort out Ejari myself or does the landlord do it?`, area: null,
+    reply: 'Usually the landlord or agent does it. Ask for the Ejari number before you pay the deposit.' },
+  { body: (a) => `Best cheap supermarket near ${a}? Trying to keep food under AED 800 a month.`, area: null,
+    reply: 'The big hypermarket by the metro has a student-friendly own brand. Go on weekday evenings.' },
+  { body: (a) => `How bad is the traffic from ${a} to campus at 8 am? Thinking about a car share with two friends.`, area: null,
+    reply: 'Car share is worth it. It is about 20 minutes if you leave before 7:45.' },
+  { body: (a) => `Do flats in ${a} usually include chiller in the rent, or is that extra?`, area: null,
+    reply: 'Depends on the building. Ask the agent to write it in the contract either way.' },
+  { body: (a) => `Anyone found a quiet place to study near ${a} that stays open late?`, area: null,
+    reply: 'The cafe on the ground floor of the big tower is open until midnight and nobody minds laptops.' },
+];
+
+const EVENT_IDEAS = [
+  { title: 'Flat hunting meet-up', description: 'Compare areas, budgets and what to ask before you sign. Bring your questions.' },
+  { title: 'Housing Q&A with second years', description: 'Students who moved last year share what they wish they had known.' },
+  { title: 'Welcome coffee for new students', description: 'Meet people from your university and find possible housemates.' },
+  { title: 'Study night before exams', description: 'Quiet tables, snacks and people from your course.' },
+];
+
+const campusCommunities = communities.filter((c) => c.category === 'campus');
+for (const [i, c] of campusCommunities.entries()) {
+  const uniName = String(c.related_university);
+  const key = String(c.id).replace(/^community-(uni-)?/, '');
+  const people = [0, 1, 2].map((k) => {
+    const first = FIRST_NAMES[(i * 3 + k) % FIRST_NAMES.length];
+    const p = profile(`sample-${key}-${k + 1}`, `sample_${key.replace(/-/g, '_')}_${k + 1}`, `${first} (sample)`, `Student at ${uniName}. Sample account.`, uniName, ['study']);
+    profiles.push(p);
+    return p;
+  });
+  [0, 1, 2].forEach((k) => {
+    const q = QUESTIONS[(i * 3 + k) % QUESTIONS.length];
+    const area = q.area ?? AREAS[(i * 2 + k) % 6];
+    const ago = k === 0 ? 0.1 + (i % 5) * 0.1 : k === 1 ? 1 + (i % 3) : 3 + (i % 3);
+    const replies = k < 2 ? 1 : 0;
+    const row = post(`post-${key}-${k + 1}`, people[k], '', q.body(area), 'Community', `${area}, Dubai`, null, 3 + ((i * 7 + k * 5) % 20), replies, ago, String(c.id));
+    posts.push({ ...row, title: null, area, residence_id: null, image_paths: null, hidden_at: null });
+    if (replies) {
+      comments.push({ id: `comment-${key}-${k + 1}`, post_id: row.id, author_id: people[(k + 1) % 3].id, body: `${q.reply} (Sample comment)`, created_at: daysAgo(Math.max(0.02, ago - 0.05)) });
+    }
+  });
+  const idea = EVENT_IDEAS[i % EVENT_IDEAS.length];
+  // The demo guest's own university gets the soonest one, so it is always in the home feed's first page.
+  const inDays = uniName === GUEST_PROFILE.university ? 3 : 5 + ((i * 3) % 24);
+  const where = AREAS[(i + 1) % 6];
+  events.push({
+    ...event(`event-${key}`, `${idea.title}, ${uniName}`, `${idea.description} (Sample event)`, `${where}, Dubai`, 'Community', inDays, 14, 0, 0),
+    latitude: null, longitude: null, community_id: c.id, going_count: 5 + ((i * 4) % 30), hidden_at: null,
+  });
+}
+
+// The demo guest is a member of their own university community (sample data only; leaving is refused like
+// every other demo write), so the Community home shows a full feed straight away.
+const guestUniCommunity = communities.find((c) => c.category === 'campus' && c.related_university === GUEST_PROFILE.university);
+const community_members: Row[] = guestUniCommunity
+  ? [{ community_id: guestUniCommunity.id, user_id: GUEST_USER_ID, created_at: daysAgo(3) }]
+  : [];
+
 const room = (id: string, residence_id: string, name: string, price: number, period: string, occupancy: number, order: number): Row => ({
   id, residence_id, name, price_aed: price, billing_period: period, occupancy, is_available: true, sort_order: order, created_at: daysAgo(30),
 });
@@ -241,7 +315,7 @@ export function createFixtures(): FixtureTables {
     profiles: profiles as unknown as Row[],
     profile_private: [{ user_id: GUEST_USER_ID, budget_aed: 3000, move_in_month: nextMonthStart(), housemate_pref: 'any', gender: null }],
     posts, comments, communities, events, residences, room_types, brands, offers,
-    community_members: [],
+    community_members,
     follows: [],
     post_likes: [],
     saved_posts: [],
@@ -270,6 +344,9 @@ export function createFixtures(): FixtureTables {
   };
 }
 
+// Invented first names for the sample housemate cards (no real people).
+const HOUSEMATE_NAMES = ['Salma', 'Omari', 'Jade', 'Rami', 'Ines', 'Viktor', 'Maya', 'Idris', 'Chloe', 'Tariq', 'Rania', 'Sami'];
+
 // Sample cards for the demo's housemate board (the demo never reaches the real database).
 export const GUEST_HOUSEMATE_CARDS = [
   { user_id: 'sample-card-1', display_name: 'Nora', university: 'Murdoch University Dubai', gender: 'female', budget_aed: 2800, move_in_month: nextMonthStart(),
@@ -278,6 +355,21 @@ export const GUEST_HOUSEMATE_CARDS = [
   { user_id: 'sample-card-2', display_name: 'Karim', university: 'Murdoch University Dubai', gender: 'male', budget_aed: 3200, move_in_month: nextMonthStart(),
     area: 'Jumeirah Lake Towers', lifestyle: ['night_owl', 'social', 'guests_ok'], note: 'Taking the 3 bedroom in JLT with a friend and need one more. Sample card.',
     residence_id: 'residence-4', residence_name: 'Sample Home, Jumeirah Lake Towers', spots_needed: 1, updated_at: daysAgo(2) },
+  // Two made-up cards for every other university, so each university community's Housemates section has people.
+  ...UNIVERSITIES.filter((u) => u.name !== 'Murdoch University Dubai').flatMap((u, i) => {
+    const key = slug(u.name);
+    const names = HOUSEMATE_NAMES;
+    return [
+      { user_id: `sample-card-${key}-1`, display_name: names[(i * 2) % names.length], university: u.name, gender: 'female', budget_aed: 2500 + ((i * 150) % 1200),
+        move_in_month: nextMonthStart(), area: AREAS[i % 6], lifestyle: ['quiet', 'non_smoker', 'early_riser'],
+        note: 'Looking for a calm room near campus, happy to share a kitchen. Sample card.',
+        residence_id: null, residence_name: null, spots_needed: null, updated_at: daysAgo(1 + (i % 3)) },
+      { user_id: `sample-card-${key}-2`, display_name: names[(i * 2 + 1) % names.length], university: u.name, gender: 'male', budget_aed: 2800 + ((i * 200) % 1400),
+        move_in_month: nextMonthStart(), area: AREAS[(i + 3) % 6], lifestyle: ['social', 'guests_ok'],
+        note: 'Have a 2 bed lined up with a friend and need one more person. Sample card.',
+        residence_id: null, residence_name: null, spots_needed: null, updated_at: daysAgo(2 + (i % 4)) },
+    ];
+  }),
 ];
 
 // The demo's group enquiry: typing this code in "Join with a code" shows a sample group (joining stays blocked).
