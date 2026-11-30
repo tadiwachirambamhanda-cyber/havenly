@@ -4,7 +4,7 @@ import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/Text';
-import Icon, { type IconName } from '@/components/Icon';
+import Icon from '@/components/Icon';
 import AnimatedPressable from '@/components/AnimatedPressable';
 import { StateBlock, TextButton } from '@/components/housing/parts';
 import PostCard from '@/components/community/PostCard';
@@ -16,6 +16,7 @@ import { usePostActions } from '@/components/community/usePostActions';
 import { useMembership } from '@/components/community/useMembership';
 import { useSafetyMenu } from '@/components/community/SafetyMenu';
 import { BOLD, Content, PostSkeletons, GUTTER, Pill, SectionLabel, TITLE_FONT } from '@/components/community/ui';
+import { ListRow, type ListRowProps } from '@/components/community/ListRow';
 import { BerryGradient, CampusCardSkeleton, DEEP_BERRY, FaceStack } from '@/components/community/campus';
 import { useAuth } from '@/lib/AuthContext';
 import { useTheme } from '@/lib/ThemeContext';
@@ -108,24 +109,8 @@ function CommunityHome() {
     navigation.navigate('CreatePost', uniJoined ? { communityId: uniJoined } : undefined);
   };
 
-  // One calm row (52 to 56 px): a small coloured icon, the label, a soft count where we know it, a chevron.
-  const listRow = (o: {
-    key: string; label: string; onPress: () => void; icon?: IconName; iconColor?: string; badge?: string;
-    count?: string | null; open?: boolean; a11y?: string;
-  }) => (
-    <AnimatedPressable
-      key={o.key} onPress={o.onPress} dimTo={0.55} scaleTo={0.99} style={s.row}
-      accessibilityRole="button" accessibilityLabel={o.a11y ?? [o.label, o.count].filter(Boolean).join(', ')}
-      accessibilityState={o.open === undefined ? undefined : { expanded: o.open }}
-    >
-      {o.badge ? (
-        <View style={s.rowBadge}><Text style={s.rowBadgeText} allowFontScaling={false}>{o.badge}</Text></View>
-      ) : o.icon ? <Icon name={o.icon} size={20} color={o.iconColor} /> : null}
-      <Text style={s.rowLabel} numberOfLines={1}>{o.label}</Text>
-      {o.count ? <Text style={s.rowCount} numberOfLines={1}>{o.count}</Text> : null}
-      <Icon name="chevron-right" size={16} color={colors.inkSoft} style={o.open ? { transform: [{ rotate: '90deg' }] } : undefined} />
-    </AnimatedPressable>
-  );
+  // One calm row (54 px), shared with Profile (src/components/community/ListRow.tsx).
+  const listRow = ({ key, ...o }: ListRowProps & { key: string }) => <ListRow key={key} {...o} />;
 
   // The campus card: the student's university as one rich berry card (design/handoff/CommunityPremium.dc.html).
   const campusCard = (c: Community) => {
@@ -312,10 +297,5 @@ function styles(colors: ColorTokens) {
     findLink: { marginHorizontal: GUTTER, marginTop: 6 },
     // Calm list rows: 1 px line between them and around the group, no coloured tiles.
     list: { marginHorizontal: GUTTER, borderBottomWidth: 1, borderBottomColor: colors.line },
-    row: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1, borderTopColor: colors.line, paddingVertical: 6 },
-    rowBadge: { width: 28, height: 28, borderRadius: 9, backgroundColor: colors.coralSoft, alignItems: 'center', justifyContent: 'center' },
-    rowBadgeText: { fontFamily: BOLD, fontSize: 11, color: colors.coral },
-    rowLabel: { flex: 1, fontFamily: BOLD, fontSize: 15, color: colors.ink },
-    rowCount: { fontFamily: 'HankenGrotesk_600SemiBold', fontSize: 13, color: colors.inkSoft, maxWidth: '40%' },
   });
 }
