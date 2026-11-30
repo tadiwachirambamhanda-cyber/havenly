@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { signInTitle } from '../components/welcomeCopy';
 
 // Every screen name that code navigates to must be a registered screen. This keeps a removed
 // screen (the social features were archived at git tag archive/social-v1) from leaving a
@@ -55,8 +56,9 @@ describe('signed-out Housing', () => {
 
   it('has sign-in texts for the community reason', () => {
     const signIn = readFileSync('src/screens/SignInToContinueScreen.tsx', 'utf8');
-    expect(signIn).toContain("community: 'Make a free account to join the conversation'");
-    expect(signIn).toContain("community: 'So you can read and post in university communities, and ask students about an area.'");
+    // The sheet's title comes from the reason (owner decision 2026-12-01, "Warm welcome").
+    expect(signIn).toContain('signInTitle(reason)');
+    expect(signInTitle('community')).toBe('Sign in to join the conversation');
   });
 });
 
