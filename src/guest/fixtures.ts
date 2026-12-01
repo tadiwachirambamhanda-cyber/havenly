@@ -207,7 +207,9 @@ const community_members: Row[] = guestUniCommunity
 // Every conversation and message is marked is_sample. Only Amal's last message is unread: opening a chat would
 // mark it read, which is a write, so it is refused (quietly, see demoClient) and the dot stays.
 const hour = 60 * 60 * 1000;
-const hoursAgo = (n: number) => new Date(Date.now() - n * hour).toISOString();
+// One clock reading for every chat time, so a conversation's last_message_at is exactly its newest message's time.
+const chatNow = Date.now();
+const hoursAgo = (n: number) => new Date(chatNow - n * hour).toISOString();
 
 const karim = profile('sample-card-2', 'samplekarim', 'Karim (sample)', 'Taking a 3 bedroom in JLT and need one more. Sample account.', 'Murdoch University Dubai', ['events', 'fitness']);
 profiles.push(karim);
