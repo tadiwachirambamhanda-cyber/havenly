@@ -34,3 +34,14 @@ Every conversation and message row has `is_sample: true` and a `sample-` id. Bub
 
 ## Checks
 `npm run typecheck`, `npm run lint`, `npm test`, `npx expo export --platform web`, hand check on port 8083 (375 wide light and dark, desktop), Codex review.
+
+## Hand check (2026-12-01, web, port 8083)
+- 375 wide light and dark, and 1280 desktop: Messages shows "Message requests" (Omar) and "Messages" (Amal with the unread dot, Karim). Each chat opens with its bubbles in order, runs from one sender grouped with one time under them. Opening a chat did not flash the banner.
+- Sending in Amal's chat: refused, the banner says "Create an account to do this.", the text stays in the field, no bubble added.
+- Accept on Omar's request: refused with the banner; Inbox still lists it as a request afterwards.
+- Leaving a chat, leaving the demo from Profile and leaving it from the banner while a chat was open: no "Uncaught (in promise)". The only console error is ChatScreen's own `console.error('Failed to send message: ...')` after the refused send.
+- Seen but not changed (outside this branch's files): the avatar initials read "A(" because the initials take "(sample)" as a second word; ChatScreen's send toast says "This conversation may have been closed"; ChatScreen shows the message box after a refused Accept (it ignores the error, the data is unchanged).
+
+## Codex review
+Round 1, `VERDICT: FINDINGS(1)`.
+1. MINOR, `src/guest/fixtures.ts:215`: "`sample-murdoch-2` is Kofi, not Amal". **Dismissed**: wrong. Murdoch is the third campus community (index 2), so its second student's name is FIRST_NAMES[(2*7 + 1*6) % 18] = FIRST_NAMES[2] = "Amal". The test "gives the guest two chats and one message request from sample people" asserts "Amal (sample)" is a chat partner and passes, and the live Inbox showed "Amal (sample)".
