@@ -3,10 +3,9 @@ import { View, StyleSheet, ScrollView, KeyboardAvoidingView, Platform } from 're
 import { Text, TextInput } from '@/components/Text';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Icon from '@/components/Icon';
-import BackButton from '@/components/BackButton';
+import { FieldLabel, FormBar, FormHeader, formFieldStyles } from '@/components/FormParts';
 import { Notice, PrimaryButton, TextButton } from '@/components/housing/parts';
+import { PlaceSummary, ShareLine } from '@/components/housing/groupParts';
 import { billsInputOf, priceInfo } from '@/components/housing/listingModel';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/AuthContext';
@@ -25,10 +24,10 @@ type Nav = NativeStackNavigationProp<RootStackParamList>;
 // A friend joins a group: type the code, see the home and who started it, add a phone number, join.
 export default function JoinGroupScreen() {
   const navigation = useNavigation<Nav>();
-  const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const field = useMemo(() => formFieldStyles(colors), [colors]);
   const myId = session?.user.id;
 
   const [code, setCode] = useState('');
@@ -86,17 +85,14 @@ export default function JoinGroupScreen() {
     : null;
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <View style={styles.container}>
-        <View style={[styles.top, { paddingTop: insets.top + 8 }]}>
-          <BackButton style={styles.back}><Icon name="arrow-left" size={17} color={colors.ink} /></BackButton>
-          <Text style={styles.title} accessibilityRole="header">Join with a code</Text>
-        </View>
-        <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: 14 }} keyboardShouldPersistTaps="handled">
+    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <FormHeader title="Join with a code" onCancel={() => navigation.goBack()} />
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        <View style={styles.column}>
           <View>
-            <Text style={styles.label}>Group code</Text>
+            <FieldLabel>Group code</FieldLabel>
             <TextInput
-              style={[styles.field, styles.codeField]}
+              style={[field.field, field.input, styles.codeField, preview ? styles.codeFieldDone : null]}
               value={code}
               onChangeText={(t) => { setCode(cleanCode(t).slice(0, 6)); setPreview(null); setHome(null); }}
               autoCapitalize="characters"
@@ -108,40 +104,44 @@ export default function JoinGroupScreen() {
               onSubmitEditing={find}
               editable={!preview}
             />
+            {!preview ? <Text style={styles.hint}>Six letters and numbers, from the friend who started the group.</Text> : null}
           </View>
-
-          {!preview ? <PrimaryButton label="Find the group" onPress={find} loading={busy} /> : null}
 
           {preview ? (
             <>
               <View style={styles.card}>
-                <Text style={styles.homeName}>{preview.residence_name}</Text>
-                {home ? <Text style={styles.meta}>{home.area}</Text> : null}
+                <PlaceSummary home={home} name={preview.residence_name} />
                 <Text style={styles.meta}>Started by {preview.organiser_name}, {preview.members === 1 ? '1 person' : `${preview.members} people`} so far (up to {GROUP_MAX}).</Text>
-                <Text style={styles.each}>{eachPersonLine(split, peopleAfter)} with you</Text>
+                <ShareLine text={`${eachPersonLine(split, peopleAfter)} with you`} mint={!!split} />
               </View>
               <Notice kind="note">The team sees every member’s name, university and phone number. Other students only see names.</Notice>
               <View>
-                <Text style={styles.label}>Your phone or WhatsApp number</Text>
+                <FieldLabel>Your phone or WhatsApp number</FieldLabel>
                 <TextInput
-                  style={styles.field}
+                  style={[field.field, field.input, styles.input]}
                   value={phone}
                   onChangeText={setPhone}
                   keyboardType="phone-pad"
+                  autoComplete="tel"
                   placeholder="+971 50 123 4567"
                   placeholderTextColor={colors.inkSoft}
                   maxLength={20}
                   accessibilityLabel="Your phone or WhatsApp number"
                 />
               </View>
-              <PrimaryButton label="Join the group" onPress={join} loading={busy} />
               <TextButton label="Use a different code" onPress={() => { setPreview(null); setHome(null); setCode(''); }} style={{ alignSelf: 'center' }} />
             </>
           ) : null}
-
-          {error ? <Notice>{error}</Notice> : null}
-        </ScrollView>
-      </View>
+        </View>
+      </ScrollView>
+      <FormBar>
+        <View style={styles.barColumn}>
+          {error ? <Notice style={{ marginBottom: 10 }}>{error}</Notice> : null}
+          {preview
+            ? <PrimaryButton label="Join the group" onPress={join} loading={busy} />
+            : <PrimaryButton label="Find the group" onPress={find} loading={busy} />}
+        </View>
+      </FormBar>
     </KeyboardAvoidingView>
   );
 }
@@ -149,15 +149,14 @@ export default function JoinGroupScreen() {
 function createStyles(colors: ColorTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.sand },
-    top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: spacing.lg, paddingBottom: 12 },
-    back: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
-    title: { fontFamily: 'SchibstedGrotesk_800ExtraBold', fontSize: 24, letterSpacing: -0.4, color: colors.ink, flex: 1 },
-    label: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.7, color: colors.inkSoft, marginBottom: 8 },
-    field: { height: 52, borderRadius: 16, borderWidth: 1.5, borderColor: colors.fieldLine, backgroundColor: colors.white, paddingHorizontal: 14, fontSize: 16, color: colors.ink },
-    codeField: { fontFamily: 'SchibstedGrotesk_800ExtraBold', fontSize: 26, letterSpacing: 6, textAlign: 'center' },
-    card: { backgroundColor: colors.white, borderRadius: 22, borderWidth: 1, borderColor: colors.line, padding: 16, gap: 4 },
-    homeName: { fontFamily: 'SchibstedGrotesk_800ExtraBold', fontSize: 20, color: colors.ink },
-    meta: { fontSize: 13.5, lineHeight: 19, color: colors.inkSoft },
-    each: { fontFamily: 'HankenGrotesk_700Bold', fontSize: 16, color: colors.ink, marginTop: 8, fontVariant: ['tabular-nums'] },
+    body: { paddingHorizontal: spacing.lg, paddingTop: 8, paddingBottom: 24 },
+    column: { width: '100%', maxWidth: 640, alignSelf: 'center', gap: 16 },
+    barColumn: { width: '100%', maxWidth: 640, alignSelf: 'center' },
+    input: { height: 52 },
+    codeField: { height: 60, fontFamily: 'SchibstedGrotesk_800ExtraBold', fontSize: 26, letterSpacing: 6, textAlign: 'center' },
+    codeFieldDone: { borderColor: colors.line, color: colors.inkSoft },
+    hint: { fontSize: 13, lineHeight: 18, color: colors.inkSoft, marginTop: 6 },
+    card: { backgroundColor: colors.white, borderRadius: 22, borderWidth: 1, borderColor: colors.line, padding: 16, gap: 12 },
+    meta: { fontSize: 14, lineHeight: 20, color: colors.inkSoft },
   });
 }
