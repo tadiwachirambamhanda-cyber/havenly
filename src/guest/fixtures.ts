@@ -200,6 +200,72 @@ const community_members: Row[] = guestUniCommunity
   ? [{ community_id: guestUniCommunity.id, user_id: GUEST_USER_ID, created_at: daysAgo(3) }]
   : [];
 
+// ===== Sample chats (2026-12-01) =====
+// Three made-up conversations, so Messages and a chat can be seen in the demo. The people are existing sample
+// people: Amal, a sample student of the guest's own university; Karim, from the sample housemate board (his
+// profile shares his card's id, so "Message" on his card opens this chat); Omar, who sent a message request.
+// Every conversation and message is marked is_sample. Only Amal's last message is unread: opening a chat would
+// mark it read, which is a write, so it is refused (quietly, see demoClient) and the dot stays.
+const hour = 60 * 60 * 1000;
+const hoursAgo = (n: number) => new Date(Date.now() - n * hour).toISOString();
+
+const karim = profile('sample-card-2', 'samplekarim', 'Karim (sample)', 'Taking a 3 bedroom in JLT and need one more. Sample account.', 'Murdoch University Dubai', ['events', 'fitness']);
+profiles.push(karim);
+// Amal is the second sample student made for the guest's university above (Sara, also Murdoch, if that ever changes).
+const amal = profiles.find((p) => p.id === 'sample-murdoch-2') ?? sara;
+
+type Line = [sender: string, hoursAgo: number, body: string];
+const AMAL = amal.id;
+const ME = GUEST_USER_ID;
+const CHATS: { id: string; with: string; initiator: string; status: 'accepted' | 'pending'; readAt: number; lines: Line[] }[] = [
+  {
+    id: 'sample-chat-amal', with: AMAL, initiator: AMAL, status: 'accepted',
+    // Read up to the day before; Amal's last message came after, so it shows as unread.
+    readAt: 19,
+    lines: [
+      [AMAL, 44, 'Hi Layla! Saw you are at Murdoch too and looking for a room near campus.'],
+      [AMAL, 43.98, 'I have a 2 bed in Knowledge Park and need someone to share from next month.'],
+      [ME, 43.2, 'Hey Amal! Yes, still looking. What is the rent like?'],
+      [AMAL, 43, 'AED 6,000 a month for the flat, so 3,000 each. Bills are around 400 between us in summer.'],
+      [ME, 42.9, 'That is right on my budget. Is it furnished?'],
+      [AMAL, 42.85, 'Mostly. Beds, a sofa and a full kitchen. Your room would have its own wardrobe.'],
+      [AMAL, 42.83, 'And it is a 10 minute walk to campus.'],
+      [ME, 20, 'Could I come and see it this week?'],
+      [AMAL, 19.5, 'Sure, Thursday after 4 works for me.'],
+      [AMAL, 1.2, 'Still good for Thursday? I can meet you at the entrance and show you round.'],
+    ],
+  },
+  {
+    id: 'sample-chat-karim', with: karim.id, initiator: ME, status: 'accepted', readAt: 70,
+    lines: [
+      [ME, 74, 'Hi Karim, saw your card on the housemate board. Is the room in JLT still free?'],
+      [karim.id, 73, 'Hey! Yes, one spot left. It is the smaller room but it has a balcony.'],
+      [ME, 72.5, 'Nice, I will look at the listing and get back to you.'],
+    ],
+  },
+  {
+    id: 'sample-chat-omar', with: omar.id, initiator: omar.id, status: 'pending', readAt: 4,
+    lines: [
+      [omar.id, 6, 'Hi! Saw you are into padel. We play Thursdays in Al Quoz and need a fourth.'],
+      [omar.id, 5.97, 'Beginners welcome, rackets provided.'],
+    ],
+  },
+];
+
+const conversations: Row[] = CHATS.map((c) => {
+  const last = c.lines[c.lines.length - 1];
+  return {
+    id: c.id, participant_ids: [c.initiator, c.initiator === ME ? c.with : ME], initiator_id: c.initiator,
+    status: c.status, is_group: false, name: null, icon_url: null,
+    last_message: last[2], last_message_at: hoursAgo(last[1]), created_at: hoursAgo(c.lines[0][1]), is_sample: true,
+  };
+});
+const messages: Row[] = CHATS.flatMap((c) => c.lines.map(([sender, ago, body], i) => ({
+  id: `${c.id}-${i + 1}`, conversation_id: c.id, sender_id: sender, body, shared_post_id: null,
+  created_at: hoursAgo(ago), is_sample: true,
+})));
+const conversation_reads: Row[] = CHATS.map((c) => ({ conversation_id: c.id, user_id: ME, last_read_at: hoursAgo(c.readAt) }));
+
 const room = (id: string, residence_id: string, name: string, price: number, period: string, occupancy: number, order: number): Row => ({
   id, residence_id, name, price_aed: price, billing_period: period, occupancy, is_available: true, sort_order: order, created_at: daysAgo(30),
 });
@@ -333,10 +399,11 @@ export function createFixtures(): FixtureTables {
       { user_id: GUEST_USER_ID, residence_id: 'residence-4', created_at: daysAgo(5) },
       { user_id: GUEST_USER_ID, residence_id: 'residence-5', created_at: daysAgo(6) },
     ],
-    conversations: empty(),
-    conversation_reads: empty(),
+    // Three sample chats (see "Sample chats" above), copied so a test cannot change the shared rows.
+    conversations: conversations.map((c) => ({ ...c })),
+    conversation_reads: conversation_reads.map((r) => ({ ...r })),
     conversation_hidden_for: empty(),
-    messages: empty(),
+    messages: messages.map((m) => ({ ...m })),
     // Two sample alerts. Already read, so opening the bell does not try to mark them (a blocked write).
     notifications: [
       { id: 'sample-alert-1', recipient_id: GUEST_USER_ID, actor_id: null, type: 'price_drop', residence_id: 'residence-2',
