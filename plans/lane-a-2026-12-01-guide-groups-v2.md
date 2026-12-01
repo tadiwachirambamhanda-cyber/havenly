@@ -18,3 +18,11 @@ typecheck, lint, test, web export; hand check on port 8082 at 375 light and dark
 
 ## Out of scope
 No new routes, types, tokens or database calls beyond reading the residence for the Start screen's summary.
+
+## Hand check (2026-12-01, port 8082, demo)
+- Guide at 375 light and dark and 1440: reads as one article, body 16/24, sources open as links, no sideways scroll (scrollWidth = clientWidth). On desktop the app already sits in a phone-width column, so the 680 px cap is a ceiling that does not bind there.
+- Join with a code: demo code `HAVEN2` shows the preview (summary, "Started by Karim", mint share line, privacy note, labelled phone field); Join is refused by the demo as before.
+- Your group (open as organiser, open as a friend, sent) and Start group were not reachable in the demo (joining is blocked and sample listings have enquiries off). They were seen through a temporary, uncommitted change that opened them with made-up sample data; the change was reverted (`git checkout`) before the review.
+
+## Codex review
+Round 1 (codex-cli 0.166.0, `origin/main...HEAD`): VERDICT: PASS, no findings.
