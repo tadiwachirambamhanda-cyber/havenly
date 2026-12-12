@@ -163,7 +163,13 @@ begin
   exception when insufficient_privilege then failed := true;
   end;
   if not failed then raise exception 'FAILED: recipient moved a chat back to pending'; end if;
-  ok := ok + 2;
+  failed := false;
+  begin
+    update public.conversations set status = 'declined' where id = convo;
+  exception when insufficient_privilege then failed := true;
+  end;
+  if not failed then raise exception 'FAILED: an accepted chat was changed to declined'; end if;
+  ok := ok + 3;
   reset role;
   -- Sending a message (and updating the preview, as the app does) still works for the initiator once accepted.
   perform pg_temp.as_user(a);

@@ -3604,8 +3604,8 @@ revoke all on function public.admin_brands() from public, anon;
 grant execute on function public.admin_brands() to authenticated;
 
 -- ==================== B4: chat requests ====================
--- Only the person who received a request accepts or declines it, and no chat goes back to "pending" (which would
--- let a declined sender message again). Checked for app users only: the team's and the database's own functions
+-- Only the person who received a request accepts or declines it, once, while it is pending; no chat goes back to
+-- "pending" (which would let a declined sender message again). Checked for app users only: the team's and the database's own functions
 -- (leave_group, delete_own_account) run as the owner and are not limited here.
 create or replace function private.conversation_status_rules()
 returns trigger
@@ -3619,6 +3619,9 @@ begin
     end if;
     if old.initiator_id is not null and old.initiator_id = auth.uid() then
       raise exception 'Only the person who received the request can answer it.' using errcode = 'insufficient_privilege';
+    end if;
+    if old.status <> 'pending' then
+      raise exception 'This chat request has already been answered.' using errcode = 'insufficient_privilege';
     end if;
   end if;
   return new;
