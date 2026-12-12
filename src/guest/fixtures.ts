@@ -34,7 +34,7 @@ function profile(id: string, username: string, display_name: string, bio: string
   return {
     id, username, display_name, bio, avatar_url: null, cover_url: null, university,
     interests: interests as Profile['interests'], current_streak: 4, longest_streak: 9,
-    last_active_date: null, has_completed_onboarding: true, is_admin: false, created_at: daysAgo(40),
+    last_active_date: null, has_completed_onboarding: true, created_at: daysAgo(40),
   };
 }
 

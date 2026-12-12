@@ -7,6 +7,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { Image } from 'expo-image';
 import InitialsAvatar from '@/components/InitialsAvatar';
 import { supabase } from '@/lib/supabase';
+import { PROFILE_COLUMNS } from '@/lib/dbColumns';
 import { useAuth } from '@/lib/AuthContext';
 import { useTheme } from '@/lib/ThemeContext';
 import { haptics } from '@/lib/haptics';
@@ -29,7 +30,7 @@ export default function BlockedUsersScreen() {
     const { data: blocks } = await supabase.from('blocked_users').select('blocked_id').eq('blocker_id', myId);
     const blockedIds = (blocks ?? []).map((b) => b.blocked_id);
     if (!blockedIds.length) { setBlocked([]); setLoaded(true); return; }
-    const { data: profiles } = await supabase.from('profiles').select('*').in('id', blockedIds);
+    const { data: profiles } = await supabase.from('profiles').select(PROFILE_COLUMNS).in('id', blockedIds);
     setBlocked((profiles as Profile[]) ?? []);
     setLoaded(true);
   }, [session]);

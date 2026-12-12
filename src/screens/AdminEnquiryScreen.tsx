@@ -6,6 +6,7 @@ import { useRoute, useFocusEffect, RouteProp } from '@react-navigation/native';
 import * as Clipboard from 'expo-clipboard';
 import Icon from '@/components/Icon';
 import { supabase } from '@/lib/supabase';
+import { withOldDbFallback } from '@/lib/rpcFallback';
 import { useTheme } from '@/lib/ThemeContext';
 import { useToast } from '@/lib/ToastContext';
 import { haptics } from '@/lib/haptics';
@@ -19,6 +20,8 @@ import { radius, spacing } from '@/theme/tokens';
 import type { ColorTokens } from '@/theme/tokens';
 import type { EnquiryStatus, HousingEnquiry, ResidencePartnerTerms } from '@/types';
 import type { RootStackParamList } from '@/navigation/RootNavigator';
+
+const ENQUIRY_DETAIL_SELECT = '*, user:profiles(id, display_name, username, avatar_url, university), residence:residences(id, name, area, photo_urls, provider_name), room_type:room_types(id, name, price_aed, billing_period)';
 
 type Route = RouteProp<RootStackParamList, 'AdminEnquiry'>;
 
@@ -39,9 +42,12 @@ export default function AdminEnquiryScreen() {
   const [leaveSignedVisible, setLeaveSignedVisible] = useState(false);
 
   const load = useCallback(async () => {
-    const { data } = await supabase.from('housing_enquiries')
-      .select('*, user:profiles(id, display_name, username, avatar_url, university), residence:residences(id, name, area, photo_urls, provider_name), room_type:room_types(id, name, price_aed, billing_period)')
-      .eq('id', enquiryId).maybeSingle();
+    // The full row (phone, message, money) comes only through enquiry_full; the direct read is for a database
+    // without that function yet.
+    const { data } = await withOldDbFallback<{ data: unknown; error: { code?: string } | null }>(
+      () => supabase.rpc('enquiry_full', { p_id: enquiryId }).select(ENQUIRY_DETAIL_SELECT).maybeSingle(),
+      () => supabase.from('housing_enquiries').select(ENQUIRY_DETAIL_SELECT).eq('id', enquiryId).maybeSingle(),
+    );
     const row = data as unknown as HousingEnquiry | null;
     setEnquiry(row);
     if (row?.group_id) {

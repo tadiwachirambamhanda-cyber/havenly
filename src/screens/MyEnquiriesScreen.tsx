@@ -1,4 +1,5 @@
 import { myGroupIds } from '@/lib/groupEnquiryApi';
+import { ENQUIRY_SHARED_COLUMNS } from '@/lib/dbColumns';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { View, StyleSheet, FlatList, RefreshControl } from 'react-native';
 import { Text } from '@/components/Text';
@@ -72,10 +73,11 @@ export default function MyEnquiriesScreen() {
     const commit = (next: Loaded) => { if (ticket === latest.current) setData(next); };
     if (!myId) { commit({ owner: myId, rows: [], places: {}, failed: false }); return; }
     try {
-      // Mine, plus the enquiries my groups sent (members can read those).
+      // Mine, plus the enquiries my groups sent. Only the shared columns (place, dates, status): a group never
+      // reads the organiser's phone, message or budget.
       const groupIds = await myGroupIds(myId);
       const { data: rows, error } = await supabase.from('housing_enquiries')
-        .select('*, residence:residences(id, name, area, photo_urls, provider_name), room_type:room_types(id, name, price_aed, billing_period)')
+        .select(`${ENQUIRY_SHARED_COLUMNS}, residence:residences(id, name, area, photo_urls, provider_name), room_type:room_types(id, name, price_aed, billing_period)`)
         .or(groupIds.length > 0 ? `user_id.eq.${myId},group_id.in.(${groupIds.join(',')})` : `user_id.eq.${myId}`)
         .order('created_at', { ascending: false });
       if (error) throw error;

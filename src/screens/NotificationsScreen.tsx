@@ -14,6 +14,7 @@ import { RowCardItem, RowCardLabel, RowCardSkeleton } from '@/components/message
 import { rowCardEdges } from '@/components/messages/rowCardEdges';
 import { groupNotifications, notificationParts, notificationTone, partsText, type NotificationTone } from '@/components/messages/notificationModel';
 import { supabase } from '@/lib/supabase';
+import { PROFILE_COLUMNS } from '@/lib/dbColumns';
 import { useAuth } from '@/lib/AuthContext';
 import { useTheme } from '@/lib/ThemeContext';
 import type { ColorTokens } from '@/theme/tokens';
@@ -61,7 +62,7 @@ export default function NotificationsScreen() {
   const load = useCallback(async () => {
     if (!myId) return;
     const { data, error } = await supabase.from('notifications')
-      .select('*, actor:profiles!notifications_actor_id_fkey(*), post:posts(id, title, image_url), check_in:check_ins(id, place_type, place_id), enquiry:housing_enquiries(id, kind, residence:residences(id, name)), residence:residences(id, name)')
+      .select(`*, actor:profiles!notifications_actor_id_fkey(${PROFILE_COLUMNS}), post:posts(id, title, image_url), check_in:check_ins(id, place_type, place_id), enquiry:housing_enquiries(id, kind, residence:residences(id, name)), residence:residences(id, name)`)
       .eq('recipient_id', myId)
       // Housing only: follow, like, comment and ping notifications are archived (tag archive/social-v1).
       .in('type', [...HOUSING_NOTIFICATION_TYPES])

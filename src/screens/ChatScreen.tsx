@@ -15,6 +15,7 @@ import { Image } from 'expo-image';
 import InitialsAvatar from '@/components/InitialsAvatar';
 import Icon from '@/components/Icon';
 import { supabase } from '@/lib/supabase';
+import { PROFILE_COLUMNS } from '@/lib/dbColumns';
 import { useAuth } from '@/lib/AuthContext';
 import { useTheme } from '@/lib/ThemeContext';
 import { useToast } from '@/lib/ToastContext';
@@ -143,11 +144,11 @@ export default function ChatScreen() {
       const otherIds = (conv.participant_ids as string[]).filter((id) => id !== myId);
       if (conv.is_group) {
         const { data: memberProfiles } = otherIds.length
-          ? await supabase.from('profiles').select('*').in('id', otherIds)
+          ? await supabase.from('profiles').select(PROFILE_COLUMNS).in('id', otherIds)
           : { data: [] as Profile[] };
         setMembers((memberProfiles as Profile[]) ?? []);
       } else if (otherIds[0]) {
-        const { data } = await supabase.from('profiles').select('*').eq('id', otherIds[0]).single();
+        const { data } = await supabase.from('profiles').select(PROFILE_COLUMNS).eq('id', otherIds[0]).single();
         setOtherUser(data as Profile);
       }
     })();

@@ -23,7 +23,7 @@ const BLANK_PERK: PerkInput = { title: '', discountLabel: '', description: '', a
 
 export default function ManagePerksScreen() {
   const insets = useSafeAreaInsets();
-  const { profile } = useAuth();
+  const { isAdmin } = useAuth();
   const { colors } = useTheme();
   const { showToast } = useToast();
   const s = useMemo(() => styles(colors), [colors]);
@@ -109,7 +109,7 @@ export default function ManagePerksScreen() {
 
   const top = (title: string, right?: React.ReactNode) => <View style={{ paddingTop: insets.top + 10 }}><ScreenTop title={title} right={right} /></View>;
 
-  if (!profile?.is_admin) {
+  if (!isAdmin) {
     return <View style={s.container}><Content>{top('Manage perks')}<StateBlock icon="lock" title="For the Havenly team" body="Only the team can add perks." /></Content></View>;
   }
 

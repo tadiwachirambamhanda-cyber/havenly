@@ -24,7 +24,7 @@ interface PendingCard {
 // (the database refuses everyone else), so this screen is safe to be reachable only from the team section of Settings.
 export default function HousemateReviewScreen() {
   const insets = useSafeAreaInsets();
-  const { profile: me } = useAuth();
+  const { isAdmin } = useAuth();
   const { colors } = useTheme();
   const { showToast } = useToast();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -43,7 +43,7 @@ export default function HousemateReviewScreen() {
     setRows((data as PendingCard[]) ?? []);
   }, []);
 
-  useFocusEffect(useCallback(() => { if (me?.is_admin) load(); }, [load, me?.is_admin]));
+  useFocusEffect(useCallback(() => { if (isAdmin) load(); }, [load, isAdmin]));
 
   const decide = async (card: PendingCard, status: 'approved' | 'hidden') => {
     setBusy(card.user_id);
@@ -61,15 +61,15 @@ export default function HousemateReviewScreen() {
   const waiting = rows ? rows.filter((c) => !decided[c.user_id]).length : 0;
   const header = (
     <Content style={{ paddingTop: insets.top + 10 }}>
-      <ScreenTop title="Housemate cards to check" sub={rows && me?.is_admin ? `${waiting} waiting` : undefined} />
-      {me?.is_admin ? (
+      <ScreenTop title="Housemate cards to check" sub={rows && isAdmin ? `${waiting} waiting` : undefined} />
+      {isAdmin ? (
         <Text style={styles.intro}>New and edited cards wait here until you approve them. A hidden card goes back to its owner with a note to edit it.</Text>
       ) : null}
     </Content>
   );
 
   let empty: React.ReactNode = null;
-  if (!me?.is_admin) empty = <StateBlock icon="lock" title="Team only" body="Only the Havenly team can check housemate cards." />;
+  if (!isAdmin) empty = <StateBlock icon="lock" title="Team only" body="Only the Havenly team can check housemate cards." />;
   else if (rows === null) empty = <CardSkeletons count={2} height={190} />;
   else if (failed) empty = <StateBlock icon="alert-circle" kind="error" title="We could not load the cards" body="Check your connection and try again." primary={{ label: 'Try again', onPress: () => { setRows(null); load(); } }} />;
   else if (rows.length === 0) empty = <StateBlock icon="check-circle" title="All caught up" body="No housemate cards are waiting for a check." />;
@@ -77,7 +77,7 @@ export default function HousemateReviewScreen() {
   return (
     <View style={styles.container}>
       <FlatList
-        data={me?.is_admin ? rows ?? [] : []}
+        data={isAdmin ? rows ?? [] : []}
         keyExtractor={(c) => c.user_id}
         ListHeaderComponent={header}
         ListEmptyComponent={empty ? <Content>{empty}</Content> : undefined}
