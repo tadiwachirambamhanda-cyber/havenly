@@ -153,6 +153,9 @@ begin
   if not failed then raise exception 'FAILED: initiator answered their own request'; end if;
   ok := ok + 2;
   reset role;
+  -- A fresh, pending request for the recipient's answer (the declined one above stays answered).
+  insert into public.conversations (participant_ids, initiator_id, status)
+  values (array[a, b], a, 'pending') returning id into convo;
   perform pg_temp.as_user(b);
   update public.conversations set status = 'accepted' where id = convo;
   get diagnostics n = row_count;
