@@ -1,5 +1,6 @@
 import { chatBubbleText } from '@/utils/chatMessage';
-import { chatRuns, type RunPlace } from '@/components/messages/chatModel';
+import { chatRuns, isNearBottom, type RunPlace } from '@/components/messages/chatModel';
+import { chatErrorMessage, isDemoRefusal } from '@/components/messages/chatErrors';
 import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { View, StyleSheet, FlatList, Modal, KeyboardAvoidingView, Platform } from 'react-native';
 import { Text, TextInput } from '@/components/Text';
@@ -67,7 +68,25 @@ export default function ChatScreen() {
   const [membersModalVisible, setMembersModalVisible] = useState(false);
   const [groupNameDraft, setGroupNameDraft] = useState('');
   const [savingIcon, setSavingIcon] = useState(false);
+  const [responding, setResponding] = useState(false);
   const listRef = useRef<FlatList>(null);
+  // Whether the reader is at the newest message. Starts true so the chat opens
+  // at the bottom; scrolling up to older messages turns it off, so a new
+  // message does not pull them back down.
+  const atBottomRef = useRef(true);
+  // The first scroll (opening the chat) is instant; later ones animate on phones.
+  const openedAtBottomRef = useRef(false);
+  // Uses the scroll view's own scrollToEnd: it reads the real content height
+  // (web) or runs natively, where FlatList's scrollToEnd estimates the end from
+  // row sizes that are not measured yet when the chat first renders (on web it
+  // landed at the oldest message). Web jumps instead of animating, because a
+  // smooth scroll there can be cut short by the next layout.
+  const scrollToNewest = () => {
+    const animated = openedAtBottomRef.current && Platform.OS !== 'web';
+    const responder = listRef.current?.getScrollResponder() as { scrollToEnd?: (o: { animated: boolean }) => void } | undefined;
+    if (responder?.scrollToEnd) responder.scrollToEnd({ animated });
+    else listRef.current?.scrollToEnd({ animated });
+  };
   const isGroup = conversation?.is_group ?? false;
   const memberById = useMemo(() => new Map(members.map((m) => [m.id, m])), [members]);
   // Where each bubble sits in a run from one sender: the time shows once under a run, a group's name once above it.
@@ -176,6 +195,8 @@ export default function ChatScreen() {
     if (!input.trim() || !myId) return;
     const body = input.trim();
     setInput('');
+    // My own message always brings the chat to the bottom.
+    atBottomRef.current = true;
     // Show the bubble straight away (dimmed until saved) rather than after
     // the round trip, so sending feels instant.
     const tempId = `pending-${Date.now()}`;
@@ -188,10 +209,13 @@ export default function ChatScreen() {
       .insert({ conversation_id: conversationId, sender_id: myId, body })
       .select().single();
     if (error) {
-      console.error('Failed to send message:', error.message);
       setMessages((prev) => prev.filter((m) => m.id !== tempId));
-      setInput(body);
-      showToast('Couldn’t send. This conversation may have been closed.', 'error');
+      // Put the text back, unless something new was typed meanwhile.
+      setInput((current) => current || body);
+      // The demo's refusal already shows its banner: nothing to add or log.
+      if (!isDemoRefusal(error)) console.error('Failed to send message:', error.message);
+      const message = chatErrorMessage(error, 'send');
+      if (message) showToast(message, 'error');
       return;
     }
     haptics.confirm();
@@ -203,8 +227,21 @@ export default function ChatScreen() {
   };
 
   const respondToRequest = async (status: 'accepted' | 'declined') => {
+    if (responding) return;
     haptics.tap();
-    await supabase.from('conversations').update({ status }).eq('id', conversationId);
+    setResponding(true);
+    // Ask for the changed row back: an update the database refuses on
+    // permissions changes nothing without an error, so zero rows is a failure too.
+    const { data, error } = await supabase.from('conversations').update({ status }).eq('id', conversationId).select('id');
+    setResponding(false);
+    const action = status === 'accepted' ? 'accept' : 'decline';
+    if (error || !data || data.length === 0) {
+      // Keep the request bar. The demo's refusal already shows its banner.
+      if (error && !isDemoRefusal(error)) console.error(`Failed to ${action} request:`, error.message);
+      const message = chatErrorMessage(error ?? { message: 'No rows updated', code: '42501' }, action);
+      if (message) showToast(message, 'error');
+      return;
+    }
     setConversation((prev) => prev && { ...prev, status });
     if (status === 'declined') navigation.goBack();
   };
@@ -319,17 +356,32 @@ export default function ChatScreen() {
               </Animated.View>
             );
           }}
-          onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
+          scrollEventThrottle={100}
+          onScroll={({ nativeEvent }) => {
+            atBottomRef.current = isNearBottom({
+              contentHeight: nativeEvent.contentSize.height,
+              offsetY: nativeEvent.contentOffset.y,
+              viewportHeight: nativeEvent.layoutMeasurement.height,
+            });
+          }}
+          // On open, when a message arrives while at the bottom, and after I send.
+          onContentSizeChange={() => {
+            if (!atBottomRef.current || messages.length === 0) return;
+            scrollToNewest();
+            openedAtBottomRef.current = true;
+          }}
+          // The list gets shorter when the keyboard opens: keep the newest message in view.
+          onLayout={() => { if (atBottomRef.current && messages.length > 0) scrollToNewest(); }}
         />
 
         {showAcceptDecline ? (
           <View style={styles.requestBar}>
             <Text style={styles.requestText}>{otherUser?.display_name ?? 'This person'} wants to message you.</Text>
             <View style={styles.requestActions}>
-              <AnimatedPressable style={styles.declineBtn} onPress={() => respondToRequest('declined')} accessibilityRole="button" accessibilityLabel="Decline conversation">
+              <AnimatedPressable style={styles.declineBtn} onPress={() => respondToRequest('declined')} disabled={responding} accessibilityRole="button" accessibilityLabel="Decline conversation" accessibilityState={{ disabled: responding }}>
                 <Text style={styles.declineBtnText}>Decline</Text>
               </AnimatedPressable>
-              <AnimatedPressable style={styles.acceptBtn} onPress={() => respondToRequest('accepted')} accessibilityRole="button" accessibilityLabel="Accept conversation">
+              <AnimatedPressable style={styles.acceptBtn} onPress={() => respondToRequest('accepted')} disabled={responding} accessibilityRole="button" accessibilityLabel="Accept conversation" accessibilityState={{ disabled: responding }}>
                 <Text style={styles.acceptBtnText}>Accept</Text>
               </AnimatedPressable>
             </View>
