@@ -2,19 +2,13 @@ import React, { useMemo } from 'react';
 import { View, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { Text } from '@/components/Text';
 import { useTheme } from '@/lib/ThemeContext';
+import { initialsFor } from './initials';
 
 interface Props {
   name: string | null | undefined;
   // The same style the photo would use (size, radius, borders), so swapping
   // between a photo and initials never shifts the layout.
   style?: StyleProp<ViewStyle>;
-}
-
-function initialsFor(name: string | null | undefined): string {
-  const words = (name ?? '').trim().split(/\s+/).filter(Boolean);
-  if (!words.length) return '';
-  const letters = words.length === 1 ? [...words[0]].slice(0, 1) : [[...words[0]][0], [...words[words.length - 1]][0]];
-  return letters.join('').toUpperCase();
 }
 
 // Shown when someone has no profile photo: their initials on a plain sand
