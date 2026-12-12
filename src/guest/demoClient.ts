@@ -57,6 +57,11 @@ function compare(a: any, b: any): number {
 
 type Predicate = (row: Row) => boolean;
 
+// Tables the app writes to by itself, without the visitor doing anything: opening a chat marks it read
+// (conversation_reads). Those writes are refused like every other, but quietly, so simply opening a sample chat
+// does not flash the banner.
+const QUIET_WRITE_TABLES = new Set(['conversation_reads']);
+
 function conditionFromOr(part: string): Predicate | null {
   const bits = part.split('.');
   if (bits.length < 3) return null;
@@ -147,7 +152,7 @@ class Query implements PromiseLike<any> {
   }
 
   private run() {
-    if (this.blocked) return blockedResult();
+    if (this.blocked) return blockedResult(QUIET_WRITE_TABLES.has(this.table));
     let rows = (this.data[this.table] ?? []).filter((r) => this.filters.every((f) => f(r)));
     for (const { col, asc } of [...this.orders].reverse()) {
       rows = [...rows].sort((a, b) => (asc ? 1 : -1) * compare(a[col], b[col]));

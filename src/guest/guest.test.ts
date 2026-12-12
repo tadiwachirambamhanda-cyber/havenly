@@ -391,3 +391,102 @@ describe('demo profile', () => {
     expect(data[0].message).toContain('Sample');
   });
 });
+
+describe('demo sample chats', () => {
+  // The same unread rule as the Inbox and the nav bar dot (useUnreadMessages).
+  const isUnread = (c: any, reads: any[]) => {
+    const readAt = reads.find((r) => r.conversation_id === c.id)?.last_read_at;
+    return !!c.last_message_at && (!readAt || new Date(readAt) < new Date(c.last_message_at));
+  };
+
+  async function inbox() {
+    const client = createDemoClient();
+    const { data: conversations } = await client.from('conversations').select('*')
+      .contains('participant_ids', [GUEST_USER_ID]).neq('status', 'declined')
+      .order('last_message_at', { ascending: false, nullsFirst: false });
+    const { data: reads } = await client.from('conversation_reads').select('conversation_id, last_read_at').eq('user_id', GUEST_USER_ID);
+    return { client, conversations: conversations as any[], reads: reads as any[] };
+  }
+
+  it('gives the guest two chats and one message request from sample people', async () => {
+    const { client, conversations } = await inbox();
+    expect(conversations).toHaveLength(3);
+    const accepted = conversations.filter((c) => c.status === 'accepted');
+    const requests = conversations.filter((c) => c.status === 'pending' && c.initiator_id !== GUEST_USER_ID);
+    expect(accepted).toHaveLength(2);
+    expect(requests).toHaveLength(1);
+    const otherIds = conversations.flatMap((c) => c.participant_ids.filter((id: string) => id !== GUEST_USER_ID));
+    const { data: people } = await client.from('profiles').select('*').in('id', otherIds);
+    expect(people).toHaveLength(otherIds.length);
+    const names = (people as any[]).map((p) => p.display_name);
+    expect(names).toEqual(expect.arrayContaining(['Amal (sample)', 'Karim (sample)', 'Omar (sample)']));
+    const amal = (people as any[]).find((p) => p.display_name === 'Amal (sample)');
+    expect(amal.university).toBe((await client.from('profiles').select('*').eq('id', GUEST_USER_ID).single()).data.university);
+    // Karim's profile is the housemate board card, so "Message" on his card opens the same chat.
+    expect(GUEST_HOUSEMATE_CARDS.some((c) => c.user_id === 'sample-card-2' && c.display_name === 'Karim')).toBe(true);
+    expect(otherIds).toContain('sample-card-2');
+  });
+
+  it('returns each chat in time order, with the newest message as the preview', async () => {
+    const { client, conversations } = await inbox();
+    for (const c of conversations) {
+      const { data } = await client.from('messages').select('*, shared_post:posts(id, title, tag, image_url, video_url)')
+        .eq('conversation_id', c.id).order('created_at', { ascending: true });
+      const msgs = data as any[];
+      expect(msgs.length).toBeGreaterThanOrEqual(2);
+      const times = msgs.map((m) => new Date(m.created_at).getTime());
+      expect([...times].sort((a, b) => a - b)).toEqual(times);
+      expect(msgs[msgs.length - 1].body).toBe(c.last_message);
+      expect(msgs[msgs.length - 1].created_at).toBe(c.last_message_at);
+      for (const m of msgs) expect(c.participant_ids).toContain(m.sender_id);
+    }
+    const amalChat = conversations.find((c) => c.id === 'sample-chat-amal');
+    const { data: amalMsgs } = await client.from('messages').select('*').eq('conversation_id', amalChat.id).order('created_at', { ascending: true });
+    expect(amalMsgs.length).toBeGreaterThanOrEqual(6);
+    expect(amalMsgs.length).toBeLessThanOrEqual(10);
+    const spanHours = (new Date(amalMsgs[amalMsgs.length - 1].created_at).getTime() - new Date(amalMsgs[0].created_at).getTime()) / 3_600_000;
+    expect(spanHours).toBeGreaterThan(24);
+    expect(spanHours).toBeLessThan(48);
+  });
+
+  it('marks every chat and message as a sample', () => {
+    const data = createFixtures();
+    expect(data.conversations.length).toBeGreaterThan(0);
+    for (const c of data.conversations as any[]) {
+      expect(c.is_sample).toBe(true);
+      expect(c.id.startsWith('sample-')).toBe(true);
+    }
+    for (const m of data.messages as any[]) {
+      expect(m.is_sample).toBe(true);
+      expect(m.id.startsWith('sample-')).toBe(true);
+    }
+    const people = new Set((data.conversations as any[]).flatMap((c) => c.participant_ids));
+    for (const p of data.profiles as any[]) if (people.has(p.id) && p.id !== GUEST_USER_ID) expect(p.display_name).toContain('(sample)');
+  });
+
+  it('has exactly one unread chat, the last message from Amal', async () => {
+    const { conversations, reads } = await inbox();
+    const unread = conversations.filter((c) => isUnread(c, reads));
+    expect(unread.map((c) => c.id)).toEqual(['sample-chat-amal']);
+  });
+
+  it('blocks sending, accepting and marking read; only opening a chat is refused quietly', async () => {
+    const client = createDemoClient();
+    let blocked = 0;
+    const off = subscribeGuestBlocked(() => blocked++);
+    // Opening a chat marks it read: refused, no banner.
+    expectBlocked(await client.from('conversation_reads')
+      .upsert({ conversation_id: 'sample-chat-amal', user_id: GUEST_USER_ID, last_read_at: new Date().toISOString() }));
+    expect(blocked).toBe(0);
+    // Sending: refused with the banner.
+    expectBlocked(await client.from('messages').insert({ conversation_id: 'sample-chat-amal', sender_id: GUEST_USER_ID, body: 'hi' }).select().single());
+    expectBlocked(await client.from('conversations').update({ status: 'accepted' }).eq('id', 'sample-chat-omar'));
+    expect(blocked).toBe(2);
+    off();
+    const after = await inbox();
+    expect(after.conversations.find((c) => c.id === 'sample-chat-omar').status).toBe('pending');
+    expect(after.conversations.filter((c) => isUnread(c, after.reads))).toHaveLength(1);
+    const { data: msgs } = await client.from('messages').select('*').eq('conversation_id', 'sample-chat-amal');
+    expect((msgs as any[]).some((m) => m.body === 'hi')).toBe(false);
+  });
+});
