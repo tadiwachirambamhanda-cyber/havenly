@@ -74,3 +74,9 @@ What breaks if the migration goes first, for an app built before this PR: sign-i
 ### Round 2: FINDINGS(2)
 1. MAJOR, review_queue: no app screen reports a single message, and `report_item` does not take `user`/`message`. **Dismissed (with follow-up)**: user and message reports are written by a direct insert that the existing policy "Students report people and messages" allows (Chat and the housemate board report people this way today), not through `report_item`; the queue now shows both. A "Report message" button in Chat is a separate feature, suggested to the owner as a follow-up rather than added here (build only what the brief asks).
 2. MINOR, decide_report: hiding the newest message moved the preview text but not its time. **Fixed**: text and time both follow the newest visible message; both are cleared when none is left.
+
+### Round 3: FINDINGS(1)
+1. (Codex listed a first item and concluded "No finding" itself: `am_i_admin` uses `search_path = ''` and qualified names.)
+2. MINOR, decide_report: a null decision fell through to "dismiss" (user) or "unhide" (content). **Fixed**: null type, id or decision is refused; db-test asserts it.
+
+Stopped after 3 rounds (the skill's limit). Final state: every finding fixed except round 2 #1, dismissed with a follow-up suggestion.

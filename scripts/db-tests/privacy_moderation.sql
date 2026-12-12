@@ -214,7 +214,13 @@ begin
   exception when check_violation then failed := true;
   end;
   if not failed then raise exception 'FAILED: decide_report accepted hide for a person'; end if;
-  ok := ok + 3;
+  failed := false;
+  begin
+    perform public.decide_report('message', msg, null);
+  exception when check_violation then failed := true;
+  end;
+  if not failed then raise exception 'FAILED: decide_report accepted a null decision'; end if;
+  ok := ok + 4;
   reset role;
 
   if (select count(*) from public.reports where target_id in (msg, a) and status = 'pending') <> 0 then

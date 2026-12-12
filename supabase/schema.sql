@@ -3729,6 +3729,10 @@ begin
   if not private.is_admin() then
     raise exception 'Only the Havenly team can review reports.' using errcode = 'insufficient_privilege';
   end if;
+  -- A missing value must never fall through to "dismiss" or "unhide".
+  if p_type is null or p_id is null or p_decision is null then
+    raise exception 'Unknown decision.' using errcode = 'check_violation';
+  end if;
   if p_type = 'user' then
     if p_decision not in ('reviewed', 'keep') then
       raise exception 'Unknown decision.' using errcode = 'check_violation';
