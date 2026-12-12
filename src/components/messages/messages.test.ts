@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { groupNotifications, notificationParts, notificationTone, partsText } from './notificationModel';
-import { chatRuns } from './chatModel';
+import { chatRuns, isNearBottom } from './chatModel';
 import { GONE_ALERT_MESSAGE } from '../../lib/alerts';
 
 const bold = (parts: { text: string; bold?: boolean }[]) => parts.filter((p) => p.bold).map((p) => p.text);
@@ -73,4 +73,20 @@ describe('chatRuns', () => {
     ]);
   });
   it('handles an empty list', () => { expect(chatRuns([])).toEqual([]); });
+});
+
+describe('isNearBottom', () => {
+  it('is true at the very bottom and within the threshold', () => {
+    expect(isNearBottom({ contentHeight: 1000, offsetY: 400, viewportHeight: 600 })).toBe(true);
+    expect(isNearBottom({ contentHeight: 1000, offsetY: 330, viewportHeight: 600 })).toBe(true);
+  });
+
+  it('is false when the reader has scrolled up to older messages', () => {
+    expect(isNearBottom({ contentHeight: 1000, offsetY: 0, viewportHeight: 600 })).toBe(false);
+    expect(isNearBottom({ contentHeight: 1000, offsetY: 300, viewportHeight: 600 })).toBe(false);
+  });
+
+  it('is true when everything fits on screen', () => {
+    expect(isNearBottom({ contentHeight: 300, offsetY: 0, viewportHeight: 600 })).toBe(true);
+  });
 });

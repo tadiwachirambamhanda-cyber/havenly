@@ -16,3 +16,14 @@ export function chatRuns(messages: { sender_id: string; created_at: string }[], 
     end: i === messages.length - 1 || !joins(m, messages[i + 1]),
   }));
 }
+
+// Whether the chat is scrolled to (or within `threshold` px of) the newest message, so a new
+// message or a keyboard opening keeps it in view, but someone reading older messages is not pulled down.
+export const NEAR_BOTTOM_PX = 80;
+
+export function isNearBottom(
+  m: { contentHeight: number; offsetY: number; viewportHeight: number },
+  threshold = NEAR_BOTTOM_PX,
+): boolean {
+  return m.contentHeight - (m.offsetY + m.viewportHeight) <= threshold;
+}
