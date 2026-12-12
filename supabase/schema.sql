@@ -3715,7 +3715,7 @@ grant execute on function public.review_queue() to authenticated;
 
 -- The team decides.
 --   post, comment, event, message: 'hide' (hidden, reports actioned) or 'keep' (visible, reports dismissed).
---     Hiding a message never deletes it; if it was the chat's last message, the chat preview moves to the one before.
+--     Hiding a message never deletes it; the chat preview (text and time) moves to the newest visible message.
 --   user: 'reviewed' (the team acted, for example blocked them in the dashboard) or 'keep' (reports dismissed).
 create or replace function public.decide_report(p_type text, p_id uuid, p_decision text)
 returns void
@@ -3751,10 +3751,15 @@ begin
     where id = p_id
     returning conversation_id into convo;
     if convo is not null then
-      update public.conversations c set last_message = (
-        select m.body from public.messages m
-        where m.conversation_id = c.id and m.hidden_at is null
-        order by m.created_at desc limit 1
+      -- The preview (text and time) follows the newest message still visible; none left clears both.
+      update public.conversations c set (last_message, last_message_at) = (
+        select v.body, v.created_at
+        from (select 1) one
+        left join lateral (
+          select m.body, m.created_at from public.messages m
+          where m.conversation_id = c.id and m.hidden_at is null
+          order by m.created_at desc limit 1
+        ) v on true
       )
       where c.id = convo;
     end if;
