@@ -27,4 +27,10 @@ Date: 2026-12-12. Branch: `fix/chat-screen-demo-issues`. Owner approved the thre
 `npm run typecheck`, `npm run lint`, `npm test`, `npx expo export --platform web --output-dir /tmp/havenly-chatfix-export`, then a hand check on port 8083 in the demo (375 light + dark, desktop): Amal opens at the newest message; a send shows only the banner, the text stays, no console error; Omar's Accept stays a request with only the banner; back works.
 
 ## Codex review
-(filled in after the review)
+- Round 1 (codex-cli 0.166.0, `codex exec --profile ci --sandbox read-only`, target `origin/main...HEAD`): `VERDICT: PASS`, no findings. It read `ChatScreen.tsx`, `chatErrors.ts`, the guest client and the conversation/message policies.
+- Own check while reviewing: `.select('id')` after the Accept/Decline update needs the row to stay readable after the change. The conversations select policy is `auth.uid() = any(participant_ids)` with no status filter (`supabase/schema.sql:635`), so a successful decline still returns its row and is not mistaken for a failure.
+
+## Hand check (web dev server, port 8083, demo)
+- 375 wide, light: Amal's chat opens at "Still good for Thursday?" (scroll 374.5 of 374 px; before the fix it was 0). Sending "Yes, see you Thursday" shows only the banner "Create an account to do this.", the text stays in the field, no console errors.
+- 375 wide, dark: Omar's request, Accept: stays a request ("Omar (sample) wants to message you." with Decline/Accept), only the banner, no console errors. Decline: same, stays on the request. Back returns to the inbox.
+- Desktop (1024 wide): Amal's chat opens at the newest message (scroll 250.5 of 250 px), no console errors.
