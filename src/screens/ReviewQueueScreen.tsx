@@ -11,22 +11,23 @@ import { useTheme } from '@/lib/ThemeContext';
 import { useToast } from '@/lib/ToastContext';
 import { friendlyError, reasonLabel, reportedTimes, timeAgo } from '@/lib/community';
 import { decideReport, fetchReviewQueue } from '@/lib/communityApi';
-import type { ReviewItem } from '@/types';
+import { decidedText, REVIEW_KIND, reviewChoices, reviewText, reviewWhereLine } from '@/lib/reviewQueue';
+import type { ReviewDecision, ReviewItem } from '@/types';
 import type { ColorTokens } from '@/theme/tokens';
 
-// The team's review queue (F24). Reporters are never shown. Hide or Keep shows its result with Undo at once;
-// the decision is sent after 6 seconds, or straight away when the team member leaves this screen.
+// The team's review queue (F24): reported posts, comments, events, chat messages and people. Reporters are never
+// shown. A decision shows its result with Undo at once; it is sent after 6 seconds, or straight away when the team
+// member leaves this screen.
 const UNDO_MS = 6000;
-const KIND: Record<ReviewItem['target_type'], string> = { post: 'Post', comment: 'Comment', event: 'Event' };
 
-type Decision = 'hide' | 'keep';
+type Decision = ReviewDecision;
 interface Decided { decision: Decision; sent: boolean }
 
 const keyOf = (it: Pick<ReviewItem, 'target_type' | 'target_id'>) => `${it.target_type}:${it.target_id}`;
 
 export default function ReviewQueueScreen() {
   const insets = useSafeAreaInsets();
-  const { profile } = useAuth();
+  const { isAdmin } = useAuth();
   const { colors } = useTheme();
   const { showToast } = useToast();
   const s = useMemo(() => styles(colors), [colors]);
@@ -81,7 +82,7 @@ export default function ReviewQueueScreen() {
   const open = Array.isArray(items) ? items.filter((it) => !decided[keyOf(it)]?.sent).length : 0;
 
   let empty: React.ReactNode = null;
-  if (!profile?.is_admin) empty = <StateBlock icon="lock" title="For the Havenly team" body="Only the team can review reports." />;
+  if (!isAdmin) empty = <StateBlock icon="lock" title="For the Havenly team" body="Only the team can review reports." />;
   else if (items === null) empty = <CardSkeletons count={3} height={170} />;
   else if (items === 'failed') empty = <StateBlock icon="alert-circle" kind="error" title="We could not load the queue" body="Check your connection and try again." primary={{ label: 'Try again', onPress: () => { setItems(null); load(); } }} />;
   else if (!items.length) empty = <StateBlock icon="check-circle" title="Nothing to review" body="New reports show up here." />;
@@ -89,12 +90,12 @@ export default function ReviewQueueScreen() {
   return (
     <View style={s.container}>
       <FlatList
-        data={profile?.is_admin && Array.isArray(items) ? items : []}
+        data={isAdmin && Array.isArray(items) ? items : []}
         keyExtractor={keyOf}
         ListHeaderComponent={
           <Content style={{ paddingTop: insets.top + 10 }}>
             <ScreenTop title="Review queue" sub={Array.isArray(items) ? (open === 1 ? '1 to review' : `${open} to review`) : undefined} />
-            <Text style={s.intro}>Reported posts, comments and events. Anything reported by 3 different students is hidden until you decide. Reporters are never shown to the person reported.</Text>
+            <Text style={s.intro}>Reported posts, comments, events, chat messages and people. A post, comment or event reported by 3 different students is hidden until you decide. Hiding a chat message hides it from everyone but its sender. For a person, act in the dashboard (for example block them), then mark the report reviewed. Reporters are never shown to the person reported.</Text>
           </Content>
         }
         ListEmptyComponent={empty ? <Content>{empty}</Content> : undefined}
@@ -104,19 +105,19 @@ export default function ReviewQueueScreen() {
             <Content>
               <View style={s.card}>
                 <View style={s.tags}>
-                  <Text style={s.kind}>{KIND[item.target_type]}</Text>
+                  <Text style={s.kind}>{REVIEW_KIND[item.target_type] ?? item.target_type}</Text>
                   <View style={s.reported}><Icon name="alert-triangle" size={13} color={colors.errorText} /><Text style={s.reportedText}>{reportedTimes(item.reports)}</Text></View>
                   {item.hidden_at ? <View style={s.hiddenTag}><Text style={s.hiddenText}>Hidden by reports</Text></View> : null}
                 </View>
                 <Text style={s.where}>
-                  {[item.community_name ? `In ${item.community_name}` : null, item.author_name ? `by ${item.author_name}` : item.target_type === 'event' ? 'by the Havenly team' : null, `first reported ${timeAgo(item.first_reported)} ago`].filter(Boolean).join(' · ')}
+                  {reviewWhereLine(item, timeAgo(item.first_reported))}
                 </Text>
-                <Text style={s.text} numberOfLines={8}>{item.content ?? '(no text)'}</Text>
+                <Text style={s.text} numberOfLines={8}>{reviewText(item)}</Text>
                 <Text style={s.reasons}>Reasons: {item.reasons.map(reasonLabel).join(', ')}</Text>
                 {d ? (
                   <View style={s.done}>
                     <Icon name="check" size={16} color={colors.mintText} />
-                    <Text style={s.doneText}>{d.decision === 'hide' ? 'Hidden for everyone' : 'Kept and visible'}{d.sent ? '' : ' · saving in a moment'}</Text>
+                    <Text style={s.doneText}>{decidedText(item.target_type, d.decision)}{d.sent ? '' : ' · saving in a moment'}</Text>
                     {!d.sent ? (
                       <Pressable onPress={() => undo(item)} accessibilityRole="button" accessibilityLabel="Undo" style={s.undo}>
                         <Text style={s.undoText}>Undo</Text>
@@ -125,8 +126,9 @@ export default function ReviewQueueScreen() {
                   </View>
                 ) : (
                   <View style={s.buttons}>
-                    <PrimaryButton label="Hide" onPress={() => decide(item, 'hide')} height={48} style={{ flex: 1 }} />
-                    <SecondaryButton label="Keep" onPress={() => decide(item, 'keep')} height={48} style={{ flex: 1 }} />
+                    {reviewChoices(item.target_type).map((c) => (c.primary
+                      ? <PrimaryButton key={c.decision} label={c.label} onPress={() => decide(item, c.decision)} height={48} style={{ flex: 1 }} />
+                      : <SecondaryButton key={c.decision} label={c.label} onPress={() => decide(item, c.decision)} height={48} style={{ flex: 1 }} />))}
                   </View>
                 )}
               </View>

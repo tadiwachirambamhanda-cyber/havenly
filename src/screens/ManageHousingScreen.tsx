@@ -7,6 +7,7 @@ import { Image } from 'expo-image';
 import PhotoPlaceholder from '@/components/PhotoPlaceholder';
 import Icon from '@/components/Icon';
 import { supabase } from '@/lib/supabase';
+import { withOldDbFallback } from '@/lib/rpcFallback';
 import { useTheme } from '@/lib/ThemeContext';
 import { haptics } from '@/lib/haptics';
 import { ADMIN_STATUS_LABEL, ENQUIRY_STATUSES, formatAed, formatMonth } from '@/lib/housing';
@@ -19,6 +20,8 @@ import { radius, spacing } from '@/theme/tokens';
 import type { ColorTokens } from '@/theme/tokens';
 import type { EnquiryStatus, HousingEnquiry, Residence, ResidencePartnerTerms } from '@/types';
 import type { RootStackParamList } from '@/navigation/RootNavigator';
+
+const ENQUIRY_LIST_SELECT = '*, user:profiles(id, display_name, username, avatar_url, university), residence:residences(id, name, area, photo_urls, provider_name)';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 type Tab = 'enquiries' | 'residences';
@@ -40,9 +43,11 @@ export default function ManageHousingScreen() {
 
   const load = useCallback(async () => {
     const [{ data: enquiryRows }, { data: residenceRows }, { data: termRows }] = await Promise.all([
-      supabase.from('housing_enquiries')
-        .select('*, user:profiles(id, display_name, username, avatar_url, university), residence:residences(id, name, area, photo_urls, provider_name)')
-        .order('created_at', { ascending: false }),
+      // Full rows (phones, money) come only through enquiry_full; the direct read is for a database without it yet.
+      withOldDbFallback<{ data: unknown; error: { code?: string } | null }>(
+        () => supabase.rpc('enquiry_full').select(ENQUIRY_LIST_SELECT).order('created_at', { ascending: false }),
+        () => supabase.from('housing_enquiries').select(ENQUIRY_LIST_SELECT).order('created_at', { ascending: false }),
+      ),
       supabase.from('residences').select('*, room_types(id)').order('created_at', { ascending: false }),
       supabase.from('residence_partner_terms').select('*'),
     ]);

@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { withOldDbFallback } from '@/lib/rpcFallback';
 import type { GroupStatus } from './groupEnquiry';
 import type { Residence } from '@/types';
 
@@ -87,8 +88,14 @@ export async function adminEnquiryGroup(enquiryId: string): Promise<AdminGroupMe
 }
 
 // The phone number from this student's latest enquiry, so a group does not ask for it again.
+// Your own enquiries' phone numbers are readable only through enquiry_full (before that function exists on the
+// database, the old direct read).
 export async function lastEnquiryPhone(userId: string): Promise<string> {
-  const { data } = await supabase.from('housing_enquiries').select('contact_phone').eq('user_id', userId)
-    .order('created_at', { ascending: false }).limit(1);
+  const { data } = await withOldDbFallback<{ data: unknown; error: { code?: string } | null }>(
+    () => supabase.rpc('enquiry_full').select('contact_phone, created_at').eq('user_id', userId)
+      .order('created_at', { ascending: false }).limit(1),
+    () => supabase.from('housing_enquiries').select('contact_phone, created_at').eq('user_id', userId)
+      .order('created_at', { ascending: false }).limit(1),
+  );
   return ((data as { contact_phone: string | null }[] | null) ?? [])[0]?.contact_phone ?? '';
 }

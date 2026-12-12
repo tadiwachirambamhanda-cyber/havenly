@@ -2,8 +2,9 @@ import { supabase } from '@/lib/supabase';
 
 // Every bucket where a user's own uploads live under "<userId>/". Group
 // icons and residence photos aren't here on purpose: they belong to a group
-// or a residence, not to one person.
-const STORAGE_BUCKETS = ['avatars', 'covers', 'post-images', 'post-videos'];
+// or a residence, not to one person. community-photos is the private store
+// for community posts (paths "<userId>/<time>-<random>.<ext>", see photoPath).
+export const STORAGE_BUCKETS = ['avatars', 'covers', 'post-images', 'post-videos', 'community-photos'];
 const PAGE_SIZE = 1000;
 
 const FILES_FAILED = 'We couldn’t remove your photos and videos, so your account has not been deleted. Check your connection and try again.';

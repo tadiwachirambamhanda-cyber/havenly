@@ -1,8 +1,10 @@
 import { supabase } from '@/lib/supabase';
-import type { Brand, Comment, Community, HavenlyEvent, Offer, Post, ReportableType, ReportReason, ReviewItem } from '@/types';
+import type { Brand, Comment, Community, HavenlyEvent, Offer, Post, ReportableType, ReportReason, ReviewDecision, ReviewItem, ReviewTargetType } from '@/types';
 import { isHiddenSampleBrand } from './community';
 import { removePhotos } from './communityPhotos';
 import { isGuestMode } from '@/guest/guestState';
+import { BRAND_COLUMNS } from './dbColumns';
+import { withOldDbFallback } from './rpcFallback';
 
 // Database calls for Community. Row security decides who sees what (hidden posts, blocked people,
 // memberships); these functions only shape the requests.
@@ -163,7 +165,7 @@ export async function fetchReviewQueue(): Promise<ReviewItem[]> {
   return (data as ReviewItem[]) ?? [];
 }
 
-export async function decideReport(type: ReportableType, id: string, decision: 'hide' | 'keep'): Promise<void> {
+export async function decideReport(type: ReviewTargetType, id: string, decision: ReviewDecision): Promise<void> {
   const { error } = await supabase.rpc('decide_report', { p_type: type, p_id: id, p_decision: decision });
   if (error) throw error;
 }
@@ -245,14 +247,14 @@ const hiddenFromStudents = (brandName: string | null | undefined) => !isGuestMod
 
 // Active perks for students.
 export async function fetchPerks(): Promise<PerkRow[]> {
-  const { data, error } = await supabase.from('offers').select('*, brand:brands(*)').eq('is_active', true).order('created_at', { ascending: false });
+  const { data, error } = await supabase.from('offers').select(`*, brand:brands(${BRAND_COLUMNS})`).eq('is_active', true).order('created_at', { ascending: false });
   if (error) throw error;
   const now = Date.now();
   return ((data as PerkRow[]) ?? []).filter((o) => o.brand && isLive(o, now) && !hiddenFromStudents(o.brand.name));
 }
 
 export async function fetchPerk(id: string): Promise<PerkRow | null> {
-  const { data, error } = await supabase.from('offers').select('*, brand:brands(*)').eq('id', id).maybeSingle();
+  const { data, error } = await supabase.from('offers').select(`*, brand:brands(${BRAND_COLUMNS})`).eq('id', id).maybeSingle();
   if (error) throw error;
   const row = data as PerkRow | null;
   if (!row || !row.brand || hiddenFromStudents(row.brand.name)) return null;
@@ -272,15 +274,19 @@ export async function claimPerk(offerId: string): Promise<string> {
   return (row as { code: string }).code;
 }
 
-// For the team: every brand and perk, including switched-off ones.
+// For the team: every brand (with its contact email) and perk, including switched-off ones. Students cannot read
+// brand emails, so the team reads brands through admin_brands (the old direct read until that function exists).
 export async function fetchAllBrands(): Promise<Brand[]> {
-  const { data, error } = await supabase.from('brands').select('*').order('name');
+  const { data, error } = await withOldDbFallback<{ data: unknown; error: { code?: string } | null }>(
+    () => supabase.rpc('admin_brands'),
+    () => supabase.from('brands').select('*').order('name'),
+  );
   if (error) throw error;
   return (data as Brand[]) ?? [];
 }
 
 export async function fetchAllPerks(): Promise<PerkRow[]> {
-  const { data, error } = await supabase.from('offers').select('*, brand:brands(*)').order('created_at', { ascending: false });
+  const { data, error } = await supabase.from('offers').select(`*, brand:brands(${BRAND_COLUMNS})`).order('created_at', { ascending: false });
   if (error) throw error;
   return (data as PerkRow[]) ?? [];
 }

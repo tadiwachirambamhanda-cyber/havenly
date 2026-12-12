@@ -15,6 +15,7 @@ import { BerryGradient, DEEP_BERRY } from '@/components/community/campus';
 import { ListGroup, ListRow } from '@/components/community/ListRow';
 import { BOLD, Content, GUTTER, Pill, SectionLabel, TITLE_FONT } from '@/components/community/ui';
 import { supabase } from '@/lib/supabase';
+import { PROFILE_COLUMNS } from '@/lib/dbColumns';
 import { useAuth } from '@/lib/AuthContext';
 import { useTheme } from '@/lib/ThemeContext';
 import { useToast } from '@/lib/ToastContext';
@@ -80,7 +81,7 @@ export default function ProfileScreen() {
     if (!userId) return;
     const loadId = ++latestLoad.current;
     const [profileRes, privateRes, openRes, repliesRes, savedRes, groupRows] = await Promise.all([
-      supabase.from('profiles').select('*').eq('id', userId).single(),
+      supabase.from('profiles').select(PROFILE_COLUMNS).eq('id', userId).single(),
       supabase.from('profile_private').select('budget_aed, move_in_month, housemate_pref, gender, alert_new_places, alert_price_drops').eq('user_id', userId).maybeSingle(),
       // Counts only (no rows come back): open enquiries, unread updates from a residence, saved places.
       supabase.from('housing_enquiries').select('id', { count: 'exact', head: true }).eq('user_id', userId).in('status', OPEN_STATUSES),

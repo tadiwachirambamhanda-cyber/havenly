@@ -1,5 +1,6 @@
 import { usableMoveIn } from '@/lib/profilePrefs';
 import { groupErrorMessage } from '@/lib/groupEnquiry';
+import { lastEnquiryPhone } from '@/lib/groupEnquiryApi';
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, StyleSheet, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
 import { Image } from 'expo-image';
@@ -74,12 +75,11 @@ export default function HousingEnquiryScreen() {
       });
     // Saves retyping a phone number on every enquiry after the first.
     if (myId) {
-      supabase.from('housing_enquiries').select('contact_phone').eq('user_id', myId)
-        .order('created_at', { ascending: false }).limit(1)
-        .then(({ data }) => {
-          const last = (data as { contact_phone: string }[] | null)?.[0]?.contact_phone;
+      lastEnquiryPhone(myId)
+        .then((last) => {
           if (last) { setPhone((cur) => cur || last); setPrefilledPhone(last); }
-        });
+        })
+        .catch(() => undefined);
     }
     // For a group enquiry: how many people the team will see (members can read who is in their group).
     if (groupId) {

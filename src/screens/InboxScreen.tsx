@@ -12,6 +12,7 @@ import { Content } from '@/components/community/ui';
 import { RowCardItem, RowCardLabel, RowCardSkeleton } from '@/components/messages/RowCard';
 import { rowCardEdges } from '@/components/messages/rowCardEdges';
 import { supabase } from '@/lib/supabase';
+import { PROFILE_COLUMNS } from '@/lib/dbColumns';
 import { useAuth } from '@/lib/AuthContext';
 import { useTheme } from '@/lib/ThemeContext';
 import { useToast } from '@/lib/ToastContext';
@@ -82,7 +83,7 @@ export default function InboxScreen() {
       visibleConversations.flatMap((c) => c.participant_ids.filter((id: string) => id !== myId))
     ));
     const { data: profiles } = otherIds.length
-      ? await supabase.from('profiles').select('*').in('id', otherIds)
+      ? await supabase.from('profiles').select(PROFILE_COLUMNS).in('id', otherIds)
       : { data: [] as Profile[] };
     const profileById = new Map((profiles ?? []).map((p) => [p.id, p as Profile]));
 

@@ -25,7 +25,7 @@ const EVERYONE = '__everyone__';
 
 export default function ManageEventsScreen() {
   const insets = useSafeAreaInsets();
-  const { profile } = useAuth();
+  const { isAdmin } = useAuth();
   const { colors } = useTheme();
   const { showToast } = useToast();
   const s = useMemo(() => styles(colors), [colors]);
@@ -92,7 +92,7 @@ export default function ManageEventsScreen() {
 
   const communityName = (id: string | null) => (id ? communities.find((c) => c.id === id)?.name ?? 'One community' : 'Everyone');
 
-  if (!profile?.is_admin) {
+  if (!isAdmin) {
     return <View style={[s.container, { paddingTop: insets.top + 10 }]}><Content><ScreenTop title="Manage events" /><StateBlock icon="lock" title="For the Havenly team" body="Only the team can add events." /></Content></View>;
   }
 

@@ -1,7 +1,7 @@
 // An in-memory stand-in for the Supabase client, used only in guest mode. It
 // answers reads from the sample fixtures and refuses every write. It never makes
 // a network request.
-import { createFixtures, GUEST_GROUP_CODE, GUEST_GROUP_PREVIEW, GUEST_HOUSEMATE_CARDS, type FixtureTables } from './fixtures';
+import { createFixtures, GUEST_GROUP_CODE, GUEST_GROUP_PREVIEW, GUEST_HOUSEMATE_CARDS, GUEST_USER_ID, type FixtureTables } from './fixtures';
 import { exitGuestMode, notifyGuestBlocked } from './guestState';
 
 export const GUEST_BLOCKED_MESSAGE = 'Create an account to do this.';
@@ -201,6 +201,11 @@ export function createDemoClient(data: FixtureTables = createFixtures()): any {
       // Reads for the housemate board are answered with sample cards; every write stays blocked.
       if (name === 'housemate_board') return Promise.resolve({ data: GUEST_HOUSEMATE_CARDS, error: null });
       if (name === 'housemates_for_home') return Promise.resolve({ data: 1, error: null });
+      // The demo visitor is never on the team.
+      if (name === 'am_i_admin') return Promise.resolve({ data: false, error: null });
+      // "My own enquiries, full row": the sample enquiries of the demo visitor. The app chains .select/.eq/.order on
+      // it, so it is answered as a read-only query over the fixtures.
+      if (name === 'enquiry_full') return new Query('housing_enquiries', data).eq('user_id', GUEST_USER_ID);
       if (name === 'enquiry_group_preview') {
         return Promise.resolve({ data: (args?.p_code ?? '').toUpperCase() === GUEST_GROUP_CODE ? [GUEST_GROUP_PREVIEW] : [], error: null });
       }

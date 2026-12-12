@@ -23,7 +23,7 @@ const MODE_OPTIONS: { key: ThemeMode; label: string; icon: IconName }[] = [
 
 export default function SettingsScreen() {
   const navigation = useNavigation<Nav>();
-  const { profile, session } = useAuth();
+  const { session, isAdmin } = useAuth();
   const email = session?.user.email;
   const { colors, mode, setMode } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -89,7 +89,7 @@ export default function SettingsScreen() {
         {row('Terms of use', () => navigation.navigate('Legal', { doc: 'terms' }), false)}
       </View>
 
-      {profile?.is_admin && (
+      {isAdmin && (
         <>
           <Text style={styles.sectionLabel}>Havenly team</Text>
           <View style={styles.card}>

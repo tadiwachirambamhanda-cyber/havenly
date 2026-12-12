@@ -390,6 +390,17 @@ describe('demo profile', () => {
     expect(data[0].residence?.name).toContain('Sample');
     expect(data[0].message).toContain('Sample');
   });
+
+  it('answers the privacy functions from sample data: never on the team, own enquiries only, writes still blocked', async () => {
+    const client = createDemoClient();
+    expect(await client.rpc('am_i_admin')).toEqual({ data: false, error: null });
+    const { data, error } = await client.rpc('enquiry_full').select('contact_phone, created_at')
+      .eq('user_id', GUEST_USER_ID).order('created_at', { ascending: false }).limit(1);
+    expect(error).toBeNull();
+    expect(data).toHaveLength(1);
+    expectBlocked(await client.rpc('admin_brands'));
+    expectBlocked(await client.rpc('decide_report', { p_type: 'message', p_id: 'x', p_decision: 'hide' }));
+  });
 });
 
 describe('demo sample chats', () => {
