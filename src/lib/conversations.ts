@@ -1,4 +1,6 @@
 import { supabase } from '@/lib/supabase';
+import { photoSizeProblem, photoType } from '@/lib/community';
+import { PhotoProblem } from '@/lib/communityPhotos';
 
 // Finds the existing 1-1 conversation between two users, or starts a new
 // (pending) one. Reused if a conversation already exists regardless of its
@@ -32,12 +34,17 @@ export async function createGroupConversation(myId: string, memberIds: string[],
 // Uploads a picked image as a group's icon and points icon_url at it —
 // path is "<conversationId>/<timestamp>.<ext>", not a user id, since a
 // group icon has no single owner (see the group-icons bucket policies).
-export async function uploadGroupIcon(conversationId: string, localUri: string): Promise<string> {
-  const ext = localUri.split('.').pop()?.toLowerCase() ?? 'jpg';
-  const path = `${conversationId}/${Date.now()}.${ext}`;
+// The store takes JPEG, PNG, WebP or HEIC up to 5 MB; the type comes from the picked file (on the web the
+// picked file is a data: link with no extension).
+export async function uploadGroupIcon(conversationId: string, localUri: string, mimeType?: string | null): Promise<string> {
+  const type = photoType(mimeType, localUri);
+  if (!type) throw new PhotoProblem('Photos must be JPEG, PNG, WebP or HEIC.');
+  const path = `${conversationId}/${Date.now()}.${type.ext}`;
   const arrayBuffer = await fetch(localUri).then((r) => r.arrayBuffer());
+  const tooBig = photoSizeProblem(arrayBuffer.byteLength);
+  if (tooBig) throw new PhotoProblem(tooBig);
   const { error: uploadError } = await supabase.storage.from('group-icons').upload(path, arrayBuffer, {
-    contentType: `image/${ext === 'jpg' ? 'jpeg' : ext}`,
+    contentType: type.contentType,
   });
   if (uploadError) throw uploadError;
   const iconUrl = supabase.storage.from('group-icons').getPublicUrl(path).data.publicUrl;

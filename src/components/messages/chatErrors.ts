@@ -3,6 +3,7 @@
 // this."), so for that refusal the screen adds nothing. For real failures the
 // message follows the actual error instead of guessing.
 import { GUEST_BLOCKED_CODE } from '../../guest/demoClient';
+import { rateLimitMessage } from '../../lib/rateLimit';
 
 export type ChatAction = 'send' | 'accept' | 'decline';
 
@@ -45,6 +46,8 @@ const NOT_ALLOWED: Record<ChatAction, string> = {
 export function chatErrorMessage(error: ChatError | null | undefined, action: ChatAction): string | null {
   if (isDemoRefusal(error)) return null;
   if (isOfflineError(error)) return 'You’re offline. Check your connection and try again.';
+  const limited = rateLimitMessage(error);
+  if (limited) return limited;
   if (isPermissionError(error)) return NOT_ALLOWED[action];
   return GENERIC[action];
 }

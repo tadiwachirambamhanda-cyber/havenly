@@ -22,6 +22,7 @@ import { useToast } from '@/lib/ToastContext';
 import { haptics } from '@/lib/haptics';
 import { calmDuration, calmEasing } from '@/lib/animations';
 import { markConversationRead, uploadGroupIcon } from '@/lib/conversations';
+import { PhotoProblem } from '@/lib/communityPhotos';
 import { blockUser, submitReport } from '@/lib/safety';
 import ReportModal from '@/components/ReportModal';
 import ActionSheet from '@/components/ActionSheet';
@@ -44,6 +45,8 @@ type Nav = NativeStackNavigationProp<RootStackParamList>;
 // _fresh marks a message that just arrived so its bubble animates in; a
 // timer in the screen clears it a few seconds later (see the effect below).
 type ChatMessage = Message & { _fresh?: boolean; _pending?: boolean; _key?: string };
+// The database refuses longer messages (messages_body_max).
+const MESSAGE_MAX = 2000;
 const asFresh = (message: Message): ChatMessage => ({ ...message, _fresh: true });
 
 export default function ChatScreen() {
@@ -115,10 +118,10 @@ export default function ChatScreen() {
     if (result.canceled) return;
     setSavingIcon(true);
     try {
-      const iconUrl = await uploadGroupIcon(conversationId, result.assets[0].uri);
+      const iconUrl = await uploadGroupIcon(conversationId, result.assets[0].uri, result.assets[0].mimeType);
       setConversation((prev) => prev && { ...prev, icon_url: iconUrl });
-    } catch {
-      showToast('Couldn’t update the group photo. Try again.', 'error');
+    } catch (e) {
+      showToast(e instanceof PhotoProblem ? e.message : 'Couldn’t update the group photo. Try again.', 'error');
     } finally {
       setSavingIcon(false);
     }
@@ -400,6 +403,7 @@ export default function ChatScreen() {
                 value={input}
                 onChangeText={setInput}
                 onSubmitEditing={send}
+                maxLength={MESSAGE_MAX}
                 accessibilityLabel="Message"
               />
               <AnimatedPressable

@@ -9,6 +9,7 @@ import { useToast } from '@/lib/ToastContext';
 import { haptics } from '@/lib/haptics';
 import { findOrCreateConversation } from '@/lib/conversations';
 import { blockUser, submitReport } from '@/lib/safety';
+import { RateLimitError } from '@/lib/rateLimit';
 import type { BoardCard } from '@/lib/housemates';
 import type { RootStackParamList } from '@/navigation/RootNavigator';
 
@@ -58,8 +59,8 @@ export function useHousemateActions(onBlocked: (userId: string) => void) {
     try {
       await submitReport(myId, 'user', target.user_id, reason);
       showToast('Thanks. The team will look at this.');
-    } catch {
-      showToast('Couldn’t send the report. Try again.', 'error');
+    } catch (e) {
+      showToast(e instanceof RateLimitError ? e.message : 'Couldn’t send the report. Try again.', 'error');
     }
   };
 

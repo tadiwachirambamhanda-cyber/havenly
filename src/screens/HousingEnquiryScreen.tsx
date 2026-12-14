@@ -1,5 +1,6 @@
 import { usableMoveIn } from '@/lib/profilePrefs';
 import { groupErrorMessage } from '@/lib/groupEnquiry';
+import { rateLimitMessage } from '@/lib/rateLimit';
 import { lastEnquiryPhone } from '@/lib/groupEnquiryApi';
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, StyleSheet, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
@@ -127,7 +128,7 @@ export default function HousingEnquiryScreen() {
     setSending(false);
 
     if (insertError) {
-      setError(groupId ? groupErrorMessage(insertError, 'Couldn’t send your group enquiry. Check your connection and try again.') : 'Couldn’t send your enquiry. Check your connection and try again.');
+      setError(groupId ? groupErrorMessage(insertError, 'Couldn’t send your group enquiry. Check your connection and try again.') : rateLimitMessage(insertError) ?? 'Couldn’t send your enquiry. Check your connection and try again.');
       return;
     }
     haptics.success();
