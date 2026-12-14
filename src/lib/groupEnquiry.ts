@@ -1,4 +1,5 @@
 import { formatAedRange, type RentSplit } from './rentSplit';
+import { rateLimitMessage } from './rateLimit';
 
 // Group enquiry: friends enquire about a whole home together. The rules about who may join and send are in the
 // database; this file is the wording and the checks that run before a request is made.
@@ -51,6 +52,8 @@ export function shareMessage(code: string, homeName: string): string {
 
 // The database says why a request failed in plain words; anything else gets a general message.
 export function groupErrorMessage(e: unknown, fallback: string): string {
+  const limited = rateLimitMessage(e);
+  if (limited) return limited;
   const msg = e && typeof e === 'object' && 'message' in e ? String((e as { message: unknown }).message) : '';
   if (/does not match a group|no longer open|is full|no longer listed|at least 2 people|whole homes|phone or WhatsApp|already sent/i.test(msg)) return msg;
   return fallback;

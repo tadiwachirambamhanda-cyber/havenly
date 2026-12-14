@@ -36,6 +36,8 @@ export async function previewGroup(code: string): Promise<GroupPreview | null> {
 export async function joinGroup(code: string, phone: string): Promise<string> {
   const { data, error } = await supabase.rpc('join_enquiry_group', { p_code: code, p_phone: phone.trim() });
   if (error) throw error;
+  // A wrong code answers with no group (the database records the attempt, which an error would undo).
+  if (!data) throw new Error('That code does not match a group.');
   return data as string;
 }
 

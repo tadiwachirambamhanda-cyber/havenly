@@ -10,6 +10,7 @@ import { Image } from 'expo-image';
 import InitialsAvatar from '@/components/InitialsAvatar';
 import Icon from '@/components/Icon';
 import { supabase } from '@/lib/supabase';
+import { photoSizeProblem, photoType } from '@/lib/community';
 import { useAuth } from '@/lib/AuthContext';
 import { useTheme } from '@/lib/ThemeContext';
 import { useToast } from '@/lib/ToastContext';
@@ -46,6 +47,7 @@ export default function EditProfileScreen() {
   const [bio, setBio] = useState(profile?.bio ?? '');
   const [university, setUniversity] = useState(profile?.university ?? '');
   const [avatarUri, setAvatarUri] = useState<string | null>(profile?.avatar_url ?? null);
+  const [avatarMime, setAvatarMime] = useState<string | null>(null);
   const [newAvatarPicked, setNewAvatarPicked] = useState(false);
   const [budgetText, setBudgetText] = useState(profile?.budget_aed != null ? String(profile.budget_aed) : '');
   const [moveIn, setMoveIn] = useState<string | null>(profile?.move_in_month ?? null);
@@ -79,6 +81,7 @@ export default function EditProfileScreen() {
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8, allowsEditing: true, aspect: [1, 1] });
     if (!result.canceled) {
       setAvatarUri(result.assets[0].uri);
+      setAvatarMime(result.assets[0].mimeType ?? null);
       setNewAvatarPicked(true);
     }
   };
@@ -95,11 +98,16 @@ export default function EditProfileScreen() {
     try {
       let avatarUrl = profile?.avatar_url ?? null;
       if (newAvatarPicked && avatarUri) {
-        const ext = avatarUri.split('.').pop()?.toLowerCase() ?? 'jpg';
-        const path = `${session.user.id}/${Date.now()}.${ext}`;
+        // The store takes JPEG, PNG, WebP or HEIC up to 5 MB. The type comes from the picked file (on the web
+        // the picked file is a data: link with no extension).
+        const type = photoType(avatarMime, avatarUri);
+        if (!type) throw new Error('Photos must be JPEG, PNG, WebP or HEIC.');
+        const path = `${session.user.id}/${Date.now()}.${type.ext}`;
         const arrayBuffer = await fetch(avatarUri).then((r) => r.arrayBuffer());
+        const tooBig = photoSizeProblem(arrayBuffer.byteLength);
+        if (tooBig) throw new Error(tooBig);
         const { error: uploadError } = await supabase.storage.from('avatars').upload(path, arrayBuffer, {
-          contentType: `image/${ext === 'jpg' ? 'jpeg' : ext}`,
+          contentType: type.contentType,
         });
         if (uploadError) throw uploadError;
         avatarUrl = supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl;
@@ -212,12 +220,12 @@ export default function EditProfileScreen() {
 
         <View style={styles.group}>
           <FieldLabel>Display name</FieldLabel>
-          <TextInput style={[field.field, field.input]} value={displayName} onChangeText={setDisplayName} placeholder="Your name" placeholderTextColor={colors.inkSoft} accessibilityLabel="Display name" />
+          <TextInput style={[field.field, field.input]} value={displayName} onChangeText={setDisplayName} placeholder="Your name" placeholderTextColor={colors.inkSoft} accessibilityLabel="Display name" maxLength={50} />
         </View>
 
         <View style={styles.group}>
           <FieldLabel>Username</FieldLabel>
-          <TextInput style={[field.field, field.input]} value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} placeholder="username" placeholderTextColor={colors.inkSoft} accessibilityLabel="Username" />
+          <TextInput style={[field.field, field.input]} value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} placeholder="username" placeholderTextColor={colors.inkSoft} accessibilityLabel="Username" maxLength={40} />
         </View>
 
         <View style={styles.group}>

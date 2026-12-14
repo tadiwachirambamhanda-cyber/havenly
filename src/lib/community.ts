@@ -1,4 +1,5 @@
 import type { Community, ReportReason } from '@/types';
+import { rateLimitMessage } from './rateLimit';
 
 // Pure rules and wording for Community (F18 to F24). Database calls are in communityApi.ts, photos in
 // communityPhotos.ts. Everything here is plain data in and out, so it is tested in community.test.ts.
@@ -253,6 +254,8 @@ export function brandProblem(name: string, category: string): string | null {
 export function friendlyError(e: unknown, fallback: string): string {
   const msg = e && typeof e === 'object' && 'message' in e ? String((e as { message: unknown }).message ?? '') : '';
   if (!msg) return fallback;
+  const limited = rateLimitMessage(e);
+  if (limited) return limited;
   if (/network|fetch|timeout/i.test(msg)) return 'Check your connection and try again.';
   if (/violates|policy|permission|row-level|JWT|PGRST|syntax|column|relation/i.test(msg)) return fallback;
   return msg;
