@@ -83,4 +83,10 @@ Expect every count 0 except `old_functions_found = 4`. A non-zero count is not a
 
 ## Codex review
 
-(filled in below after each round)
+Brief: correctness of the migration (trigger bypass, SECURITY DEFINER safety, races, existing-data violations), the app and the db-test. Diff `origin/main...HEAD`.
+
+### Round 1: FINDINGS(2)
+1. MAJOR, report_item: `has_completed_onboarding` is in the students' profile UPDATE grant (20261106100000), so a day-old account can set it itself through the API and its reports then count. **Dismissed (with follow-up)**: true, but onboarding is set by the app itself (`OnboardingScreen`, `firstOpen.ts`), so any server-side version would be the same API call a script can make; the flag only adds a step, as the owner intended ("completed onboarding" was the owner's chosen signal). The real cost for an attacker stays the day-old account. Stronger signals (confirmed email, B22: turn on email confirmation and CAPTCHA in Auth settings) are a separate owner decision, suggested as a follow-up.
+2. MINOR, reports: direct reports on people and messages can carry any reason text up to 300 characters. **Dismissed**: the app sends its own fixed labels (`ReportModal`: "Spam", "Harassment or bullying", ...) that differ from report_item's codes, and older rows may hold other values, so an allowlist CHECK needs an app and data change; the text is shown only to the team, and the 300-character cap (what was asked) removes the abuse risk. Follow-up if wanted: one shared list of reason codes for both paths.
+
+Stopped after round 1: nothing was fixed, only dismissed findings remain (the skill's stop rule). Final verdict FINDINGS(2), both dismissed with reasons for the Chief Architect to confirm.
